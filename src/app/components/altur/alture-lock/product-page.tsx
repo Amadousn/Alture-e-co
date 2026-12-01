@@ -121,15 +121,14 @@ const INDICATORS = [
     { name: "Range · Alture & Co", price: 0, text: "The range found from the swings: high, middle and low, with the break, the retest and the failed break, and alerts." },
 ];
 
-const label = "mb-5 text-[11px] uppercase tracking-[0.14em] text-accent";
-const heading = "!text-3xl md:!text-[40px] md:!leading-[1.1] text-white";
+const heading = "font-logo !text-[36px] md:!text-[52px] !font-extralight !leading-[1.05] !tracking-[-0.02em] text-white";
 const body = "text-[15px] md:text-base leading-relaxed text-white/60";
 
 // A real capture of the product on a desktop screen. On a phone it is scaled
 // to the screen's width: the workspace is shown whole, as a desktop layout.
 const Shot = ({ src, alt, width, height, caption, sizes = "(min-width: 1024px) 640px, 100vw" }: { src: string; alt: string; width: number; height: number; caption: string; sizes?: string }) => (
     <figure>
-        <div className="overflow-hidden rounded-sm border border-white/15">
+        <div className="overflow-hidden rounded-2xl border border-white/[0.06]">
             <Image src={src} alt={alt} width={width} height={height} sizes={sizes} className="block h-auto w-full" />
         </div>
         <figcaption className="mt-3 text-xs text-white/40">
@@ -146,25 +145,24 @@ const Pricing = () => {
             <div className="container mx-auto max-w-7xl px-4 md:px-6">
                 <div className="flex flex-wrap items-end justify-between gap-6">
                     <div>
-                        <p className={label}>Pricing</p>
-                        <h2 className={heading}>Simple pricing.</h2>
+                        <h2 className={heading}>Simple <span className="font-normal">pricing.</span></h2>
                     </div>
-                    <div className="flex items-center gap-5 text-sm" role="group" aria-label="Billing">
+                    <div className="inline-flex rounded-full bg-white/[0.04] p-1 text-[13px]" role="group" aria-label="Billing">
                         {([false, true] as const).map((option) => (
-                            <button key={String(option)} type="button" onClick={() => setYearly(option)} aria-pressed={yearly === option} className={`border-b pb-0.5 transition-colors ${yearly === option ? "border-white text-white" : "border-transparent text-white/45 hover:text-white"}`}>
+                            <button key={String(option)} type="button" onClick={() => setYearly(option)} aria-pressed={yearly === option} className={`rounded-full px-4 py-2 transition-colors sm:px-5 ${yearly === option ? "bg-white text-black" : "text-white/60 hover:text-white"}`}>
                                 {option ? "Yearly · save 15%" : "Monthly"}
                             </button>
                         ))}
                     </div>
                 </div>
-                <div className="mt-12 grid items-stretch gap-6 md:grid-cols-2 xl:grid-cols-4">
+                <div className="mt-12 grid items-stretch gap-3 md:grid-cols-2 xl:grid-cols-4">
                     {PLANS.map((plan) => {
                         const price = yearly ? plan.yearly : plan.monthly;
                         const main = plan.main;
                         const paid = plan.monthly > 0;
                         return (
-                            <div key={plan.name} className={`relative flex flex-col rounded-2xl p-8 ${main ? "border border-[#FFFFFF]/70 bg-[#0d0910] text-white shadow-[0_0_120px_-10px_rgba(255,255,255,0.55),inset_0_1px_0_rgba(255,255,255,0.25)] xl:-my-4 xl:py-12" : "border border-white/10 text-white"}`}>
-                                {main && <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-2xl bg-[radial-gradient(120%_60%_at_50%_0%,rgba(255,255,255,0.24),transparent_70%)]" />}
+                            <div key={plan.name} className={`relative flex flex-col rounded-2xl p-8 ${main ? "bg-white/[0.05] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]" : "bg-white/[0.025] text-white"}`}>
+                                {main && <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-2xl bg-[radial-gradient(120%_60%_at_50%_0%,rgba(255,255,255,0.08),transparent_70%)]" />}
                                 <p className={main ? "font-logo text-2xl font-extralight tracking-tight" : "text-lg font-medium tracking-tight"}>{main ? <>Alture<span className="font-normal accent-light">Lock</span></> : plan.name}</p>
                                 <p className="mt-6 flex items-baseline">
                                     <span className="font-logo text-5xl font-light tabular-nums">${price}</span>
@@ -187,11 +185,11 @@ const Pricing = () => {
                                     ))}
                                 </ul>
                                 {LOGIN_OPEN && plan.monthly > 0 ? (
-                                    <PlanButton plan={plan.name.toLowerCase()} yearly={yearly} className={`group mt-auto inline-flex items-center justify-center gap-3 rounded-sm px-7 py-4 text-sm font-semibold transition-colors ${main ? "bg-white text-black hover:bg-[#e4e4e8] lit" : "border border-white/25 text-white hover:border-white"}`}>
+                                    <PlanButton plan={plan.name.toLowerCase()} yearly={yearly} className={`group mt-auto inline-flex items-center justify-center gap-3 rounded-full px-7 py-3.5 text-sm font-medium transition-colors ${main ? "bg-white text-black hover:bg-[#e4e4e8] lit" : "bg-white/[0.06] text-white hover:bg-white/[0.12]"}`}>
                                         Choose {plan.name}
                                     </PlanButton>
                                 ) : (
-                                    <Link href={LOGIN_OPEN ? "/alturelock/login" : "/#contact"} className={`group mt-auto inline-flex items-center justify-center gap-3 rounded-sm px-7 py-4 text-sm font-semibold transition-colors ${main ? "bg-white text-black hover:bg-[#e4e4e8] lit" : "border border-white/25 text-white hover:border-white"}`}>
+                                    <Link href={LOGIN_OPEN ? "/alturelock/login" : "/#contact"} className={`group mt-auto inline-flex items-center justify-center gap-3 rounded-full px-7 py-3.5 text-sm font-medium transition-colors ${main ? "bg-white text-black hover:bg-[#e4e4e8] lit" : "bg-white/[0.06] text-white hover:bg-white/[0.12]"}`}>
                                         {LOGIN_OPEN ? "Start free" : "Opens 04.01.2027"}
                                     <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span>
                                     </Link>
@@ -214,11 +212,11 @@ const Pricing = () => {
                 </div>
                 {/* Every plan side by side. Each line comes from the plan cards above; exchange connections follow the billing limits. */}
                 <div className="mt-20">
-                    <p className="text-xl md:text-2xl font-medium tracking-tight text-white">Compare the plans</p>
-                    <div className="mt-8 overflow-x-auto rounded-[10px] border border-white/10">
+                    <p className="font-logo text-[26px] font-extralight text-white">Compare <span className="font-normal">the plans</span></p>
+                    <div className="mt-8 overflow-x-auto">
                         <table className="w-full min-w-[640px] text-left text-[13.5px] md:text-[14px]">
                             <thead className="text-[11px] uppercase tracking-[0.12em] text-white/40">
-                                <tr className="border-b border-white/10">
+                                <tr className="border-b border-white/[0.08]">
                                     <th className="px-4 py-4 font-normal md:px-5"><span className="sr-only">Feature</span></th>
                                     {PLANS.map((p) => (
                                         <th key={p.name} className={`px-4 py-4 font-normal md:px-5 ${p.main ? "text-white" : ""}`}>{p.name}<span className="block normal-case tracking-normal text-white/40">${yearly ? p.yearly : p.monthly}/mo</span></th>
@@ -244,9 +242,9 @@ const Pricing = () => {
                     </div>
                 </div>
                 <div className="mt-20">
-                    <p className="text-xl md:text-2xl font-medium tracking-tight text-white">Indicators only</p>
+                    <p className="font-logo text-[26px] font-extralight text-white">Indicators <span className="font-normal">only</span></p>
                     <p className={`mt-2 ${body}`}>Our TradingView indicators, without the terminal. <Link href="/indicators" className="border-b border-white/30 text-white hover:border-white">See the indicators</Link></p>
-                    <ul className="mt-8 divide-y divide-white/10 border-y border-white/10">
+                    <ul className="mt-8 divide-y divide-white/[0.06] border-y border-white/[0.06]">
                         {INDICATORS.map((item) => (
                             <li key={item.name} className="grid gap-x-8 gap-y-2 py-6 md:grid-cols-12 md:items-center">
                                 <p className="text-[15px] font-medium text-white md:col-span-4">{"edition" in item && item.edition && <span className="mb-1 block text-[10.5px] font-normal uppercase tracking-[0.18em] text-white/40">{item.edition}</span>}{item.name}</p>
@@ -290,11 +288,11 @@ const ProductPage = () => {
         window.setTimeout(() => router.push("/alturelock/demo"), 420);
     };
 
-    const primary = "group inline-flex items-center gap-3 rounded-sm bg-white px-7 py-4 text-sm font-semibold text-black transition-colors hover:bg-[#e4e4e8] lit";
+    const primary = "group inline-flex items-center gap-3 rounded-full bg-white px-7 py-3.5 text-sm font-medium text-black transition-colors hover:bg-[#e4e4e8] lit";
     // While the demo is closed nothing here leads into it: the first button reads on, the last one asks for access.
     const explore = (place: "top" | "bottom", extra = "") =>
         session.signedIn === true ? (
-            <Link href="/alturelock/workspace" className={`group inline-flex items-center gap-3 rounded-sm bg-white px-7 py-4 text-sm font-semibold text-black transition-colors hover:bg-[#e4e4e8] lit ${extra}`}>
+            <Link href="/alturelock/workspace" className={`group inline-flex items-center gap-3 rounded-full bg-white px-7 py-3.5 text-sm font-medium text-black transition-colors hover:bg-[#e4e4e8] lit ${extra}`}>
                 {copy.enter}
                 <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span>
             </Link>
@@ -302,7 +300,7 @@ const ProductPage = () => {
             <Link
                 href="/alturelock/demo"
                 onClick={enter}
-                className={`group inline-flex items-center gap-3 rounded-sm bg-white px-7 py-4 text-sm font-semibold text-black transition-colors hover:bg-[#e4e4e8] lit ${extra}`}
+                className={`group inline-flex items-center gap-3 rounded-full bg-white px-7 py-3.5 text-sm font-medium text-black transition-colors hover:bg-[#e4e4e8] lit ${extra}`}
             >
                 {copy.explore}
                 <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span>
@@ -331,27 +329,29 @@ const ProductPage = () => {
             {/* What it is */}
             <section className="bg-black !pt-32 md:!pt-40 !pb-16 md:!pb-24">
                 <div className="container mx-auto max-w-7xl px-4 md:px-6">
-                    <div className="grid items-center gap-x-10 gap-y-14 lg:grid-cols-12">
-                        <div className="lg:col-span-6">
-                            <h1 className="font-logo !font-extralight !tracking-[-0.02em] !text-6xl sm:!text-7xl lg:!text-[96px] !leading-[0.95] text-white">
+                    <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-8">
+                        <div>
+                            <h1 className="font-logo !font-extralight !tracking-[-0.02em] !text-6xl sm:!text-7xl lg:!text-[112px] !leading-[0.95] text-white">
                                 Alture<span className="font-normal">Lock</span>
                             </h1>
-                            <p className="mt-7 text-2xl md:text-3xl font-medium tracking-tight text-white">{copy.headline}</p>
-                            <p className="mt-3 font-logo text-lg md:text-xl font-light text-white/80">{copy.pillars}</p>
-                            <p className={`mt-5 max-w-md ${body}`}>{copy.text}</p>
-                            <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-4">
+                        </div>
+                        <div className="max-w-md">
+                            <p className="text-xl md:text-2xl font-medium tracking-tight text-white">{copy.headline}</p>
+                            <p className="mt-2 font-logo text-[17px] font-light text-white/75">{copy.pillars}</p>
+                            <p className={`mt-3 ${body}`}>{copy.text}</p>
+                            <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-4">
                                 {explore("top")}
                                 {session.signedIn === false && (
-                                    <Link href="/alturelock/login" className="border-b border-white/25 pb-0.5 text-sm text-white/70 transition-colors hover:border-white hover:text-white">
+                                    <Link href="/alturelock/login" className="text-sm text-white/70 transition-colors hover:text-white">
                                         {t.mobile.logIn}
                                     </Link>
                                 )}
                             </div>
                             {DEMO_OPEN && session.signedIn === false && <p className="mt-5 text-xs text-white/40">{copy.note}</p>}
                         </div>
-                        <div className="lg:col-span-6 lg:-mr-16 xl:-mr-40">
-                            <ProductScreen caption={copy.previewCaption} leaving={leaving} />
-                        </div>
+                    </div>
+                    <div className="mt-12 md:mt-16">
+                        <ProductScreen caption={copy.previewCaption} leaving={leaving} />
                     </div>
                 </div>
             </section>
@@ -359,8 +359,7 @@ const ProductPage = () => {
             {/* How it works */}
             <section id="how-it-works" className="scroll-mt-16 bg-black !py-16 md:!py-24">
                 <div className="container mx-auto max-w-7xl px-4 md:px-6">
-                    <p className={label}>How it works</p>
-                    <h2 className={`${heading} max-w-[16ch]`}>Your trading. Your rules. One system.</h2>
+                    <h2 className={`${heading} max-w-[16ch]`}>Your trading. Your rules. <span className="font-normal">One system.</span></h2>
                     <p className={`mt-6 max-w-xl ${body}`}>Experience does not stop a broken rule. AltureLock catches it: you set your rules once, it checks them before every trade and sounds the alarm when one breaks.</p>
                     <div className="mt-14 grid gap-x-12 gap-y-10 md:grid-cols-3">
                         {STEPS.map((step) => (
@@ -378,13 +377,12 @@ const ProductPage = () => {
                 <div className="container mx-auto max-w-7xl px-4 md:px-6">
                     <div className="grid grid-cols-1 items-center gap-x-14 gap-y-10 lg:grid-cols-12">
                         <div className="min-w-0 lg:col-span-5">
-                            <p className={label}>The trading system</p>
-                            <h2 className={heading}>Plan the trade before you take it.</h2>
+                            <h2 className={heading}>Plan the trade <span className="font-normal">before you take it.</span></h2>
                             <p className={`mt-6 ${body}`}>Choose the market and the direction, then place your entry, stop loss and take profit on the chart. Your position size is worked out from the amount you are prepared to lose, and the trade is ready only when your own checks are confirmed.</p>
                             <p className={`mt-4 ${body}`}>Once you are in, the cockpit keeps the plan in front of you until the trade is closed and reviewed.</p>
                         </div>
                         <div className="min-w-0 lg:col-span-7">
-                            <Shot src="/images/alturelock/planner.jpg" alt="The AltureLock guided trade: Bitcoin long on Alture candles, with entry, stop loss and take profit drawn as in the terminal, and the plan beside it" width={1600} height={960} caption="The guided trade, from the demo. Simulated prices." />
+                            <Shot src="/images/alturelock/trade-screen.jpg" alt="The AltureLock guided trade in progress: Bitcoin long with entry, stop loss and take profit on the chart, and the plan beside it" width={1232} height={638} caption="The guided trade, from the demo. Simulated prices." />
                         </div>
                     </div>
                 </div>
@@ -398,8 +396,7 @@ const ProductPage = () => {
                             <Shot src="/images/alturelock/indicator-footprint.jpg" alt="Volume Profile + Footprint by Alture & Co on TradingView: candles with the volume profile, POC, value area, footprint bubbles, absorption and exhaustion marks" width={1600} height={900} caption="Volume Profile + Footprint · Alture & Co, on TradingView." />
                         </div>
                         <div className="min-w-0 lg:col-span-5 lg:order-2 order-1">
-                            <p className={label}>The Alture Indicator</p>
-                            <h2 className={heading}>One indicator for the whole read.</h2>
+                            <h2 className={heading}>One indicator <span className="font-normal">for the whole read.</span></h2>
                             <p className={`mt-6 ${body}`}>Volume Profile + Footprint · Alture &amp; Co is our TradingView indicator, bringing market context, setup structure and entry timing together on one chart.</p>
                             <ul className="mt-5 space-y-2.5 text-[15px] text-white/75">
                                 {INDICATOR.map((item) => (
@@ -420,8 +417,7 @@ const ProductPage = () => {
                 <div className="container mx-auto max-w-7xl px-4 md:px-6">
                     <div className="mb-10 md:mb-14 grid gap-x-14 gap-y-6 lg:grid-cols-12 lg:items-end">
                         <div className="lg:col-span-6">
-                            <p className={label}>The Trading Journal</p>
-                            <h2 className={heading}>A journal that tells the truth.</h2>
+                            <h2 className={heading}>A journal that <span className="font-normal">tells the truth.</span></h2>
                         </div>
                         <p className={`lg:col-span-6 ${body}`}>Every closed trade is recorded with its result, its setup and whether you followed your rules. Open one and you see it on the candles of that day, with your entry and exit marked. Try it below: click a day, hover the curve, open a trade.</p>
                     </div>
@@ -436,8 +432,7 @@ const ProductPage = () => {
                 <div className="container mx-auto max-w-7xl px-4 md:px-6">
                     <div className="grid gap-x-14 gap-y-10 lg:grid-cols-12">
                         <div className="lg:col-span-5">
-                            <p className={label}>Security</p>
-                            <h2 className={`${heading} max-w-[12ch]`}>Read-only. Nothing else.</h2>
+                            <h2 className={`${heading} max-w-[12ch]`}>Read-only. <span className="font-normal">Nothing else.</span></h2>
                             <p className={`mt-6 max-w-md ${body}`}>AltureLock reads your trades. It never places an order, never moves a dollar.</p>
                         </div>
                         <dl className="lg:col-span-7 grid gap-x-12 gap-y-8 sm:grid-cols-2">
@@ -460,8 +455,7 @@ const ProductPage = () => {
             {/* Integrated tools */}
             <section className="bg-black !py-16 md:!py-24">
                 <div className="container mx-auto max-w-7xl px-4 md:px-6">
-                    <p className={label}>Integrated tools</p>
-                    <h2 className={`${heading} max-w-[18ch]`}>Your rules, your alarms and the market, in one terminal.</h2>
+                    <h2 className={`${heading} max-w-[18ch]`}>Your rules, your alarms and the market, <span className="font-normal">in one terminal.</span></h2>
                     <div className="mt-10 grid gap-10">
                         <Shot src="/images/alturelock/alarm-exit.jpg" alt="An exit signal in the AltureLock terminal: a 15-minute Bitcoin candle closes below the structure of a long trade" width={2000} height={1250} sizes="(min-width: 1280px) 1230px, 100vw" caption="Exit signal: a 15-minute candle closes below the structure of the trade." />
                         <Shot src="/images/alturelock/alarm-critical.jpg" alt="A critical alert in the AltureLock terminal: price is close to the stop loss, shown full screen until the trader confirms" width={2000} height={1250} sizes="(min-width: 1280px) 1230px, 100vw" caption="Critical alert: price close to the stop, full screen until you confirm." />
@@ -482,8 +476,7 @@ const ProductPage = () => {
                 <div className="container mx-auto max-w-7xl px-4 md:px-6">
                     <div className="grid gap-x-14 gap-y-10 lg:grid-cols-12">
                         <div className="lg:col-span-5">
-                            <p className={label}>What it does</p>
-                            <h2 className={`${heading} max-w-[12ch]`}>Discipline, built into the trade.</h2>
+                            <h2 className={`${heading} max-w-[12ch]`}>Discipline, <span className="font-normal">built into the trade.</span></h2>
                         </div>
                         <dl className="lg:col-span-7 grid gap-x-12 gap-y-8 sm:grid-cols-2">
                             {FEATURES.map((feature) => (
@@ -506,8 +499,7 @@ const ProductPage = () => {
             {/* Who it is for */}
             <section className="bg-black !pt-16 md:!pt-24 !pb-24 md:!pb-32">
                 <div className="container mx-auto max-w-7xl px-4 md:px-6">
-                    <p className={label}>Who it is for</p>
-                    <h2 className={`${heading} max-w-[18ch]`}>Built for traders who already know how to trade.</h2>
+                    <h2 className={`${heading} max-w-[18ch]`}>Built for traders who <span className="font-normal">already know how to trade.</span></h2>
                     <div className="mt-10 grid gap-x-14 gap-y-8 lg:grid-cols-12">
                         <div className={`lg:col-span-7 grid gap-x-10 gap-y-5 sm:grid-cols-2 ${body}`}>
                             <p>Experienced, profitable traders rarely lose to a bad strategy. They lose to a broken rule: a trade that should have been closed and wasn&apos;t.</p>
