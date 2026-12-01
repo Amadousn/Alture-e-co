@@ -1,5 +1,6 @@
 import { LOGIN_OPEN } from "@/utils/launch";
 import { NextRequest, NextResponse } from "next/server";
+import { validSession } from "@/utils/session-token";
 import { BybitError, fetchJournalSnapshot } from "@/utils/bybit";
 
 export const dynamic = "force-dynamic";
@@ -7,26 +8,12 @@ export const dynamic = "force-dynamic";
 const DEFAULT_DAYS = 30;
 const MAX_DAYS = 90;
 
-async function computeSignature(secret: string): Promise<string> {
-    const enc = new TextEncoder();
-    const key = await crypto.subtle.importKey(
-        "raw",
-        enc.encode(secret),
-        { name: "HMAC", hash: "SHA-256" },
-        false,
-        ["sign"]
-    );
-    const sig = await crypto.subtle.sign("HMAC", key, enc.encode("alturelock-session"));
-    return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 // Owner-only: the same session cookie that gates /alturelock. Account data
 // never leaves the server for anyone who is not signed in.
 async function isSignedIn(req: NextRequest): Promise<boolean> {
     const secret = process.env.ALTURELOCK_SESSION_SECRET;
     const cookie = req.cookies.get("alturelock_session")?.value;
-    if (!secret || !cookie) return false;
-    return cookie === (await computeSignature(secret));
+    return validSession(secret, cookie);
 }
 
 export async function GET(req: NextRequest) {

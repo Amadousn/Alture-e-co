@@ -1,4 +1,5 @@
 "use client";
+import { usePrivateShare } from "@/utils/private-share";
 
 import { SectionMark } from "@/app/components/altur/brand/desk-mark";
 import SocialLinks from "@/app/components/altur/brand/social-links";
@@ -11,6 +12,8 @@ const EMAIL = "contact@altureandco.com";
 const Contact = () => {
     const { t } = useLanguage();
     const { contact } = t;
+    const share = usePrivateShare();
+    if (share) return null;
 
     return (
         <section id="contact" className="bg-black !py-20 md:!py-28 scroll-mt-20">
@@ -19,7 +22,6 @@ const Contact = () => {
 
                 <div className="grid lg:grid-cols-12 gap-x-10 gap-y-10 pt-10 md:pt-16 items-end">
                     <div className="lg:col-span-7">
-                        <h2 className="!text-4xl md:!text-6xl text-white mb-6">{contact.title}</h2>
                         <p className="text-white/55 leading-relaxed max-w-md">{contact.text}</p>
                     </div>
 

@@ -13,6 +13,8 @@ const logo = Outfit({ subsets: ["latin"], variable: "--font-logo" });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.altureandco.com"),
+  // Default share preview for pages that don't set their own.
+  openGraph: { siteName: "Alture & Co.", images: [{ url: "/images/logo/alture-icon-512.png", width: 512, height: 512 }] },
   icons: {
     icon: [
       { url: "/favicon-32x32.png?v=3", sizes: "32x32", type: "image/png" },

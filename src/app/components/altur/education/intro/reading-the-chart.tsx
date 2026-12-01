@@ -11,6 +11,8 @@ import { SCENES, SOURCE } from "@/utils/education-chart-data";
 import { useEducationProgress } from "@/utils/education-progress";
 
 const BEIGE = "#E9DCC3";
+// One colour per stage, the same as in the Academy.
+const STAGE_COLOR: Record<string, string> = { discover: "#9FB7FF", explore: "#7FE0C8", understand: "#CDBFA8", decide: "#4DD0E1", practice: "#C9A7FF", review: "#FFFFFF" };
 const Tick = () => (
     <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5 flex-shrink-0 text-[#4DD0E1]" aria-hidden="true">
         <path d="M5 13l4 4L19 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -29,10 +31,10 @@ const Rail = ({ stats, current, onStage }: { stats: Stats; current: StageId; onS
             return (
                 <li key={stage.id} className="min-w-0 flex-1">
                     <button type="button" onClick={() => onStage(stage.id)} aria-current={here ? "step" : undefined} className="group block w-full text-left">
-                        <span className="block h-[3px] overflow-hidden rounded-full bg-white/15">
-                            <span className={`block h-full transition-[width] duration-700 ${here ? "bg-accent" : "bg-white/70"}`} style={{ width: `${state.total ? (state.done / state.total) * 100 : 0}%` }} />
+                        <span className="block h-[3px] overflow-hidden rounded-full bg-white/10">
+                            <span className="block h-full rounded-full transition-[width] duration-700" style={{ width: `${state.total ? (state.done / state.total) * 100 : 0}%`, background: STAGE_COLOR[stage.id], opacity: here ? 1 : 0.6, boxShadow: here ? `0 0 8px ${STAGE_COLOR[stage.id]}` : undefined }} />
                         </span>
-                        <span className={`mt-2 hidden truncate text-xs transition-colors sm:block ${here ? "text-white" : "text-white/40 group-hover:text-white/80"}`}>{stage.word}</span>
+                        <span className={`mt-2 hidden items-center gap-1.5 truncate text-[12px] transition-colors sm:flex ${here ? "text-white" : "text-white/40 group-hover:text-white/80"}`}><span className="h-1.5 w-1.5 rounded-full" style={{ background: STAGE_COLOR[stage.id], opacity: here ? 1 : 0.4 }} />{stage.word}</span>
                     </button>
                 </li>
             );
@@ -120,6 +122,10 @@ const ReadingTheChart = () => {
             setEntered(true);
             return setAt({ lesson, step: named >= 1 && named <= LESSONS[lesson].steps.length ? named - 1 : open === -1 ? 0 : open });
         }
+        // No opening page: the overview lives on the Academy dashboard, so go straight to the next step.
+        setEntered(true);
+        const s = measure(progress.done);
+        if (!s.complete && s.next) return setAt({ lesson: s.next.lesson, step: s.next.step });
         const lesson = Math.min(progress.lesson, LESSONS.length - 1);
         setAt({ lesson, step: Math.min(progress.step, LESSONS[lesson].steps.length - 1) });
     }, [ready, at, progress, visit]);
@@ -182,21 +188,21 @@ const ReadingTheChart = () => {
     const nextStage = next && LESSONS[next.lesson].stage !== lesson.stage ? STAGES.find((item) => item.id === LESSONS[next.lesson].stage)! : null;
 
     return (
-        <div className="min-h-[100dvh] bg-black text-white">
+        <div className="min-h-[100dvh] bg-[#050607] text-white" style={{ ["--stage" as string]: STAGE_COLOR[lesson.stage] }}>
             <EduBar percent={stats.percent} />
             <div className="mx-auto max-w-7xl px-4 md:px-6 pb-28 pt-6 md:pt-8">
                 <Rail stats={stats} current={lesson.stage} onStage={toStage} />
 
                 {card ? (
                     // Arriving at a stage: its name, what it is about, and one way in.
-                    <div key={card} className="grid min-h-[60vh] content-center py-14">
-                        <p className="al-rise font-logo text-2xl font-light" style={{ color: BEIGE }}>
-                            {STAGES.findIndex((item) => item.id === card) + 1} of {STAGES.length}
+                    <div key={card} className="relative mt-10 grid min-h-[56vh] content-center overflow-hidden rounded-2xl border border-white/10 p-8 md:p-14" style={{ background: `radial-gradient(90% 120% at 100% 0%, ${STAGE_COLOR[card]}30 0%, transparent 55%), radial-gradient(70% 110% at 0% 100%, #5B8CFF22 0%, transparent 60%), #08090c` }}>
+                        <p className="al-rise flex items-center gap-2 text-[12px] font-medium tabular-nums" style={{ color: STAGE_COLOR[card] }}>
+                            <span className="h-2 w-2 rounded-full" style={{ background: STAGE_COLOR[card], boxShadow: `0 0 10px ${STAGE_COLOR[card]}` }} />Stage {STAGES.findIndex((item) => item.id === card) + 1} of {STAGES.length}
                         </p>
-                        <h1 className="al-rise mt-3 !text-5xl md:!text-7xl !leading-[1.02] text-white" style={{ animationDelay: "0.1s" }}>
+                        <p role="heading" aria-level={1} className="al-rise mt-4 font-logo text-5xl font-extralight leading-[1.02] tracking-[-0.02em] text-white md:text-7xl" style={{ animationDelay: "0.1s" }}>
                             {stage.word}
-                        </h1>
-                        <p className="al-rise mt-5 text-xl md:text-2xl font-medium tracking-tight text-white" style={{ animationDelay: "0.2s" }}>
+                        </p>
+                        <p className="al-rise mt-5 text-xl font-light tracking-tight text-white/85 md:text-2xl" style={{ animationDelay: "0.2s" }}>
                             {stage.topic}
                         </p>
                         <p className="al-rise mt-3 max-w-xl text-base leading-relaxed text-white/60" style={{ animationDelay: "0.3s" }}>
@@ -210,30 +216,33 @@ const ReadingTheChart = () => {
                         </div>
                     </div>
                 ) : (
-                    <div className="mt-8 grid gap-x-12 lg:grid-cols-[230px_minmax(0,1fr)]">
+                    <div className={`mt-8 grid gap-x-12 ${step.kind === "sim" ? "" : "lg:grid-cols-[230px_minmax(0,1fr)]"}`}>
                         {/* The stage the learner is in, and its lessons */}
-                        <aside className="hidden lg:block">
-                            <div className="sticky top-24">
-                                <p className="font-logo text-2xl font-light" style={{ color: BEIGE }}>
-                                    {stage.word}
-                                </p>
-                                <p className="mt-1 text-sm text-white/55">{stage.topic}</p>
-                                <ol className="mt-6">
+                        {/* The simulated trade takes the whole width: the lesson list steps aside, and its coach sits under the chart. */}
+                        <aside className={step.kind === "sim" ? "hidden" : "hidden lg:block"}>
+                            <div className="sticky top-24 overflow-hidden rounded-2xl border border-white/10 bg-[#0a0b0e] p-4" style={{ backgroundImage: `radial-gradient(120% 60% at 100% 0%, ${STAGE_COLOR[lesson.stage]}1f, transparent 60%)` }}>
+                                <p className="flex items-center gap-2 px-2 text-[11px] uppercase tracking-[0.16em]" style={{ color: STAGE_COLOR[lesson.stage] }}><span className="h-1.5 w-1.5 rounded-full" style={{ background: STAGE_COLOR[lesson.stage], boxShadow: `0 0 8px ${STAGE_COLOR[lesson.stage]}` }} />Stage {STAGES.findIndex((item) => item.id === lesson.stage) + 1}</p>
+                                <p className="mt-2 px-2 font-logo text-[26px] font-extralight text-white">{stage.word}</p>
+                                <p className="mt-0.5 px-2 text-[13px] text-white/50">{stage.topic}</p>
+                                <ol className="mt-5 space-y-0.5">
                                     {inStage.map(({ lesson: item, index }) => {
                                         const state = stats.lessons[index];
                                         const current = index === at.lesson;
                                         return (
                                             <li key={item.id}>
-                                                <button type="button" aria-current={current ? "step" : undefined} onClick={() => move(index, Math.max(0, item.steps.findIndex((entry) => !progress.done[entry.id])), false)} className={`flex w-full items-baseline justify-between gap-3 py-2.5 text-left text-sm transition-colors ${current ? "text-accent" : "text-white/60 hover:text-white"}`}>
-                                                    <span>{item.title}</span>
-                                                    {state.done === state.total ? <Tick /> : state.done > 0 ? <span className="flex-shrink-0 text-xs tabular-nums text-white/40">{state.done}/{state.total}</span> : null}
+                                                <button type="button" aria-current={current ? "step" : undefined} onClick={() => move(index, Math.max(0, item.steps.findIndex((entry) => !progress.done[entry.id])), false)} className={`block w-full rounded-lg px-2 py-2.5 text-left text-[13.5px] transition-colors ${current ? "bg-white/[0.07] text-white" : "text-white/60 hover:bg-white/[0.03] hover:text-white"}`}>
+                                                    <span className="flex items-baseline justify-between gap-3">
+                                                        <span>{item.title}</span>
+                                                        {state.done === state.total ? <Tick /> : state.done > 0 ? <span className="flex-shrink-0 text-[11px] tabular-nums text-white/40">{state.done}/{state.total}</span> : null}
+                                                    </span>
+                                                    {(current || (state.done > 0 && state.done < state.total)) && <span className="mt-2 block h-[3px] overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full" style={{ width: `${(state.done / state.total) * 100}%`, background: STAGE_COLOR[lesson.stage] }} /></span>}
                                                 </button>
                                             </li>
                                         );
                                     })}
                                 </ol>
-                                <Link href="/education/dashboard" className="mt-8 inline-block text-sm text-white/55 hover:text-white transition-colors">
-                                    ← Dashboard
+                                <Link href="/education/dashboard" className="mt-5 inline-block px-2 text-[13px] text-white/55 hover:text-white transition-colors">
+                                    ← Academy
                                 </Link>
                                 {/* The simulated trade puts its coach here. */}
                                 <div id="edu-coach-slot" className="mt-8" />
@@ -261,27 +270,27 @@ const ReadingTheChart = () => {
                             {/* The simulated trade needs the whole screen: its heading steps aside on a wide one. */}
                             <div className={`flex flex-wrap items-end justify-between gap-x-8 gap-y-3 ${step.kind === "sim" ? "lg:hidden" : ""}`}>
                                 <div>
-                                    <p className="text-xs text-white/45">
-                                        {stage.word} · {lesson.title}
+                                    <p className="flex items-center gap-2 text-[12px] text-white/45">
+                                        <span className="h-1.5 w-1.5 rounded-full" style={{ background: STAGE_COLOR[lesson.stage] }} /><span style={{ color: STAGE_COLOR[lesson.stage] }}>{stage.word}</span> · {lesson.title} · step {at.step + 1} of {lesson.steps.length}
                                     </p>
-                                    <h1 className="mt-1.5 !text-2xl md:!text-3xl text-white">{step.title}</h1>
+                                    <p role="heading" aria-level={1} className="mt-2 font-logo text-[30px] font-extralight leading-tight tracking-[-0.01em] text-white md:text-[40px]">{step.title}</p>
                                 </div>
                                 <ol className="flex items-center gap-1.5" aria-label="Steps of this lesson">
                                     {lesson.steps.map((entry, i) => (
                                         <li key={entry.id}>
                                             <button type="button" onClick={() => move(at.lesson, i, false)} aria-label={`Step ${i + 1}: ${entry.title}`} aria-current={i === at.step ? "step" : undefined} className="block py-2">
-                                                <span className={`block h-[3px] w-6 rounded-full transition-colors ${i === at.step ? "bg-accent" : progress.done[entry.id] ? "bg-white/70" : "bg-white/15 hover:bg-white/30"}`} />
+                                                <span className={`block h-[3px] w-6 rounded-full transition-colors ${i === at.step ? "" : progress.done[entry.id] ? "bg-white/60" : "bg-white/15 hover:bg-white/30"}`} style={i === at.step ? { background: STAGE_COLOR[lesson.stage], boxShadow: `0 0 8px ${STAGE_COLOR[lesson.stage]}` } : undefined} />
                                             </button>
                                         </li>
                                     ))}
                                 </ol>
                             </div>
 
-                            <div key={step.id} className={`cockpit-rise mt-6 ${step.kind === "sim" ? "lg:mt-0" : ""}`}>
+                            <div key={step.id} className={`cockpit-rise mt-6 ${step.kind === "sim" ? "lg:mt-0" : "intro-card rounded-2xl border border-white/10 p-4 md:p-7"}`} style={step.kind === "sim" ? undefined : { background: `radial-gradient(90% 70% at 100% 0%, ${STAGE_COLOR[lesson.stage]}14, transparent 60%), #08090c` }}>
                                 <StepView step={step} done={progress.done} onDone={(tries) => complete(step.id, tries)} go={go} />
                             </div>
 
-                            <div className="mt-10 flex items-center justify-between gap-6 border-t border-white/10 pt-6">
+                            <div className="mt-8 flex items-center justify-between gap-6">
                                 {previous ? (
                                     <button type="button" onClick={() => move(previous.lesson, previous.step, false)} className="text-sm text-white/55 hover:text-white transition-colors">
                                         ← Back
@@ -290,7 +299,7 @@ const ReadingTheChart = () => {
                                     <span />
                                 )}
                                 {next && (
-                                    <button type="button" disabled={!done} onClick={() => move(next.lesson, next.step)} className={`group inline-flex items-center gap-3 rounded-sm px-6 py-3 text-sm font-medium transition-colors ${done ? "bg-white text-black hover:bg-[#e4e4e8] lit" : "border border-white/15 text-white/35"}`}>
+                                    <button type="button" disabled={!done} onClick={() => move(next.lesson, next.step)} className={`group inline-flex items-center gap-3 rounded-md px-6 py-3 text-sm font-medium transition-colors ${done ? "bg-white text-black hover:bg-[#e4e4e8]" : "border border-white/15 text-white/35"}`}>
                                         {nextStage ? `Next: ${nextStage.word}` : lastStep ? "Next lesson" : "Continue"}
                                         <span aria-hidden="true" className={done ? "transition-transform duration-300 group-hover:translate-x-1" : ""}>→</span>
                                     </button>

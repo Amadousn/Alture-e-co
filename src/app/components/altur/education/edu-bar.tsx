@@ -22,16 +22,45 @@ const FullScreen = () => {
     );
 };
 import { TRADE_LINK } from "./intro/course";
+import { useStudyClock } from "@/utils/education-activity";
 
 const LINKS = [
-    ["/education/dashboard", "Dashboard"],
-    ["/education/introduction", "Introduction"],
-    ["/education/programme", "Programme"],
+    ["/", "Home"],
+    ["/education/dashboard", "Academy"],
 ];
+
+// A one-time suggestion to learn in full screen. Shown only where the browser supports it, and never again once closed.
+const FULL_KEY = "alture-education:fullscreen-hint";
+const FullScreenHint = () => {
+    const [show, setShow] = useState(false);
+    useEffect(() => {
+        try {
+            if (document.fullscreenEnabled && !document.fullscreenElement && !window.localStorage.getItem(FULL_KEY)) setShow(true);
+        } catch {}
+        const hide = () => document.fullscreenElement && setShow(false);
+        document.addEventListener("fullscreenchange", hide);
+        return () => document.removeEventListener("fullscreenchange", hide);
+    }, []);
+    const close = () => {
+        setShow(false);
+        try { window.localStorage.setItem(FULL_KEY, "1"); } catch {}
+    };
+    if (!show) return null;
+    return (
+        <div className="border-b border-white/10 bg-white/[0.04]">
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5 md:px-6">
+                <p className="text-[13px] text-white/80">The charts and exercises are easier to follow in full screen.</p>
+                <button type="button" onClick={() => { close(); document.documentElement.requestFullscreen().catch(() => {}); }} className="whitespace-nowrap rounded-full border border-white/35 px-3.5 py-1 text-[12px] font-semibold text-white transition-colors hover:border-[#4DD0E1] hover:text-[#4DD0E1]">Go full screen</button>
+                <button type="button" onClick={close} className="ml-auto text-[12px] text-white/45 hover:text-white">Not now</button>
+            </div>
+        </div>
+    );
+};
 
 // The bar across the top of the learning pages: where you are, and how far along.
 const EduBar = ({ percent }: { percent: number | null }) => {
     const path = usePathname();
+    useStudyClock();
     return (
         <header className="sticky top-0 z-40 border-b border-white/10 bg-black/90 backdrop-blur">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 md:gap-x-8 gap-y-2 px-4 md:px-6 py-3">
@@ -65,6 +94,7 @@ const EduBar = ({ percent }: { percent: number | null }) => {
                     )}
                 </div>
             </div>
+            <FullScreenHint />
         </header>
     );
 };

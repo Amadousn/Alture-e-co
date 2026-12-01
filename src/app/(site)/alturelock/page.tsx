@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import ProductPage from "@/app/components/altur/alture-lock/product-page";
+import { LaunchAnnouncement } from "@/app/components/home/launch";
 
 export const metadata: Metadata = {
     title: "AltureLock | Alture & Co.",
@@ -7,6 +8,11 @@ export const metadata: Metadata = {
 };
 
 // The public description of the product. Entering the product itself is a choice made on this page.
-const AltureLockPage = () => <ProductPage />;
+const AltureLockPage = () => (
+    <>
+        <ProductPage />
+        <LaunchAnnouncement />
+    </>
+);
 
 export default AltureLockPage;

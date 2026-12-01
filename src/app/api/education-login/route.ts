@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { clientIp, overLimit, sameText } from "@/utils/rate-limit";
 
 async function computeSignature(secret: string): Promise<string> {
     const enc = new TextEncoder();
@@ -14,6 +15,11 @@ async function computeSignature(secret: string): Promise<string> {
 }
 
 export async function POST(req: NextRequest) {
+    // 5 tries per 15 minutes per address, to slow down password guessing.
+    if (overLimit(`login:education:${clientIp(req)}`, 5, 15 * 60 * 1000)) {
+        return NextResponse.json({ error: "Too many attempts. Try again in 15 minutes." }, { status: 429 });
+    }
+
     let body: { username?: string; password?: string };
     try {
         body = await req.json();
@@ -29,7 +35,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Sign in is not configured yet." }, { status: 500 });
     }
 
-    if (body.username !== validUsername || body.password !== validPassword) {
+    if (!sameText(body.username, validUsername) || !sameText(body.password, validPassword)) {
         return NextResponse.json({ error: "Incorrect username or password." }, { status: 401 });
     }
 

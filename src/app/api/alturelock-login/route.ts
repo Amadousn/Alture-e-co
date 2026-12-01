@@ -1,23 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { issueSession, validSession } from "@/utils/session-token";
+import { clientIp, overLimit, sameText } from "@/utils/rate-limit";
 import { LOGIN_OPEN } from "@/utils/launch";
-
-async function computeSignature(secret: string): Promise<string> {
-    const enc = new TextEncoder();
-    const key = await crypto.subtle.importKey(
-        "raw",
-        enc.encode(secret),
-        { name: "HMAC", hash: "SHA-256" },
-        false,
-        ["sign"]
-    );
-    const sig = await crypto.subtle.sign("HMAC", key, enc.encode("alturelock-session"));
-    return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 export async function POST(req: NextRequest) {
     // Access has not begun: no credentials are checked and no session is issued.
     if (!LOGIN_OPEN) {
         return NextResponse.json({ error: "Access is not open yet.", closed: true }, { status: 403 });
+    }
+
+    // 5 tries per 15 minutes per address, to slow down password guessing.
+    if (overLimit(`login:alturelock:${clientIp(req)}`, 5, 15 * 60 * 1000)) {
+        return NextResponse.json({ error: "Too many attempts. Try again in 15 minutes." }, { status: 429 });
     }
 
     let body: { username?: string; password?: string };
@@ -35,11 +29,11 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Sign in is not configured yet." }, { status: 500 });
     }
 
-    if (body.username !== validUsername || body.password !== validPassword) {
+    if (!sameText(body.username, validUsername) || !sameText(body.password, validPassword)) {
         return NextResponse.json({ error: "Incorrect username or password." }, { status: 401 });
     }
 
-    const token = await computeSignature(secret);
+    const token = await issueSession(secret);
     const res = NextResponse.json({ ok: true });
     res.cookies.set("alturelock_session", token, {
         httpOnly: true,
@@ -55,7 +49,7 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
     const secret = process.env.ALTURELOCK_SESSION_SECRET;
     const cookie = req.cookies.get("alturelock_session")?.value;
-    const signedIn = LOGIN_OPEN && Boolean(secret && cookie && cookie === (await computeSignature(secret)));
+    const signedIn = LOGIN_OPEN && await validSession(secret, cookie);
     return NextResponse.json({ signedIn }, { headers: { "Cache-Control": "no-store" } });
 }
 

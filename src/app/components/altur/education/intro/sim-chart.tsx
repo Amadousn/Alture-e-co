@@ -29,10 +29,15 @@ type Props = {
     zone?: { entry: number; stop: number; target: number } | null;
     swings?: ChartSwing[];
     marks?: ChartMark[];
+    // Real volumes of `seen` and of the minutes, and whether the Alture indicator is drawn.
+    volume?: { seen: number[]; minutes: number[] };
+    indicator?: boolean;
     onPlace?: (price: number) => void;
     onDrag?: (key: string, price: number) => void;
     className?: string;
 };
+
+import { breaks, gaps, profile } from "@/utils/alture-indicator";
 
 const UP = "#4DD0E1";
 const DOWN = "#E955A8";
@@ -93,7 +98,7 @@ const SimChart = forwardRef<SimChartHandle, Props>(function SimChart(props, ref)
         const canvas = canvasRef.current;
         const ctx = canvas?.getContext("2d");
         if (!canvas || !ctx) return;
-        const { seen, minutes, side, clock, digits, title, brief, levels, zone, swings, marks } = latest.current;
+        const { seen, minutes, side, clock, digits, title, brief, levels, zone, swings, marks, volume, indicator } = latest.current;
         const ratio = window.devicePixelRatio || 1;
         const width = canvas.clientWidth;
         const height = canvas.clientHeight;
@@ -200,24 +205,82 @@ const SimChart = forwardRef<SimChartHandle, Props>(function SimChart(props, ref)
             ctx.fillRect(from, Math.min(y(zone.entry), y(zone.stop)), plotW - from, Math.abs(y(zone.entry) - y(zone.stop)));
         }
 
+        // The Alture indicator, under the candles: fair value gaps, structure breaks, then the volume profile.
+        if (indicator && volume) {
+            const vols = [...volume.seen.slice(0, seen.length)];
+            for (let k = 0; k < list.length - seen.length; k++) vols.push(volume.minutes.slice(k * SLOT, Math.min(k * SLOT + SLOT, Math.floor(at))).reduce((s, v) => s + v, 0));
+            for (const g of gaps(list)) {
+                const x1 = x(g.from - 0.5);
+                const x2 = Math.min(plotW, x(Math.min(list.length - 1, g.from + 20) + 0.5));
+                ctx.fillStyle = g.up ? "rgba(32,184,168,0.13)" : "rgba(233,85,168,0.11)";
+                ctx.fillRect(x1, y(g.top), x2 - x1, y(g.bottom) - y(g.top));
+                ctx.fillStyle = g.up ? "rgba(32,184,168,0.8)" : "rgba(233,85,168,0.8)";
+                ctx.textAlign = "left";
+                ctx.font = `9px ${font.current}`;
+                ctx.fillText("FVG", Math.max(4, x1 + 4), (y(g.top) + y(g.bottom)) / 2);
+                ctx.font = `11px ${font.current}`;
+            }
+            ctx.strokeStyle = "rgba(255,255,255,0.55)";
+            ctx.lineWidth = 1;
+            for (const b of breaks(list)) {
+                const py = Math.round(y(b.price)) + 0.5;
+                ctx.beginPath();
+                ctx.moveTo(x(b.from), py);
+                ctx.lineTo(x(b.to), py);
+                ctx.stroke();
+            }
+            const vp = profile(list, vols);
+            if (vp) {
+                const peak = Math.max(...vp.rows);
+                const span = Math.min(plotW * 0.22, 190);
+                vp.rows.forEach((v, r) => {
+                    if (!v) return;
+                    const top = y(vp.min + (r + 1) * vp.step);
+                    const h = Math.max(1, y(vp.min + r * vp.step) - top - 1);
+                    const inVa = vp.min + r * vp.step >= vp.val - 1e-9 && vp.min + (r + 1) * vp.step <= vp.vah + 1e-9;
+                    ctx.fillStyle = inVa ? "rgba(230,230,230,0.30)" : "rgba(230,230,230,0.14)";
+                    ctx.fillRect(plotW - (v / peak) * span, top, (v / peak) * span, h);
+                });
+                for (const [a, b] of vp.lvn) {
+                    ctx.fillStyle = "rgba(158,158,158,0.10)";
+                    ctx.fillRect(0, y(b), plotW, y(a) - y(b));
+                    ctx.fillStyle = "rgba(200,200,200,0.7)";
+                    ctx.textAlign = "left";
+                    ctx.fillText("LVN", 6, (y(a) + y(b)) / 2);
+                }
+                const line = (price: number, color: string, name: string, dash: number[]) => {
+                    const py = Math.round(y(price)) + 0.5;
+                    ctx.setLineDash(dash);
+                    ctx.strokeStyle = color;
+                    ctx.beginPath();
+                    ctx.moveTo(0, py);
+                    ctx.lineTo(plotW, py);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.fillStyle = color;
+                    ctx.textAlign = "right";
+                    ctx.fillText(name, plotW - 4, py - 7);
+                };
+                line(vp.vah, "rgba(255,255,255,0.45)", "VAH", [2, 3]);
+                line(vp.val, "rgba(255,255,255,0.45)", "VAL", [2, 3]);
+                line(vp.poc, "rgba(255,235,59,0.7)", "POC", []);
+            }
+        }
+
         // Candles.
         const body = Math.max(1, Math.min(state.bar * 0.68, state.bar - 1.5));
         list.forEach((candle, i) => {
             const px = x(i);
             if (px < -state.bar || px > plotW + state.bar) return;
-            // Alture candles, as in the terminal: grey body with a cyan edge up, white with a pink edge down.
+            // Alture candles: cyan up, pink down, as everywhere in the Academy.
             const rising = candle.c >= candle.o;
-            ctx.fillStyle = "rgba(255,255,255,0.75)";
+            ctx.fillStyle = rising ? UP : DOWN;
+            ctx.globalAlpha = 0.9;
             ctx.fillRect(Math.round(px) - 0.5, y(candle.h), 1, Math.max(1, y(candle.l) - y(candle.h)));
             const top = y(Math.max(candle.o, candle.c));
             const height = Math.max(1, y(Math.min(candle.o, candle.c)) - top);
-            ctx.fillStyle = rising ? "#9C9C9C" : "#FFFFFF";
-            ctx.fillRect(px - body / 2, top, body, height);
-            ctx.strokeStyle = rising ? UP : DOWN;
-            ctx.globalAlpha = rising ? 1 : 0.7;
-            ctx.lineWidth = body > 3 ? 1 : 0.6;
-            ctx.strokeRect(px - body / 2, top, body, height);
             ctx.globalAlpha = 1;
+            ctx.fillRect(px - body / 2, top, body, height);
         });
 
         // Swing points a hint has pointed out.
@@ -458,7 +521,7 @@ const SimChart = forwardRef<SimChartHandle, Props>(function SimChart(props, ref)
             view.current.range = [middle - half, middle + half];
         } else if (held.mode === "stretch") {
             // Dragging the time scale squeezes or spreads the candles, about the right edge of the chart.
-            view.current.bar = clamp(held.bar * Math.exp(dx * 0.006), 2.5, 48);
+            view.current.bar = clamp(held.bar * Math.exp(-dx * 0.006), 2.5, 48);
             view.current.follow = false;
         } else if (held.moved) {
             view.current.right = held.right - dx / view.current.bar;

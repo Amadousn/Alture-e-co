@@ -9,8 +9,8 @@ import { useState } from "react";
 
 type Data = "real" | "estimated" | "none";
 // spots: boxes on the indicator's image, in % of its width and height [x, y, w, h].
-type Feature = { name: string; what: string; spots?: number[][]; draw?: "ema" | "vwap" | "fvg" };
-type Indicator = { id: string; name: string; edition?: string; plan: string; price: number; image: string; line: string; problem: string; text: string; data: Data; features: Feature[] };
+export type Feature = { name: string; what: string; spots?: number[][]; draw?: "ema" | "vwap" | "fvg" };
+export type Indicator = { id: string; name: string; edition?: string; plan: string; price: number; image: string; line: string; problem: string; text: string; data: Data; features: Feature[] };
 
 const at = (feature: Feature, ...spots: number[][]): Feature => ({ ...feature, spots });
 const LVN_BANDS = [[2.3, 44.6, 84, 3.2], [2.3, 50.7, 84, 2], [2.3, 70.4, 84, 3.9], [2.3, 79, 84, 1.6]];
@@ -24,7 +24,7 @@ const EMA: Feature = { draw: "ema", name: "EMA cloud · 9 and 21", what: "Two ex
 const BOS_LINES = [[11, 55.3, 12.5, 2], [26, 52, 10, 2], [39.6, 61.4, 10.2, 2], [42, 50.6, 6, 2], [56, 63.6, 6, 2]];
 const FVG: Feature = { draw: "fvg", name: "Fair Value Gaps", what: "Three candles where the middle one moved so fast that the first and third do not overlap. That empty zone is an imbalance: price often comes back to fill it before moving on." };
 
-const INDICATORS: Indicator[] = [
+export const INDICATORS: Indicator[] = [
     {
         id: "all-in-one",
         name: "Volume Profile + Footprint",
@@ -142,7 +142,7 @@ const DataBadge = ({ data }: { data: Data }) =>
 
 // The indicator's image with the chosen feature lit: the rest of the chart dims,
 // the feature's zones are outlined. Features not drawn on this chart leave it whole.
-const Spotlight = ({ item, feature, index }: { item: Indicator; feature: Feature; index: number }) => {
+export const Spotlight = ({ item, feature, index }: { item: Indicator; feature: Feature; index: number }) => {
     const spots = feature.spots ?? [];
     return (
         <div className={`relative mx-auto w-full max-w-[480px] overflow-hidden rounded-2xl border ${item.data === "real" ? "border-white/40 shadow-[0_0_60px_-10px_rgba(255, 255, 255,0.35)]" : "border-white/10"}`}>

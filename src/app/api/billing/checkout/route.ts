@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { SALES_OPEN } from "@/utils/launch";
 import { cookies } from "next/headers";
 import { admin, affiliateByCode, attribute, cleanCode, REF_COOKIE } from "@/integrations/affiliates";
 import { findCustomer, Interval, PAID, planOf, priceKey, signedInUser, stripe } from "@/integrations/billing";
@@ -10,6 +11,8 @@ const fail = (error: string, status: number) => NextResponse.json({ error }, { s
 export async function POST(req: NextRequest) {
     const origin = req.headers.get("origin");
     if (origin && origin !== req.nextUrl.origin) return fail("Refused.", 403);
+    // Purchases stay closed until launch day, even if someone calls this route directly.
+    if (!SALES_OPEN) return fail("Payments are not open yet.", 503);
     const api = stripe();
     if (!api) return fail("Payments are not open yet.", 503);
     const user = await signedInUser();

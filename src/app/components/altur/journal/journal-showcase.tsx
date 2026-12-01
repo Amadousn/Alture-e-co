@@ -6,6 +6,7 @@
 
 import { useMemo, useState } from "react";
 import type { ClosedTrade } from "@/utils/bybit";
+import { computeJournalStats } from "@/utils/journal-stats";
 import { scoreOf, insightsOf, MIN_SCORE_TRADES } from "@/utils/journal-insights";
 import { THEMES } from "@/app/components/altur/workspace/os/design";
 import { useSample, SAMPLE_ACCOUNTS, SampleAccount } from "./journal-demo";
@@ -70,12 +71,12 @@ export const Frame = ({ children, className = "" }: { children: React.ReactNode;
     <div style={vars} className={`overflow-hidden rounded-[10px] border border-white/10 bg-[var(--j-bg)] text-[var(--j-ink)] ${className}`}>{children}</div>
 );
 
-export const SampleTag = () => <span className="rounded-sm border border-[#FACC15]/50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-[#FACC15]">Sample data</span>;
+export const SampleTag = () => <span className="whitespace-nowrap text-[10.5px] uppercase tracking-[0.18em] text-white/35">Sample data</span>;
 
 const Loading = ({ h = 320 }: { h?: number }) => <div role="status" aria-label="Loading the sample" className="animate-pulse bg-[var(--j-s1)]" style={{ height: h }} />;
 
 const Tabs = <T extends string>({ items, value, onChange, label }: { items: [T, string][]; value: T; onChange: (v: T) => void; label: string }) => (
-    <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
+    <div role="tablist" aria-label={label} className="flex flex-wrap gap-1 whitespace-nowrap">
         {items.map(([id, text]) => (
             <button key={id} role="tab" type="button" aria-selected={id === value} onClick={() => onChange(id)} className={`rounded-full px-3.5 py-1.5 text-[12.5px] transition-colors ${id === value ? "bg-[var(--j-active)] text-[var(--j-activeink)]" : "text-[var(--j-mu)] hover:text-[var(--j-ink)]"}`}>
                 {text}
@@ -263,11 +264,19 @@ const LENSES: [Lens, string][] = [
     ["side", "Long / Short"],
 ];
 
+const PERIODS: [string, string][] = [["all", "All"], ["90", "90 days"], ["30", "30 days"]];
 export const AnalyticsDemo = () => {
-    const data = useSample();
+    const data = useSample("main");
     const [mode, setMode] = useState<Mode>("equity");
     const [lens, setLens] = useState<Lens>("strategy");
-    const trades = useMemo(() => (data ? [...data.trades].sort((a, b) => a.closedAt - b.closedAt) : []), [data]);
+    const [period, setPeriod] = useState("all");
+    const trades = useMemo(() => {
+        if (!data) return [];
+        const last = Math.max(...data.trades.map((t) => t.closedAt));
+        const from = period === "all" ? 0 : last - Number(period) * 864e5;
+        return data.trades.filter((t) => t.closedAt >= from).sort((a, b) => a.closedAt - b.closedAt);
+    }, [data, period]);
+    const kpi = useMemo(() => computeJournalStats(trades), [trades]);
     const rows = useMemo(() => {
         if (lens === "strategy") return [...new Set(trades.map((t) => t.setup ?? "Other"))].map((s) => group(s, trades.filter((t) => (t.setup ?? "Other") === s)));
         if (lens === "asset") return [...new Set(trades.map((t) => t.instrument))].map((s) => group(asset(s), trades.filter((t) => t.instrument === s)));
@@ -279,13 +288,30 @@ export const AnalyticsDemo = () => {
     if (!data) return <Frame><Loading h={460} /></Frame>;
     return (
         <Frame>
-            <div className="grid grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--j-line)] px-4 py-3 md:px-5">
+                <Tabs label="Period" items={PERIODS} value={period} onChange={setPeriod} />
+                <SampleTag />
+            </div>
+            <div key={period} style={{ animation: "jp-in .4s both" }} className="grid grid-cols-2 gap-px border-b border-[var(--j-line)] bg-[var(--j-line)] md:grid-cols-5">
+                {([
+                    ["Net P&L", usd(kpi.totalPnl, 0), tone(kpi.totalPnl)],
+                    ["Trades", String(kpi.totalTrades)],
+                    ["Win rate", `${Math.round(kpi.winRate)}%`],
+                    ["Profit factor", kpi.profitFactor === null ? "–" : kpi.profitFactor.toFixed(2)],
+                    ["Max drawdown", usd(-Math.abs(kpi.maxDrawdown), 0), "text-[var(--j-dn)]"],
+                ] as [string, string, string?][]).map(([k, v, c]) => (
+                    <div key={k} className={`bg-[var(--j-bg)] px-4 py-4 md:px-5 ${k === "Max drawdown" ? "col-span-2 md:col-span-1" : ""}`}>
+                        <p className="text-[10.5px] uppercase tracking-[0.14em] text-[var(--j-fa)]">{k}</p>
+                        <p className={`mt-1.5 font-logo text-[26px] font-extralight tabular-nums md:text-[30px] ${c ?? ""}`}>{v}</p>
+                    </div>
+                ))}
+            </div>
+            <div key={`g${period}`} style={{ animation: "jp-in .4s both" }} className="grid grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
                 <div className="min-w-0 border-b border-[var(--j-line)] p-4 md:p-5 xl:border-b-0 xl:border-r">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <Tabs label="Chart" items={MODES} value={mode} onChange={setMode} />
-                        <SampleTag />
                     </div>
-                    <div className="mt-4">
+                    <div key={mode} className="mt-4" style={{ animation: "jp-in .35s both" }}>
                         <Chart trades={trades} mode={mode} />
                     </div>
                 </div>

@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import Link from "next/link";
-import TiltScreen from "./tilt-screen";
+import { SmoothCandles } from "@/app/components/altur/education/academy/hero-art";
 import IndicatorsExplorer from "./indicators-explorer";
 
 export const metadata: Metadata = {
@@ -10,12 +10,12 @@ export const metadata: Metadata = {
 
 // Anchors for the six indicators, in page order (the sections live in IndicatorsExplorer).
 const LINKS = [
-    { id: "all-in-one", name: "Volume Profile + Footprint" },
-    { id: "standard", name: "Volume Profile + VWAP" },
-    { id: "order-flow", name: "Order Flow CVD" },
-    { id: "volume-profile", name: "Volume Profile + FVG + MS" },
-    { id: "trend-lines", name: "Trend Lines" },
-    { id: "range", name: "Range" },
+    { id: "all-in-one", name: "Volume Profile + Footprint", price: "$39", plan: "Premium or Ultimate", c: "#4DD0E1" },
+    { id: "standard", name: "Volume Profile + VWAP", price: "$19", plan: "Every plan", c: "#7FB8C0" },
+    { id: "order-flow", name: "Order Flow CVD", price: "$39", plan: "Premium or Ultimate", c: "#E955A8" },
+    { id: "volume-profile", name: "Volume Profile + FVG + MS", price: "Free", plan: "Every plan", c: "#CDBFA8" },
+    { id: "trend-lines", name: "Trend Lines", price: "Free", plan: "Every plan", c: "#CDBFA8" },
+    { id: "range", name: "Range", price: "Free", plan: "Every plan", c: "#CDBFA8" },
 ];
 
 const label = "mb-5 text-[11px] uppercase tracking-[0.14em] text-accent";
@@ -23,26 +23,27 @@ const body = "text-[15px] md:text-base leading-relaxed text-white/60";
 
 const IndicatorsPage = () => (
     <div className="bg-black">
-        <section className="bg-black !pt-32 md:!pt-40 !pb-12 md:!pb-20">
-            <div className="container mx-auto grid max-w-7xl gap-12 px-4 md:px-6 lg:grid-cols-12 lg:items-center">
-                <div className="lg:col-span-5">
-                <p className={label}>TradingView indicators</p>
-                <h1 className="font-logo !font-extralight !tracking-[-0.02em] !text-5xl sm:!text-6xl lg:!text-[80px] !leading-[0.95] text-white">
-                    Alture <span className="font-normal">Indicators</span>
-                </h1>
-                <p className={`mt-7 max-w-xl ${body}`}>Six indicators for TradingView, built on volume, order flow and the structure of price. They run directly on your own charts.</p>
-                <nav className="mt-10 flex flex-wrap gap-x-7 gap-y-3 text-sm" aria-label="Indicators">
+        <section className="relative overflow-hidden bg-black !pt-32 md:!pt-40 !pb-12 md:!pb-20">
+            {/* Decorative: real historical BTCUSDT candles from the lessons, drifting slowly. Still with reduced motion. */}
+            <SmoothCandles className="pointer-events-none absolute inset-x-0 bottom-0 h-[70%] w-full opacity-40" />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black via-black/60 to-black" />
+            <div className="container relative mx-auto max-w-7xl px-4 md:px-6">
+                <div className="mx-auto max-w-3xl text-center">
+                    <p className={label}>Indicators on TradingView</p>
+                    <h1 className="font-logo !font-extralight !tracking-[-0.02em] !text-5xl sm:!text-6xl lg:!text-[80px] !leading-[0.95] text-white">
+                        Alture <span className="font-normal">Indicators</span>
+                    </h1>
+                    <p className={`mx-auto mt-7 max-w-xl ${body}`}>Six indicators on TradingView, built on volume, order flow and the structure of price. They run directly on your own charts.</p>
+                </div>
+                <nav className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-label="Indicators">
                     {LINKS.map((item) => (
-                        <a key={item.id} href={`#${item.id}`} className="border-b border-white/25 pb-0.5 text-white/75 transition-colors hover:border-white hover:text-white">
-                            {item.name}
+                        <a key={item.id} href={`#${item.id}`} className="rounded-xl border border-white/10 bg-white/[0.025] p-4 transition-colors hover:border-white/25">
+                            <span className="flex items-center justify-between"><span className="h-1.5 w-1.5 rounded-full" style={{ background: item.c }} /><span className="font-logo text-[15px] font-light text-white/85">{item.price}{item.price !== "Free" && <span className="text-[11px] text-white/45">/month</span>}</span></span>
+                            <span className="mt-3 block text-[14px] text-white">{item.name}</span>
+                            <span className="mt-1 block text-[12px] text-white/40">{item.plan}</span>
                         </a>
                     ))}
                 </nav>
-                </div>
-                <figure className="lg:col-span-7">
-                    <TiltScreen src="/images/alturelock/indicator-footprint.jpg" alt="Volume Profile + Footprint by Alture & Co on a TradingView chart: Alture candles, volume profile, footprint bubbles and absorption marks" width={1600} height={900} />
-                    <figcaption className="mt-3 text-xs text-white/40">Volume Profile + Footprint · Alture & Co, on TradingView.</figcaption>
-                </figure>
             </div>
         </section>
 
@@ -53,30 +54,24 @@ const IndicatorsPage = () => (
             <div className="container mx-auto max-w-7xl px-4 md:px-6">
                 <p className={label}>How they fit together</p>
                 <h2 className="font-logo !text-[36px] md:!text-[52px] !font-extralight !leading-[1.05] !tracking-[-0.02em] text-white">One base. Then what you need.</h2>
-                <div className="mt-10 grid gap-px overflow-hidden rounded-[10px] border border-white/10 bg-white/10 lg:grid-cols-3">
-                    <div className="bg-black p-6 md:p-7">
-                        <p className="font-sans font-medium text-[12px] text-[#4DD0E1]">1 · Choose one base</p>
-                        <ul className="mt-5 space-y-4 text-[14px]">
-                            <li><a href="#volume-profile" className="text-white hover:underline">Volume Profile + FVG + MS</a><span className="block text-white/50">Free. Profile, low-volume nodes, structure, FVG.</span></li>
-                            <li><a href="#standard" className="text-white hover:underline">Volume Profile + VWAP</a><span className="block text-white/50">$19. Everything in the free one, plus VWAP, EMA cloud and 1-minute order flow.</span></li>
-                            <li><a href="#all-in-one" className="text-white hover:underline">Volume Profile + Footprint</a><span className="block text-white/50">$39. The same read with the real footprint. TradingView Premium or Ultimate.</span></li>
-                        </ul>
-                        <p className="mt-5 text-[12.5px] text-white/40">Each base contains the one above it, so you only need one.</p>
+                <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-end">
+                    <div className="space-y-2">
+                        {[
+                            { k: "Lines", v: "Trend Lines · Range", p: "Free", href: "#trend-lines" },
+                            { k: "Tape", v: "Order Flow CVD", p: "$39/month", href: "#order-flow" },
+                            { k: "Base", v: "VP + FVG + MS · VP + VWAP · VP + Footprint", p: "Free · $19 · $39", href: "#volume-profile" },
+                        ].map((row, i) => (
+                            <a key={row.k} href={row.href} className="flex items-center justify-between gap-4 rounded-lg border border-white/10 px-5 py-4 transition-colors hover:border-white/25" style={{ background: `rgba(255,255,255,${0.015 + i * 0.02})`, marginLeft: `${(2 - i) * 18}px` }}>
+                                <span><span className="block text-[11px] uppercase tracking-[0.14em] text-white/40">{row.k}</span><span className="mt-1 block text-[14.5px] text-white">{row.v}</span></span>
+                                <span className="shrink-0 font-logo text-[14px] font-light text-white/70">{row.p}</span>
+                            </a>
+                        ))}
                     </div>
-                    <div className="bg-black p-6 md:p-7">
-                        <p className="font-sans font-medium text-[12px] text-[#4DD0E1]">2 · Add the tape</p>
-                        <ul className="mt-5 space-y-4 text-[14px]">
-                            <li><a href="#order-flow" className="text-white hover:underline">Order Flow CVD</a><span className="block text-white/50">$39. Bid × ask inside each candle, imbalances, CVD. TradingView Premium or Ultimate. No profile or structure, so it sits beside any base.</span></li>
-                        </ul>
-                        <p className="mt-5 text-[12.5px] text-white/40">Volume Profile + Footprint and Order Flow CVD are the pair included in AltureLock.</p>
-                    </div>
-                    <div className="bg-black p-6 md:p-7">
-                        <p className="font-sans font-medium text-[12px] text-[#4DD0E1]">3 · Add the lines</p>
-                        <ul className="mt-5 space-y-4 text-[14px]">
-                            <li><a href="#trend-lines" className="text-white hover:underline">Trend Lines</a><span className="block text-white/50">Free. Lines from the swings, on several timeframes.</span></li>
-                            <li><a href="#range" className="text-white hover:underline">Range</a><span className="block text-white/50">Free. The range, its break, retest or failure, with alerts.</span></li>
-                        </ul>
-                        <p className="mt-5 text-[12.5px] text-white/40">Both work on every TradingView plan, with or without a base.</p>
+                    <div className="space-y-5 text-[14.5px] leading-relaxed text-white/55">
+                        <p><span className="text-white">Start with one base.</span> Each base contains the one before it, so you only need one.</p>
+                        <p><span className="text-white">Add the tape</span> if you want bid × ask inside each candle. It has no profile or structure, so it sits beside any base.</p>
+                        <p><span className="text-white">Add the lines</span> on any plan, with or without a base.</p>
+                        <p className="text-[12.5px] text-white/35">Volume Profile + Footprint and Order Flow CVD are the pair included in AltureLock.</p>
                     </div>
                 </div>
                 <p className="mt-5 text-xs text-white/40">TradingView limits how many indicators fit on one chart depending on your TradingView plan.</p>

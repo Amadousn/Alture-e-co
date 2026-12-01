@@ -2,30 +2,25 @@ import { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "404 | Alture & Co.",
+  title: "Page not found | Alture & Co.",
 };
 
-const ErrorPage = () => {
-  return (
-    <section className="relative min-h-[70vh] flex items-center justify-center bg-black overflow-hidden pt-32 pb-20">
-
-      <div className="container mx-auto max-w-xl relative z-10 px-4 md:px-6 text-center">
-        <p className="text-primary text-sm font-mono tracking-widest mb-4">404</p>
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-light text-white mb-6 tracking-normal leading-snug">
-          Page not found
-        </h1>
-        <p className="text-gray-400 text-sm md:text-base font-light leading-relaxed mb-10">
-          The page you&apos;re looking for doesn&apos;t exist or has been moved.
-        </p>
-        <Link
-          href="/"
-          className="inline-block px-8 py-3 border border-[#FFFFFF] text-[#FFFFFF] font-medium text-xs uppercase tracking-[0.2em] hover:bg-[#FFFFFF] hover:text-black transition-all duration-500 rounded-sm"
-        >
-          Back to Home
-        </Link>
+// Same look as the homepage hero: a quiet label, a light headline, two clear ways back.
+const NotFound = () => (
+  <section className="relative flex min-h-[80vh] items-center overflow-hidden bg-black px-4 pb-20 pt-36">
+    <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(45% 50% at 85% 20%, rgba(77,208,225,0.12), transparent 70%)" }} />
+    <div className="relative mx-auto w-full max-w-3xl">
+      <p className="text-[10.5px] uppercase tracking-[0.2em] text-white/45">Error 404</p>
+      <p role="heading" aria-level={1} className="mt-4 font-logo text-[44px] font-extralight leading-[1.05] tracking-[-0.02em] text-white md:text-[60px]">
+        This page <span style={{ color: "#4DD0E1" }}>isn&apos;t here.</span>
+      </p>
+      <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-white/55">The link may be old, or the address may have a typo.</p>
+      <div className="mt-9 flex flex-wrap items-center gap-6">
+        <Link href="/" className="rounded-md bg-white px-6 py-3 text-[14px] font-medium text-black transition-colors hover:bg-white/85">Back to home →</Link>
+        <Link href="/contact" className="text-[14px] text-white/70 underline underline-offset-4 hover:text-white">Contact us</Link>
       </div>
-    </section>
-  );
-};
+    </div>
+  </section>
+);
 
-export default ErrorPage;
+export default NotFound;

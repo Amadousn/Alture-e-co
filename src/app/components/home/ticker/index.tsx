@@ -8,19 +8,11 @@ type TickerItem = {
     up: boolean;
 };
 
-const FALLBACK_ITEMS: TickerItem[] = [
-    { symbol: "BTC", value: "$78,000.00", change: "+0.0%", up: true },
-    { symbol: "ETH", value: "$2,450.00", change: "+0.0%", up: true },
-    { symbol: "SOL", value: "$97.00", change: "+0.0%", up: true },
-    { symbol: "XRP", value: "$1.4100", change: "+0.0%", up: true },
-    { symbol: "BNB", value: "$700.00", change: "+0.0%", up: true },
-    { symbol: "DOGE", value: "$0.08600", change: "+0.0%", up: true },
-];
-
 const REFRESH_MS = 45 * 1000;
 
 const Ticker = () => {
-    const [tickerItems, setTickerItems] = useState<TickerItem[]>(FALLBACK_ITEMS);
+    // Only live prices are shown: nothing renders until /api/ticker answers.
+    const [tickerItems, setTickerItems] = useState<TickerItem[]>([]);
 
     useEffect(() => {
         let cancelled = false;
@@ -30,7 +22,7 @@ const Ticker = () => {
                 const res = await fetch("/api/ticker", { cache: "no-store" });
                 if (!res.ok) return;
                 const data = await res.json();
-                if (!cancelled && Array.isArray(data.items) && data.items.length > 0) {
+                if (!cancelled && !data.fallback && Array.isArray(data.items) && data.items.length > 0) {
                     setTickerItems(data.items);
                 }
             } catch {
@@ -46,18 +38,19 @@ const Ticker = () => {
         };
     }, []);
 
+    if (tickerItems.length === 0) return null;
     const displayedItems = [...tickerItems, ...tickerItems, ...tickerItems];
 
     return (
-        <div className="w-full bg-black/80 backdrop-blur-md border-t border-t-primary/40 border-b border-b-white/5 overflow-hidden py-2 md:py-3 relative z-20">
-            <div className="ticker-scan absolute inset-y-0 w-24 md:w-40 bg-gradient-to-r from-transparent via-primary/10 to-transparent pointer-events-none" />
+        <div className="group w-full bg-black overflow-hidden py-1.5 relative z-20">
+            <span className="absolute left-0 inset-y-0 z-20 flex items-center gap-1.5 bg-black pl-4 pr-3 text-[9.5px] uppercase tracking-[0.16em] text-white/40 md:pl-6"><span className="h-1 w-1 rounded-full bg-[#4DD0E1]" />Live · CoinGecko</span>
 
             <div className="flex animate-marquee whitespace-nowrap relative z-10">
                 {displayedItems.map((item, index) => (
-                    <div key={index} className="flex items-center mx-4 md:mx-8 space-x-2 md:space-x-3">
-                        <span className="text-primary/50 font-light tracking-widest text-[10px] md:text-xs">{item.symbol}</span>
-                        <span className="text-white font-light text-xs md:text-sm" style={{ letterSpacing: "1px" }}>{item.value}</span>
-                        <span className={`inline-flex items-center gap-1 font-light text-[10px] md:text-xs ${item.up ? "text-up" : "text-down"}`} style={{ letterSpacing: "0.75px" }}>
+                    <div key={index} className="flex items-center mx-4 md:mx-6 space-x-2">
+                        <span className="text-white/35 tracking-[0.12em] text-[10px]">{item.symbol}</span>
+                        <span className="text-white/80 text-[11px] tabular-nums">{item.value}</span>
+                        <span className={`inline-flex items-center gap-1 text-[10px] tabular-nums ${item.up ? "text-up" : "text-down"}`} style={{ letterSpacing: "0.75px" }}>
                             <svg
                                 className="w-2 h-2 md:w-2.5 md:h-2.5"
                                 viewBox="0 0 10 10"
@@ -85,17 +78,19 @@ const Ticker = () => {
           100% { transform: translateX(-50%); }
         }
         .animate-marquee {
-          animation: marquee 100s linear infinite;
+          animation: marquee 150s linear infinite;
         }
         @media (max-width: 768px) {
             .animate-marquee {
-                animation: marquee 70s linear infinite;
+                animation: marquee 105s linear infinite;
             }
         }
         @keyframes tickerScan {
           0% { transform: translateX(-100%); }
           100% { transform: translateX(500%); }
         }
+        .group:hover .animate-marquee { animation-play-state: paused; }
+        @media (prefers-reduced-motion: reduce) { .animate-marquee { animation: none; } }
         .ticker-scan {
           left: 0;
           animation: tickerScan 14s linear infinite;

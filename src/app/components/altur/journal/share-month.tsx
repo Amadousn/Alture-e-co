@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { ArrayBufferTarget, Muxer } from "mp4-muxer";
 import type { ClosedTrade } from "@/utils/bybit";
 import { computeJournalStats } from "@/utils/journal-stats";
-import { drawShareCard, SHARE_FORMATS, ShareCardData, ShareFormat, SharePeriod, ShareTheme } from "./share-card";
+import { drawShareCard, SHARE_FORMATS, ShareCardData, ShareFormat, SharePeriod, ShareTemplate, ShareTheme } from "./share-card";
 
 // The animation itself, then a held final frame so the numbers can be read.
 const ANIMATION_MS = 5200;
@@ -49,6 +49,8 @@ type Props = {
     initialDay?: number | null;
     sample?: boolean;
     onClose: () => void;
+    // Shown in the page itself (the public Journal page) rather than as a window over it.
+    inline?: boolean;
 };
 
 const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
@@ -69,16 +71,82 @@ function saveBlob(blob: Blob, name: string) {
     setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
+// The figures of one card: a month, one calendar week of it, or one day. Shared with the public preview.
+export function shareCardFor({ trades, period, week, day, year, month, monthLabel, monthShort }: { trades: ClosedTrade[]; period: SharePeriod; week: number; day: number; year: number; month: number; monthLabel: string; monthShort: string }) {
+    const firstWeekday = new Date(Date.UTC(year, month, 1)).getUTCDay();
+    const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    const weekOf = (d: number) => Math.floor((firstWeekday + d - 1) / 7);
+const ordered = [...trades].sort((a, b) => a.closedAt - b.closedAt);
+    const inPeriod = period === "month" ? ordered : period === "week" ? ordered.filter((trade) => weekOf(utcDay(trade)) === week) : ordered.filter((trade) => utcDay(trade) === day);
+    const stats = computeJournalStats(inPeriod);
+    let running = 0;
+    const perTrade = inPeriod.map((trade) => (running += trade.profitLoss));
+    const weekStart = Math.max(1, week * 7 - firstWeekday + 1);
+    const weekEnd = Math.min(daysInMonth, week * 7 - firstWeekday + 7);
+    const shortUpper = monthShort.toUpperCase();
+    const byDay = new Map(stats.daily.map((entry) => [Number(entry.date.slice(8)), entry.profitLoss]));
+
+    if (period === "month") {
+        return {
+            slug: monthLabel,
+            data: {
+                period,
+                headerLabel: monthLabel,
+                stats,
+                curve: stats.daily.map((entry) => entry.cumulative),
+                best: { label: "BEST DAY", value: stats.daily.reduce((best, entry) => Math.max(best, entry.profitLoss), stats.daily[0]?.profitLoss ?? 0) },
+                calendar: { year, month },
+            },
+        };
+    }
+    if (period === "week") {
+        return {
+            slug: `${monthShort} ${weekStart}-${weekEnd} ${year}`,
+            data: {
+                period,
+                headerLabel: weekStart === weekEnd ? `${shortUpper} ${weekStart}, ${year}` : `${shortUpper} ${weekStart} – ${weekEnd}, ${year}`,
+                stats,
+                curve: perTrade,
+                best: { label: "BEST DAY", value: stats.daily.reduce((best, entry) => Math.max(best, entry.profitLoss), stats.daily[0]?.profitLoss ?? 0) },
+                week: WEEKDAYS.map((label, slot) => {
+                    const number = week * 7 + slot - firstWeekday + 1;
+                    const valid = number >= 1 && number <= daysInMonth;
+                    return { label, day: valid ? number : null, value: valid ? byDay.get(number) : undefined };
+                }),
+            },
+        };
+    }
+    return {
+        slug: `${monthShort} ${day} ${year}`,
+        data: {
+            period,
+            headerLabel: `${WEEKDAYS[new Date(Date.UTC(year, month, day)).getUTCDay()]}, ${shortUpper} ${day}, ${year}`,
+            stats,
+            curve: perTrade,
+            best: { label: "BEST TRADE", value: stats.bestTrade },
+            trades: inPeriod.map((trade) => ({
+                instrument: trade.instrument,
+                direction: trade.direction,
+                profitLoss: trade.profitLoss,
+                time: `${new Date(trade.closedAt).toISOString().slice(11, 16)} UTC`,
+                entryPrice: trade.entryPrice,
+                exitPrice: trade.exitPrice,
+            })),
+        },
+    };
+}
+
 const optionClass = (active: boolean) =>
     `flex-1 rounded-sm px-3 py-2.5 text-sm font-medium transition-colors ${active ? "bg-white text-black" : "text-[#9a9aa5] hover:text-white"}`;
 
-const ShareMonth = ({ monthLabel, monthShort, year, month, trades, initialDay = null, sample = false, onClose }: Props) => {
+const ShareMonth = ({ monthLabel, monthShort, year, month, trades, initialDay = null, sample = false, onClose, inline = false }: Props) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const frameRef = useRef(0);
     const [format, setFormat] = useState<ShareFormat>("story");
     const [mode, setMode] = useState<"image" | "video">("image");
     const [showAmount, setShowAmount] = useState(true);
     const [theme, setTheme] = useState<ShareTheme>("dark");
+    const template: ShareTemplate = "editorial";
     const [fonts, setFonts] = useState<{ sans: string; logo: string } | null>(null);
     const [recording, setRecording] = useState(false);
     const [note, setNote] = useState("");
@@ -100,68 +168,9 @@ const ShareMonth = ({ monthLabel, monthShort, year, month, trades, initialDay = 
     const [day, setDay] = useState(startDay);
     const [week, setWeek] = useState(weekOf(startDay));
 
-    const card = useMemo(() => {
-        const ordered = [...trades].sort((a, b) => a.closedAt - b.closedAt);
-        const inPeriod = period === "month" ? ordered : period === "week" ? ordered.filter((trade) => weekOf(utcDay(trade)) === week) : ordered.filter((trade) => utcDay(trade) === day);
-        const stats = computeJournalStats(inPeriod);
-        let running = 0;
-        const perTrade = inPeriod.map((trade) => (running += trade.profitLoss));
-        const weekStart = Math.max(1, week * 7 - firstWeekday + 1);
-        const weekEnd = Math.min(daysInMonth, week * 7 - firstWeekday + 7);
-        const shortUpper = monthShort.toUpperCase();
-        const byDay = new Map(stats.daily.map((entry) => [Number(entry.date.slice(8)), entry.profitLoss]));
+    const card = useMemo(() => shareCardFor({ trades, period, week, day, year, month, monthLabel, monthShort }), [trades, period, week, day, year, month, monthLabel, monthShort]);
 
-        if (period === "month") {
-            return {
-                slug: monthLabel,
-                data: {
-                    period,
-                    headerLabel: monthLabel,
-                    stats,
-                    curve: stats.daily.map((entry) => entry.cumulative),
-                    best: { label: "BEST DAY", value: stats.daily.reduce((best, entry) => Math.max(best, entry.profitLoss), stats.daily[0]?.profitLoss ?? 0) },
-                    calendar: { year, month },
-                },
-            };
-        }
-        if (period === "week") {
-            return {
-                slug: `${monthShort} ${weekStart}-${weekEnd} ${year}`,
-                data: {
-                    period,
-                    headerLabel: weekStart === weekEnd ? `${shortUpper} ${weekStart}, ${year}` : `${shortUpper} ${weekStart} – ${weekEnd}, ${year}`,
-                    stats,
-                    curve: perTrade,
-                    best: { label: "BEST DAY", value: stats.daily.reduce((best, entry) => Math.max(best, entry.profitLoss), stats.daily[0]?.profitLoss ?? 0) },
-                    week: WEEKDAYS.map((label, slot) => {
-                        const number = week * 7 + slot - firstWeekday + 1;
-                        const valid = number >= 1 && number <= daysInMonth;
-                        return { label, day: valid ? number : null, value: valid ? byDay.get(number) : undefined };
-                    }),
-                },
-            };
-        }
-        return {
-            slug: `${monthShort} ${day} ${year}`,
-            data: {
-                period,
-                headerLabel: `${WEEKDAYS[new Date(Date.UTC(year, month, day)).getUTCDay()]}, ${shortUpper} ${day}, ${year}`,
-                stats,
-                curve: perTrade,
-                best: { label: "BEST TRADE", value: stats.bestTrade },
-                trades: inPeriod.map((trade) => ({
-                    instrument: trade.instrument,
-                    direction: trade.direction,
-                    profitLoss: trade.profitLoss,
-                    time: `${new Date(trade.closedAt).toISOString().slice(11, 16)} UTC`,
-                    entryPrice: trade.entryPrice,
-                    exitPrice: trade.exitPrice,
-                })),
-            },
-        };
-    }, [trades, period, week, day, weekOf, firstWeekday, daysInMonth, monthLabel, monthShort, year, month]);
-
-    const cardData = useMemo<ShareCardData | null>(() => (fonts ? { ...card.data, showAmount, theme, sample, fonts } : null), [card, showAmount, theme, sample, fonts]);
+    const cardData = useMemo<ShareCardData | null>(() => (fonts ? { ...card.data, showAmount, theme, template, sample, fonts } : null), [card, showAmount, theme, template, sample, fonts]);
     const slug = `alture-${card.slug.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${format}-${theme}`;
 
     const step = (direction: 1 | -1) => {
@@ -226,6 +235,7 @@ const ShareMonth = ({ monthLabel, monthShort, year, month, trades, initialDay = 
     }, [mode, draw, play, recording]);
 
     useEffect(() => {
+        if (inline) return;
         const onKey = (event: KeyboardEvent) => {
             if (event.key === "Escape" && !recording) onClose();
         };
@@ -236,7 +246,7 @@ const ShareMonth = ({ monthLabel, monthShort, year, month, trades, initialDay = 
             document.body.style.overflow = previousOverflow;
             window.removeEventListener("keydown", onKey);
         };
-    }, [onClose, recording]);
+    }, [onClose, recording, inline]);
 
     // Stills are drawn at twice the on-screen size so they stay sharp when
     // the app they are posted to scales or crops them.
@@ -366,12 +376,9 @@ const ShareMonth = ({ monthLabel, monthShort, year, month, trades, initialDay = 
 
     const videoUnavailable = mode === "video" && !videoType && !canEncode;
 
-    return createPortal(
-        <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-label="Share your results">
-            <button type="button" aria-label="Close share" onClick={() => !recording && onClose()} className="absolute inset-0 bg-black/85 cursor-default" />
-
-            <div className="relative w-full sm:max-w-[860px] max-h-[100dvh] overflow-y-auto bg-black border border-white/15 sm:rounded-sm shadow-[0_24px_80px_rgba(0,0,0,0.8)]">
-                <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-white/15">
+    const panel = (
+            <div className={inline ? "relative w-full overflow-hidden rounded-[12px] border border-white/15 bg-black" : "relative w-full sm:max-w-[860px] max-h-[100dvh] overflow-y-auto bg-black border border-white/15 sm:rounded-sm shadow-[0_24px_80px_rgba(0,0,0,0.8)]"}>
+                {!inline && <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-white/15">
                     <p className="text-lg font-semibold tracking-tight text-white">Share your results</p>
                     <button
                         type="button"
@@ -382,7 +389,7 @@ const ShareMonth = ({ monthLabel, monthShort, year, month, trades, initialDay = 
                     >
                         ×
                     </button>
-                </div>
+                </div>}
 
                 <div className="grid md:grid-cols-[1fr_300px]">
                     <div className="flex items-center justify-center bg-[#0c0c0c] p-5 md:p-8 min-h-[320px]">
@@ -507,6 +514,12 @@ const ShareMonth = ({ monthLabel, monthShort, year, month, trades, initialDay = 
                     </div>
                 </div>
             </div>
+    );
+    if (inline) return panel;
+    return createPortal(
+        <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-label="Share your results">
+            <button type="button" aria-label="Close share" onClick={() => !recording && onClose()} className="absolute inset-0 bg-black/85 cursor-default" />
+            {panel}
         </div>,
         document.body
     );

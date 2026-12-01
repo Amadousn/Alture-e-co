@@ -1,11 +1,14 @@
 import React from 'react';
 import { Metadata } from "next";
-import Hero from '../components/home/hero';
+import ConceptHome from '../components/home/concept-home';
 import HomeProducts from '../components/home/home-products';
+import { PROGRAMME } from '@/app/components/altur/education/modules/content';
+import { toOutline } from '@/app/components/altur/education/modules/outline';
 import Contact from '../components/altur/contact';
+import { LaunchAnnouncement } from "@/app/components/home/launch";
 
-const title = "Alture & Co. | Proprietary Trading";
-const description = "A discreet proprietary crypto trading desk in Dubai. Every trade passes through the same system before it's placed.";
+const title = "Alture & Co. | Trading Software and Education";
+const description = "AltureLock, the Trading Journal, TradingView indicators and a structured trading programme. Read-only on your exchange.";
 
 export const metadata: Metadata = {
   title,
@@ -28,8 +31,9 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <main>
-      <Hero />
-      <HomeProducts />
+      <ConceptHome />
+      <LaunchAnnouncement />
+      <HomeProducts programme={toOutline(PROGRAMME)} />
       <Contact />
     </main>
   )

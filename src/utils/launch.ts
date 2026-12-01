@@ -4,3 +4,6 @@
 // and restart; nothing else needs to change.
 export const DEMO_OPEN = process.env.NEXT_PUBLIC_ALTURELOCK_DEMO === "open";
 export const LOGIN_OPEN = process.env.NEXT_PUBLIC_ALTURELOCK_LOGIN === "open";
+// Purchases stay closed until the launch: set NEXT_PUBLIC_ALTURE_SALES to "open" on that day.
+export const SALES_OPEN = process.env.NEXT_PUBLIC_ALTURE_SALES === "open";
+export const LAUNCH_DATE = "04.01.2027";

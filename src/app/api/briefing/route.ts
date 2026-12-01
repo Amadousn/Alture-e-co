@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { readDesk } from "@/utils/news-desk";
+import { clientIp, overLimit } from "@/utils/rate-limit";
 
 // The AI Market Briefing. It reads the headlines the news desks have really
 // retrieved and asks Claude to explain the most market-relevant ones. Every
@@ -28,9 +29,25 @@ Reply with JSON only, in this shape:
 {"stories":[{"headline":"","whatHappened":"","whyItMatters":"","watchNext":"","scope":"Crypto|Macro","lean":"Bullish|Bearish|Mixed|Unclear","assets":["BTC"],"sources":[1,2]}]}
 Each text field is one or two plain sentences.`;
 
-export async function GET() {
+let pending: Promise<NextResponse> | null = null;
+
+export async function GET(req: Request) {
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) return NextResponse.json({ configured: false }, { headers: { "Cache-Control": "no-store" } });
+
+    // Only the site's own pages may ask, and each address at most 30 times an hour.
+    // The 20-minute cache below means a new briefing is generated rarely whatever the traffic.
+    const site = req.headers.get("sec-fetch-site");
+    if (site && site !== "same-origin") return NextResponse.json({ error: "Not available." }, { status: 403 });
+    if (overLimit(`briefing:${clientIp(req)}`, 30, 60 * 60 * 1000)) return NextResponse.json({ configured: true, error: "Too many requests. Try again later." }, { status: 429 });
+
+    // Requests arriving while a briefing is being written wait for that one instead of starting another.
+    if (pending) return (await pending).clone();
+    pending = build(apiKey).finally(() => { pending = null; });
+    return (await pending).clone();
+}
+
+async function build(apiKey: string): Promise<NextResponse> {
 
     const [crypto, macro] = await Promise.all([readDesk("crypto"), readDesk("macro")]);
     const headlines = [...crypto.items.slice(0, 18), ...macro.items.slice(0, 12)];

@@ -53,7 +53,7 @@ export const STAGES: { id: StageId; word: string; topic: string; line: string }[
     { id: "explore", word: "Explore", topic: "The markets", line: "Cryptocurrency, stocks, forex, indices and options: what each one is, when it trades and what it risks." },
     { id: "understand", word: "Understand", topic: "Your capital, or a firm's", line: "Trading your own money compared with a prop firm's account: what you risk, what you keep, and why rules come first." },
     { id: "decide", word: "Decide", topic: "Read a real chart", line: "Candles, swings, trends, ranges, support and resistance, on real Bitcoin charts." },
-    { id: "practice", word: "Practice", topic: "Take a simulated trade", line: "A first trade with a coach, then Bitcoin, Solana and Ethereum on your own: direction, stop loss, take profit and leverage, replayed on real charts." },
+    { id: "practice", word: "Practice", topic: "Take a simulated trade", line: "A first guided trade, then Bitcoin, Solana and Ethereum on your own: direction, stop loss, take profit and leverage, replayed on real charts." },
     { id: "review", word: "Review", topic: "Understand your decisions", line: "Your practice journal, what you have learned, and where the programme goes from here." },
 ];
 
@@ -143,6 +143,7 @@ const structure = (text: string, correct: "up" | "down" | "range"): Option[] => 
 const first = list("first");
 const firstHighs = highs("first");
 const firstTop = firstHighs[firstHighs.length - 1];
+const topIndex = list("first").reduce((best, c, i, all) => (c.h > all[best].h ? i : best), 0);
 const firstLow = Math.min(...first.map((candle) => candle.l));
 const firstPeak = (n: number) => `About ${near(priceAt("first", firstHighs[n]))}`;
 // A candle of the first chart with a body worth looking at, closing the asked way, between two points.
@@ -170,6 +171,8 @@ const moves = list("movement");
 const M = MOVEMENT;
 const strong = moves[M.strongBuy];
 const sold = moves[M.strongSell];
+// The clearest selling candles: long falling bodies that close near their low.
+const sellerCandles = [M.strongSell, ...moves.map((c, i) => ({ c, i })).filter(({ c }) => !bullish(c) && c.c - c.l <= body(c) * 0.25).sort((a, b) => body(b.c) - body(a.c)).slice(0, 2).map(({ i }) => i)].filter((v, k, a) => a.indexOf(v) === k);
 const rejected = moves[M.rejection];
 const defended = moves[M.defended];
 
@@ -264,17 +267,13 @@ const CHART_LESSONS: Omit<Lesson, "stage">[] = [
             },
             {
                 id: "chart-highest",
-                kind: "choice",
+                kind: "pick",
                 title: "Read the price scale",
-                prompt: "Roughly, what is the highest price Bitcoin reached on this chart?",
+                prompt: "Click the candle that reached the highest price on this chart, then read its price on the scale at the right.",
                 stage: chart("first"),
-                reveal: { focus: [firstTop.i], marks: [{ i: firstTop.i, kind: "high", label: usd(priceAt("first", firstTop)) }] },
-                options: [
-                    { label: firstPeak(0), feedback: "That is the first peak. Find the highest wick on the whole chart, then read across to the scale on the right." },
-                    { label: firstPeak(1), feedback: "That is the second peak. There is a higher one further right. Read it across to the scale." },
-                    { label: firstPeak(2), correct: true, feedback: `Yes. The highest wick reaches ${usd(priceAt("first", firstTop))}. Select any candle to read its exact high.` },
-                    { label: `About ${near(priceAt("first", firstTop) + (priceAt("first", firstTop) - firstLow) * 0.25)}`, feedback: "Price never traded there. The scale shows more room than price used. Find the highest wick and read across." },
-                ],
+                answers: [topIndex],
+                wrong: (index) => (list("first")[index].h < list("first")[topIndex].h - (list("first")[topIndex].h - firstLow) * 0.1 ? "Lower than the top. Follow the wicks: the highest point is the tip of the tallest upper wick." : "Close, but one candle reaches a little higher. Compare the tips of the wicks around it."),
+                right: `Yes. Its wick reaches ${usd(list("first")[topIndex].h)}: the highest price anyone paid on this chart. Read straight across to the scale and you see the same number.`,
             },
             {
                 id: "chart-timeframe",
@@ -423,15 +422,13 @@ const CHART_LESSONS: Omit<Lesson, "stage">[] = [
             },
             {
                 id: "movement-pressure",
-                kind: "choice",
+                kind: "pick",
                 title: "Buyers or sellers",
-                prompt: "In the highlighted candle, who showed more pressure: buyers or sellers?",
-                stage: chart("movement", { focus: [M.strongSell] }),
-                options: [
-                    { label: "Buyers", feedback: `It opened at ${usd(sold.o)} and closed at ${usd(sold.c)}: price fell through the whole candle and stayed down.` },
-                    { label: "Sellers", correct: true, feedback: `Yes. A long bearish body that closes near its low: sellers moved price down about $${usd(body(sold))}, and buyers did not bring it back.` },
-                    { label: "Neither", feedback: "The body is long and goes one way. Indecision looks like a small body with a wick on each side." },
-                ],
+                prompt: "Find the candle where sellers took control most clearly, and click it.",
+                stage: chart("movement"),
+                answers: sellerCandles,
+                wrong: (index) => (bullish(moves[index]) ? "That candle closed higher: buyers won it. Look for a long body that falls and closes near its low." : "It closed lower, but with a small body or a long lower wick: buyers fought back. Look for a long falling body with little wick below."),
+                right: `Yes. A long falling body that closes near its low: sellers moved price down about $${usd(body(sold))}, and buyers did not bring it back.`,
             },
             {
                 id: "movement-momentum",

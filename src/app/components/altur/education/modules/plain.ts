@@ -1,0 +1,14 @@
+// The seven modules in plain words for complete beginners. Written from each module's
+// real lessons and recap (content.ts, module1.ts); titles and lessons stay there.
+export const PLAIN: Record<number, { stage: string; short: string; plain: string; after: string[] }> = {
+    1: { stage: "Start here", short: "How buying and selling really works, and how to set up safely.", plain: "What really happens when you buy or sell, how to set up a safe account, and how to decide how much you could lose before you place anything.", after: ["Place each kind of order correctly", "Decide your risk before the trade, not after", "Take a first trade from idea to journal"] },
+    2: { stage: "Learn to read", short: "See if a price is rising, falling or going sideways.", plain: "How to see whether a price is climbing, falling or going sideways, and where it has turned before.", after: ["Tell a rising market from a sideways one", "Mark the zones where price turned before", "Look at the big picture before the detail"] },
+    3: { stage: "Learn to read", short: "See how much was traded, and who was in control.", plain: "A chart shows where the price went. This module shows how much was traded on the way, and whether buyers or sellers were in control.", after: ["Tell a strong move from a weak one", "See where most of the trading happened", "Check whether buyers or sellers are pushing"] },
+    4: { stage: "Build discipline", short: "Write your own rules, and let AltureLock alert you.", plain: "Writing your own trading rules, so decisions are made calmly before the trade, and how AltureLock alerts you when one is broken.", after: ["Write rules you can check yes or no", "Know when to stop for the day", "Understand what AltureLock alerts you to"] },
+    5: { stage: "Build a plan", short: "Decide entry, exit and target before you click.", plain: "Putting it together: when to enter, the point where your idea is proven wrong, and where to take profit, all decided before you click.", after: ["Recognise two simple trade patterns", "Plan the exit before the entry", "Judge if a trade is worth its risk"] },
+    6: { stage: "Practise", short: "Trade small, review honestly, read your results.", plain: "Trading with very small amounts, reviewing every trade honestly, and learning what your own results say.", after: ["Practise without risking real size", "Judge a trade by the decision, not the result", "Read your own statistics"] },
+    7: { stage: "Trade for real", short: "Protect the account, handle streaks, keep a routine.", plain: "Protecting the whole account, staying steady through losing streaks, how funded accounts work, and a routine you can keep.", after: ["Set daily and weekly loss limits", "Stay steady through a losing streak", "Know how funded account tests work"] },
+};
+
+// A free module opens this many lessons, the same rule as /education/module/[n].
+export const freeLessons = (count: number) => Math.ceil(count / 2) - 1;

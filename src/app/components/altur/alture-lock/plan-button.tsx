@@ -1,14 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { LAUNCH_DATE, SALES_OPEN } from "@/utils/launch";
 
 // Opens Stripe's payment page for a plan; a visitor signs in first.
 const PlanButton = ({ plan, yearly, className, children }: { plan: string; yearly: boolean; className: string; children: React.ReactNode }) => {
     const router = useRouter();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
+    // A second click while the payment page is opening does nothing.
+    const opening = useRef(false);
     const go = async () => {
+        if (opening.current) return;
+        opening.current = true;
         setBusy(true);
         setError("");
         try {
@@ -20,8 +25,10 @@ const PlanButton = ({ plan, yearly, className, children }: { plan: string; yearl
         } catch (e) {
             setError(e instanceof Error ? e.message : "The payment page could not be opened. Try again.");
             setBusy(false);
+            opening.current = false;
         }
     };
+    if (!SALES_OPEN) return <span className={`${className} cursor-default opacity-60`}>Opens {LAUNCH_DATE}</span>;
     return (
         <>
             <button type="button" onClick={go} disabled={busy} className={className}>

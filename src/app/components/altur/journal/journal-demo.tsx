@@ -62,6 +62,8 @@ const SAMPLE: [number, number, string, "Long" | "Short", number, number, number,
 const MAKER_FEE = 0.0002;
 const TAKER_FEE = 0.00055;
 const LEVERAGE = 20;
+// Position sizes are scaled down so the demo shows a modest, believable account.
+const DEMO_SCALE = 0.35;
 
 const cents = (value: number) => Math.round(value * 100) / 100;
 // Quantities rounded to each instrument's lot size on Bybit.
@@ -74,11 +76,11 @@ const sized = (instrument: string, quantity: number) => {
 // The demo trader has two accounts on the same exchange; every third trade is on the second one.
 export const SAMPLE_ACCOUNTS = [
     { id: "main", name: "Bybit · Main" },
-    { id: "sub", name: "Bybit · Sub-account" },
+    { id: "sub", name: "Bybit · Account 02" },
     { id: "prop", name: "Prop firm · 50K · Tradovate" },
 ] as const;
 export type SampleAccount = (typeof SAMPLE_ACCOUNTS)[number]["id"];
-const accountOf = (i: number): SampleAccount => (i % 3 === 2 ? "sub" : "main");
+export const accountOf = (i: number): SampleAccount => (i % 3 === 2 ? "sub" : "main");
 
 // A funded futures account, as it arrives from a Tradovate Performance file.
 // Invented trades: [months ago, day, contract, direction, entry, stop, target, exit, contracts, setup].
@@ -133,7 +135,7 @@ export function buildSample(only?: SampleAccount): { trades: ClosedTrade[]; posi
     const year = now.getUTCFullYear();
     const month = now.getUTCMonth();
     const trades = SAMPLE.map(([monthsAgo, day, instrument, direction, entryPrice, exitPrice, written, setup], i) => {
-        const quantity = sized(instrument, written);
+        const quantity = sized(instrument, written * DEMO_SCALE);
         // Fees and P&L are worked out from the prices and the quantity, never
         // the other way round, so every figure on a trade agrees with the rest.
         const fee = cents(entryPrice * quantity * MAKER_FEE + exitPrice * quantity * TAKER_FEE);
@@ -165,7 +167,7 @@ export function buildSample(only?: SampleAccount): { trades: ClosedTrade[]; posi
         .filter((trade) => trade.closedAt <= now.getTime())
         .sort((a, b) => b.closedAt - a.closedAt);
     const positions: OpenPosition[] = [
-        { instrument: "BTCUSDT", direction: "Long", entryPrice: 82560, markPrice: 82790, quantity: sized("BTCUSDT", 3.028), leverage: LEVERAGE, positionSize: cents(82560 * sized("BTCUSDT", 3.028)), unrealisedPnl: cents((82790 - 82560) * sized("BTCUSDT", 3.028)), openedAt: now.getTime() - 3 * 60 * 60 * 1000 },
+        { instrument: "BTCUSDT", direction: "Long", entryPrice: 82560, markPrice: 82790, quantity: sized("BTCUSDT", 3.028 * DEMO_SCALE), leverage: LEVERAGE, positionSize: cents(82560 * sized("BTCUSDT", 3.028 * DEMO_SCALE)), unrealisedPnl: cents((82790 - 82560) * sized("BTCUSDT", 3.028 * DEMO_SCALE)), openedAt: now.getTime() - 3 * 60 * 60 * 1000 },
     ];
     return { trades, positions: only === "sub" || only === "prop" ? [] : positions };
 }

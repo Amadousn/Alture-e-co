@@ -63,7 +63,7 @@ export const PLANS = [
         monthly: 39,
         yearly: 33,
         text: "For the trader who wants the truth about every trade.",
-        items: ["Automatic import from your exchange", "Unlimited strategies", "Trade review on the real candles", "Analysis by setup, day and session", "Backtesting on real market history"],
+        items: ["Sync your exchange in one click, read-only", "Unlimited strategies", "Trade review on the real candles", "Analysis by setup, day and session", "Backtesting on real market history"],
         soon: [] as string[],
         main: false,
     },
@@ -80,7 +80,7 @@ export const PLANS = [
         name: "AltureLock",
         monthly: 149,
         yearly: 127,
-        text: "Terminal, Journal and our two premium indicators. $176/month apart.",
+        text: "Terminal, Journal and our two premium indicators.",
         items: ["Everything in Journal", "Everything in Terminal", "Volume Profile + Footprint and Order Flow CVD indicators on TradingView", "Rules checked before the trade, results recorded after it"],
         soon: [] as string[],
         main: true,
@@ -192,7 +192,7 @@ const Pricing = () => {
                                     </PlanButton>
                                 ) : (
                                     <Link href={LOGIN_OPEN ? "/alturelock/login" : "/#contact"} className={`group mt-auto inline-flex items-center justify-center gap-3 rounded-sm px-7 py-4 text-sm font-semibold transition-colors ${main ? "bg-white text-black hover:bg-[#e4e4e8] lit" : "border border-white/25 text-white hover:border-white"}`}>
-                                        {LOGIN_OPEN ? "Start free" : "Request access"}
+                                        {LOGIN_OPEN ? "Start free" : "Opens 04.01.2027"}
                                     <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span>
                                     </Link>
                                 )}

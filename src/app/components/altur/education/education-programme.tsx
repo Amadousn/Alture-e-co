@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import BuyEducation from "./modules/buy";
 import { INTRODUCTION, MODULES } from "./programme-data";
 import { measure } from "./intro/course";
 import { useEducationProgress } from "@/utils/education-progress";
@@ -77,20 +78,20 @@ const EducationProgramme = () => {
                     <>
                         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] uppercase tracking-[0.14em] text-white/45">
                             Module {index}
-                            <Status open={false} />
+                            <Status open={index === 1} />
                         </p>
                         <h2 className="mt-3 mb-5 !text-2xl md:!text-3xl text-white">{MODULES[index - 1].title}</h2>
                     </>
                 )}
-                <p className="max-w-md text-[15px] leading-relaxed text-white/60">This module is locked. Its content opens once you are in the programme.</p>
-                <Link href="/contact" className={`${primary} mt-8`}>
-                    Request access
+                <p className="max-w-md text-[15px] leading-relaxed text-white/60">{index === 1 ? "Free and complete, like the Introduction: the foundations of trading, with real charts, simulations and your own recap." : "For members of the programme. Everyone can see what it covers first."}</p>
+                <Link href={`/education/module/${index}`} className={`${primary} mt-8`}>
+                    Open Module {index}
                     <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span>
                 </Link>
             </div>
         );
 
-    const rows = [{ label: "Start here", title: INTRODUCTION.title, open: true }, ...MODULES.map((item, i) => ({ label: `Module ${i + 1}`, title: item.title, open: false }))];
+    const rows = [{ label: "Start here", title: INTRODUCTION.title, open: true }, ...MODULES.map((item, i) => ({ label: `Module ${i + 1}`, title: item.title, open: i === 0 }))];
 
     return (
         <section className="bg-black min-h-[100dvh] !pt-28 md:!pt-36 !pb-20 md:!pb-28">
@@ -104,7 +105,7 @@ const EducationProgramme = () => {
                         <p className="mb-4 text-[11px] uppercase tracking-[0.14em] text-accent">The programme</p>
                         <h1 className="!text-3xl md:!text-[40px] md:!leading-[1.1] text-white">Seven modules, one step at a time.</h1>
                     </div>
-                    <p className="text-sm text-white/50">Introduction available · {MODULES.length} modules locked</p>
+                    <p className="text-sm text-white/50">Introduction and Module 1 free · {MODULES.length - 1} modules for members</p>
                 </div>
 
                 <div className="mt-10 md:mt-14 grid gap-x-16 lg:grid-cols-12">
@@ -130,6 +131,12 @@ const EducationProgramme = () => {
                             {detail(selected)}
                         </div>
                     </div>
+                </div>
+
+                {/* Joining the programme */}
+                <div id="buy" className="scroll-mt-28 mt-20 border-t border-white/15 pt-14">
+                    <p className="mb-4 text-[11px] uppercase tracking-[0.14em] text-accent">Official launch · 04.01.2027</p>
+                    <BuyEducation />
                 </div>
             </div>
         </section>

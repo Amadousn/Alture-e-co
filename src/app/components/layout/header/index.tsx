@@ -1,5 +1,7 @@
 "use client";
+import { usePrivateShare } from "@/utils/private-share";
 import Link from "next/link";
+import { LaunchBar } from "@/app/components/home/launch";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -63,12 +65,13 @@ const Header: React.FC = () => {
     };
   }, [navbarOpen]);
 
+  const share = usePrivateShare();
   const menuItems = [
     { label: t.nav.home, href: "/" },
     { label: t.nav.alturelock, href: "/alturelock" },
     { label: t.nav.journal, href: "/journal" },
     { label: t.nav.indicators, href: "/indicators" },
-    { label: t.nav.contact, href: "/#contact" },
+    ...(share ? [] : [{ label: t.nav.contact, href: "/#contact" }]),
   ];
 
   const LanguageSwitcher = ({ className }: { className?: string }) => (
@@ -122,7 +125,7 @@ const Header: React.FC = () => {
   // The cockpit is a full-screen application with its own bar.
   if (pathUrl.startsWith("/alturelock/") && pathUrl !== "/alturelock/login") return null;
   // The learning pages have their own bar too.
-  if (pathUrl === "/education/dashboard" || pathUrl === "/education/introduction") return null;
+  if (pathUrl === "/education/dashboard" || pathUrl === "/education/introduction" || pathUrl.startsWith("/education/module/")) return null;
 
   return (
     <>
@@ -139,7 +142,7 @@ const Header: React.FC = () => {
         </div>
 
         {/* Centered Desktop Navigation */}
-        <nav className="hidden lg:flex absolute left-1/2 transform -translate-x-1/2 items-center space-x-5 xl:space-x-8">
+        <nav className="hidden min-[960px]:flex mx-auto items-center space-x-4 lg:space-x-5 xl:absolute xl:left-1/2 xl:-translate-x-1/2 xl:space-x-8">
           {menuItems.map((item, index) => (
             <HeaderLink key={index} item={item} />
           ))}
@@ -154,12 +157,12 @@ const Header: React.FC = () => {
         </nav>
 
         {/* Right Actions (Language) */}
-        <div className="hidden lg:flex items-center">
+        <div className="hidden min-[960px]:flex items-center">
           <LanguageSwitcher />
         </div>
 
         {/* Phones: language and login only. The three destinations are in the tab bar. */}
-        <div className="flex items-center gap-4 lg:hidden text-xs font-medium">
+        <div className="flex items-center gap-4 min-[960px]:hidden text-xs font-medium">
           <Link href={session.signedIn ? "/alturelock/workspace" : "/alturelock/login"} className="rounded-full border border-white/35 px-3.5 py-1.5 text-[12px] font-semibold tracking-wide text-white transition-colors hover:border-[#4DD0E1] hover:text-[#4DD0E1] whitespace-nowrap">
             {session.signedIn ? t.mobile.workspace : t.mobile.logIn}
           </Link>
@@ -177,6 +180,7 @@ const Header: React.FC = () => {
           )}
         </div>
       </div>
+      {["/", "/alturelock", "/journal", "/education", "/education/programme"].includes(pathUrl) && <LaunchBar />}
     </header>
 
     </>

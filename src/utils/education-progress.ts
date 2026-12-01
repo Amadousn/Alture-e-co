@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { START_BALANCE } from "@/utils/education-sim";
+import { logDone } from "@/utils/education-activity";
 
 // What a learner has actually done in the Introduction, kept in this browser.
 // Nothing here is filled in for them: a step is recorded when they finish it.
@@ -63,7 +64,7 @@ export function useEducationProgress() {
 
     // Called once when the dashboard or a lesson opens.
     const visit = useCallback(() => update((current) => ({ ...current, firstAt: current.firstAt ?? Date.now(), lastAt: Date.now() })), [update]);
-    const complete = useCallback((id: string, tries: number) => update((current) => (current.done[id] ? current : { ...current, done: { ...current.done, [id]: Math.max(1, tries) }, lastAt: Date.now() })), [update]);
+    const complete = useCallback((id: string, tries: number) => { logDone(`intro.${id}`, Math.max(1, tries)); update((current) => (current.done[id] ? current : { ...current, done: { ...current.done, [id]: Math.max(1, tries) }, lastAt: Date.now() })); }, [update]);
     const goTo = useCallback((lesson: number, step: number) => update((current) => (current.lesson === lesson && current.step === step ? current : { ...current, lesson, step })), [update]);
     const reset = useCallback(() => update((current) => ({ ...EMPTY, firstAt: current.firstAt, lastAt: Date.now() })), [update]);
 
@@ -99,11 +100,11 @@ export type PracticeTrade = {
 };
 export type JournalEntry = PracticeTrade & { reason: string; again: string; note: string };
 // The practice account: virtual dollars that every finished simulated trade adds to or takes from.
-export type PracticeAccount = { balance: number; trades: number; wins: number };
+export type PracticeAccount = { balance: number; trades: number; wins: number; start?: number };
 type Practice = { last: PracticeTrade | null; journal: JournalEntry[]; account: PracticeAccount };
 
-// v2: trades carry a margin and a leverage, and there is a practice account.
-const PRACTICE_KEY = "alture-learning:practice:v2";
+// v2: trades carry a margin and a leverage, and there is a practice account. v5: the account starts at $5,000, a beginner's capital.
+const PRACTICE_KEY = "alture-learning:practice:v5";
 const PRACTICE_EVENT = "alture-learning:practice";
 const NO_PRACTICE: Practice = { last: null, journal: [], account: { balance: START_BALANCE, trades: 0, wins: 0 } };
 
@@ -153,7 +154,7 @@ export function usePractice() {
             }),
         [update]
     );
-    const refill = useCallback(() => update((current) => ({ ...current, account: NO_PRACTICE.account })), [update]);
+    const refill = useCallback((start?: number) => update((current) => { const amount = start ?? current.account.start ?? START_BALANCE; return { ...current, account: { balance: amount, trades: 0, wins: 0, start: amount } }; }), [update]);
     const record = useCallback((entry: JournalEntry) => update((current) => ({ ...current, journal: [entry, ...current.journal.filter((item) => item.id !== entry.id)] })), [update]);
     const clear = useCallback(() => update(() => NO_PRACTICE), [update]);
     return { practice, ready, setLast, record, clear, refill };

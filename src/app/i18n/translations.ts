@@ -105,10 +105,10 @@ export const translations: Record<Language, Dictionary> = {
     en: {
         nav: { home: "HOME", alturelock: "ALTURELOCK", journal: "JOURNAL", indicators: "INDICATORS", education: "EDUCATION", contact: "CONTACT" },
         hero: {
-            headline: "We trade crypto. With",
+            headline: "Trading software for traders who follow their",
             headlineAccent: "rules",
-            headlineSuffix: ", not feelings.",
-            subtext: "A Dubai-based trading company building proprietary strategies, trading tools, and structured education for the crypto markets.",
+            headlineSuffix: ".",
+            subtext: "AltureLock, the Trading Journal, TradingView indicators and a structured trading programme. Read-only on your exchange. Every decision stays yours.",
         },
         offer: {
             trading: {
@@ -210,10 +210,10 @@ export const translations: Record<Language, Dictionary> = {
         nav: { home: "ACCUEIL", alturelock: "ALTURELOCK", journal: "JOURNAL", indicators: "INDICATEURS", education: "FORMATION", contact: "CONTACT" },
         hero: {
             // "On" reads more confident and modern here than the stiffer "Nous tradons".
-            headline: "On trade la crypto. Avec des",
+            headline: "Des logiciels de trading pour ceux qui suivent leurs",
             headlineAccent: "règles",
-            headlineSuffix: ", pas d'émotions.",
-            subtext: "Une société de trading basée à Dubaï, qui développe ses propres stratégies, des outils de trading et une formation structurée pour les marchés crypto.",
+            headlineSuffix: ".",
+            subtext: "AltureLock, le Trading Journal, des indicateurs TradingView et une formation structurée. En lecture seule sur votre exchange : chaque décision reste la vôtre.",
         },
         offer: {
             trading: {

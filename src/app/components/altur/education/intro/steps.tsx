@@ -56,7 +56,7 @@ const Film = ({ step, onDone }: { step: Extract<Step, { kind: "film" }>; onDone:
     return (
         <div>
             <StageOf stage={current.stage} />
-            <p key={beat} className="cockpit-rise mt-5 min-h-[3.5rem] max-w-3xl text-lg md:text-xl font-medium leading-snug tracking-tight text-white">
+            <p key={beat} className="cockpit-rise mt-5 min-h-[3.5rem] max-w-3xl font-logo text-[21px] font-light leading-snug text-white md:text-[24px]">
                 <Rich text={current.caption} />
             </p>
             <div className="mt-4 flex items-center gap-4">
@@ -141,9 +141,9 @@ const Explore = ({ step, onDone }: { step: Extract<Step, { kind: "explore" }>; o
                         <p className="mt-4 text-sm text-white/45">Nothing is wrong to click here.</p>
                     )}
                 </div>
-                <ul className="lg:col-span-5 space-y-2 text-sm">
+                <ul className="lg:col-span-5 space-y-1.5 text-sm">
                     {step.items.map((entry) => (
-                        <li key={entry.key} className={`flex items-center gap-3 ${found.includes(entry.key) ? "text-white" : "text-white/40"}`}>
+                        <li key={entry.key} className={`flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors ${found.includes(entry.key) ? "border-[#4DD0E1]/40 bg-[#4DD0E1]/[0.07] text-white" : "border-white/[0.07] bg-white/[0.02] text-white/45"}`}>
                             <span className={`flex h-4 w-4 items-center justify-center rounded-full border ${found.includes(entry.key) ? "border-[#4DD0E1]" : "border-white/25"}`} aria-hidden="true">
                                 {found.includes(entry.key) && <span className="h-1.5 w-1.5 rounded-full bg-[#4DD0E1]" />}
                             </span>

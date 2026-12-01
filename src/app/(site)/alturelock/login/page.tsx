@@ -23,6 +23,10 @@ const AltureLockLoginPage = () => {
     const { t, language } = useLanguage();
     const copy = COPY[language as keyof typeof COPY] ?? COPY.en;
     const [mode, setMode] = useState<Mode>("signin");
+    // The Journal page links here with ?mode=signup to open account creation directly.
+    useEffect(() => {
+        if (new URLSearchParams(window.location.search).get("mode") === "signup") setMode("signup");
+    }, []);
     const [notice, setNotice] = useState("");
     const { alturelockLogin, loginPage } = t;
     const [username, setUsername] = useState("");
@@ -44,7 +48,11 @@ const AltureLockLoginPage = () => {
 
     // Already signed in: there is nothing to do here.
     useEffect(() => {
-        if (session.signedIn && mode !== "reset") router.replace("/alturelock/workspace");
+        if (session.signedIn && mode !== "reset") {
+            // A page that sent the visitor here (Education, for example) gets them back; only paths on this site.
+            const next = new URLSearchParams(window.location.search).get("next") ?? "";
+            router.replace(/^\/(?!\/)[\w\-/?=&.#]*$/.test(next) ? next : "/alturelock/workspace");
+        }
     }, [session.signedIn, mode, router]);
 
     const handleSubmit = async (e: FormEvent) => {

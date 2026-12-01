@@ -51,12 +51,12 @@ body {
 
 @layer components {
     body {
-        @apply text-base overflow-x-hidden font-normal bg-background text-foreground;
+        @apply text-base overflow-x-clip font-normal bg-background text-foreground;
         -webkit-text-size-adjust: 100%;
     }
 
     html {
-        @apply overflow-x-hidden bg-background;
+        @apply overflow-x-clip bg-background;
     }
 
     .blog-details p {

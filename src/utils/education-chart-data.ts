@@ -7,6 +7,7 @@
 import { CONTEXTFIVE, CONTEXTHOUR, CONTEXTQUARTER, DAILY, DAILYRECENT, DOWNTREND, FINAL, FIRST, LEVELS, MOVEMENT as MOVES, SIDEWAYS, UPTREND } from "./education-btc-candles.ts";
 import { SIM, STYLEFOURHOUR, STYLEMINUTE } from "./education-sim-candles.ts";
 import type { SimData } from "./education-sim-candles.ts";
+import { SIM_VOLUME } from "./education-sim-volume.ts";
 import type { Row } from "./education-btc-candles.ts";
 
 export type Candle = { t: number; o: number; h: number; l: number; c: number };
@@ -172,12 +173,12 @@ export const ASSETS: Asset[] = [
 ];
 // `next` is the six hours that followed as 15-minute candles; `minutes` is the same six hours, one candle a minute.
 // `guided`: the chart a first trade is coached on, chosen because reading it well was rewarded.
-export type Scenario = { id: string; asset: Asset; seen: Candle[]; next: Candle[]; minutes: Candle[]; when: string; reading: Reading; pivots: Pivot[]; guided: boolean };
+export type Scenario = { id: string; asset: Asset; seen: Candle[]; next: Candle[]; minutes: Candle[]; when: string; reading: Reading; pivots: Pivot[]; guided: boolean; volume: { seen: number[]; minutes: number[] } };
 const scenario = (id: string, data: SimData): Scenario => {
     const list = candles(data.seen);
     const minutes: Candle[] = [];
     for (let i = 0; i < data.minutes.length; i += 4) minutes.push({ t: data.start + (i / 4) * 60000, o: data.minutes[i], h: data.minutes[i + 1], l: data.minutes[i + 2], c: data.minutes[i + 3] });
-    return { id, asset: ASSETS.find((asset) => asset.symbol === data.symbol)!, seen: list, next: aggregate(minutes, 15), minutes, when: when(list, 15), reading: readStructure(list), pivots: swings(list, MAJOR), guided: id === "guide" };
+    return { id, asset: ASSETS.find((asset) => asset.symbol === data.symbol)!, seen: list, next: aggregate(minutes, 15), minutes, when: when(list, 15), reading: readStructure(list), pivots: swings(list, MAJOR), guided: id === "guide", volume: SIM_VOLUME[id] ?? { seen: [], minutes: [] } };
 };
 // In the order a learner meets them: the coached chart, where a proper trade wins; then a market with no structure, where the right decision is to stay out; then the rest.
 const ORDER: (keyof typeof SIM)[] = ["guide", "b", "sol1", "eth1", "a", "eth2", "sol2", "c"];

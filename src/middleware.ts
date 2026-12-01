@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { DEMO_OPEN, LOGIN_OPEN } from "@/utils/launch";
+import { validSession } from "@/utils/session-token";
 
 // The real AltureLock workspace is for signed-in users. The product page needs
 // no login. The demo and logging in open only when the owner opens them (see utils/launch).
@@ -19,19 +20,6 @@ type ProtectedRoute = {
 };
 
 const PROTECTED_ROUTES: ProtectedRoute[] = WORKSPACE.map((prefix) => ({ prefix, cookieName: "alturelock_session", secretEnv: "ALTURELOCK_SESSION_SECRET", loginPath: "/alturelock/login", payload: "alturelock-session" }));
-
-async function computeSignature(secret: string, payload: string): Promise<string> {
-    const enc = new TextEncoder();
-    const key = await crypto.subtle.importKey(
-        "raw",
-        enc.encode(secret),
-        { name: "HMAC", hash: "SHA-256" },
-        false,
-        ["sign"]
-    );
-    const sig = await crypto.subtle.sign("HMAC", key, enc.encode(payload));
-    return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 export async function middleware(req: NextRequest) {
     const path = req.nextUrl.pathname;
@@ -74,8 +62,7 @@ export async function middleware(req: NextRequest) {
         return NextResponse.redirect(loginUrl);
     }
 
-    const expected = await computeSignature(secret, route.payload);
-    if (cookie !== expected) {
+    if (!(await validSession(secret, cookie))) {
         return NextResponse.redirect(loginUrl);
     }
 

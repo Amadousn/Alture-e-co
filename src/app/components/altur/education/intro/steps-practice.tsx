@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { ASSETS, Asset, Reading, Scenario, SCENARIOS, suggestion } from "@/utils/education-chart-data";
-import { FEE_RATE, LEVERAGES, liquidation, MARGINS, Plan, planIssue, positionValue, priceAt, ratio, rewardPerUnit, riskPerUnit, Side, simulate, sizeOf, START_BALANCE, stopTooFar } from "@/utils/education-sim";
+import { FEE_RATE, LEVERAGES, liquidation, CAPITALS, marginsFor, Plan, planIssue, positionValue, priceAt, ratio, rewardPerUnit, riskPerUnit, Side, simulate, sizeOf, START_BALANCE, stopTooFar } from "@/utils/education-sim";
 import { JournalEntry, PracticeTrade, usePractice } from "@/utils/education-progress";
 import { LESSONS, STAGES } from "./course";
 import { Done, Feedback, Prompt } from "./shared";
@@ -17,9 +17,9 @@ const plain = (value: number) => `$${Math.abs(value).toLocaleString("en-US", { m
 const whole = (value: number) => `$${Math.abs(value).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
 const percent = (value: number, digits = 1) => `${value > 0 ? "+" : value < 0 ? "-" : ""}${Math.abs(value * 100).toFixed(digits)}%`;
 const label = "text-[11px] uppercase tracking-[0.14em] text-white/45";
-const primary = "group inline-flex items-center gap-3 rounded-sm bg-white px-6 py-3 text-sm font-medium text-black hover:bg-[#e4e4e8] transition-colors lit disabled:bg-transparent disabled:text-white/35 disabled:shadow-none disabled:border disabled:border-white/15";
-const quiet = "rounded-sm border border-white/30 px-4 py-2.5 text-sm text-white hover:border-white transition-colors";
-const choice = (on: boolean) => `rounded-sm border px-3 py-1.5 text-sm tabular-nums transition-colors disabled:border-white/10 disabled:text-white/25 ${on ? "border-white text-white lit" : "border-white/25 text-white/70 hover:border-white"}`;
+const primary = "group inline-flex items-center gap-3 rounded-md bg-white px-6 py-3 text-sm font-medium text-black hover:bg-[#e4e4e8] transition-colors disabled:bg-transparent disabled:text-white/35 disabled:shadow-none disabled:border disabled:border-white/15";
+const quiet = "rounded-md border border-white/20 px-4 py-2.5 text-sm text-white hover:border-white transition-colors";
+const choice = (on: boolean) => `rounded-lg border px-3 py-1.5 text-sm tabular-nums transition-colors disabled:border-white/10 disabled:text-white/25 ${on ? "border-white/70 bg-white/[0.08] text-white" : "border-white/15 bg-white/[0.02] text-white/70 hover:border-white/40"}`;
 const span = (minutes: number) => {
     const total = Math.max(1, Math.round(minutes));
     return total >= 60 ? `${Math.floor(total / 60)} h${total % 60 ? ` ${total % 60} min` : ""}` : `${total} min`;
@@ -108,10 +108,13 @@ export const Sim = ({ onDone }: { onDone: Done }) => {
     const [side, setSide] = useState<Side | "out" | null>(null);
     const [levels, setLevels] = useState<{ entry: number; stop: number | null; target: number | null }>({ entry: lastClose, stop: null, target: null });
     const [placing, setPlacing] = useState<LevelKey>("stop");
-    const [margin, setMargin] = useState(2500);
+    const [margin, setMargin] = useState(1000);
     const [leverage, setLeverage] = useState(5);
     // The coach is there for the first trade, and on request afterwards.
     const [hint, setHint] = useState(scenario.guided);
+    // The Alture indicator on the practice chart (volume profile, structure, FVG). Education only.
+    const [indicator, setIndicator] = useState(false);
+    useEffect(() => { chart.current?.draw(); }, [indicator]);
     const [read, setRead] = useState<Reading | null>(null);
     const [speed, setSpeed] = useState(1);
     const [live, setLive] = useState<{ at: number; price: number }>({ at: 0, price: lastClose });
@@ -133,7 +136,9 @@ export const Sim = ({ onDone }: { onDone: Done }) => {
     speedRef.current = speed;
 
     const balance = practice.account.balance;
-    const amount = Math.min(margin, Math.max(...MARGINS.filter((value) => value <= balance), 0));
+    const start = practice.account.start ?? START_BALANCE;
+    const MARGINS = marginsFor(start);
+    const amount = Math.min(margin * (start / START_BALANCE), Math.max(...MARGINS.filter((value) => value <= balance), 0));
     const plan: Plan | null = side && side !== "out" && levels.stop !== null && levels.target !== null && amount > 0 ? { side, entry: levels.entry, stop: levels.stop, target: levels.target, margin: amount, leverage } : null;
     const issue = side && side !== "out" ? planIssue({ side, entry: levels.entry, stop: levels.stop ?? NaN, target: levels.target ?? NaN }) : null;
     const outcome = useMemo(() => (plan && !issue ? simulate(plan, lastClose, scenario.minutes) : null), [plan, issue, lastClose, scenario]);
@@ -245,7 +250,7 @@ export const Sim = ({ onDone }: { onDone: Done }) => {
     };
     const twoForOne = levels.stop !== null && side && side !== "out" ? levels.entry + 2 * (levels.entry - levels.stop) : null;
 
-    if (index === null) return <div className="h-[46vh] min-h-[320px]" />;
+    if (index === null) return <div className="h-[62vh] min-h-[360px]" />;
     const nextIndex = (index + 1) % SCENARIOS.length;
     const nextAsset = SCENARIOS[nextIndex].asset;
     const withTrend = scenario.reading === "up" ? "long" : scenario.reading === "down" ? "short" : "out";
@@ -255,17 +260,17 @@ export const Sim = ({ onDone }: { onDone: Done }) => {
     const coachNode = later ? null : !hint ? (
         scenario.guided ? null : (
             <div className="mt-3 lg:mt-0">
-                <p className={label}>The coach</p>
-                <p className="mt-2 text-sm leading-relaxed text-white/60">Not sure where this market is going? The coach reads it with you.</p>
+                <p className={label}>The guide</p>
+                <p className="mt-2 text-sm leading-relaxed text-white/60">Not sure where this market is going? The guide reads it with you.</p>
                 <button type="button" onClick={() => setHint(true)} className="mt-3 w-full rounded-sm border border-accent px-4 py-2.5 text-sm font-medium text-white shadow-[0_0_22px_rgba(255, 255, 255,0.28)] transition-shadow hover:shadow-[0_0_30px_rgba(255, 255, 255,0.45)]">
-                    Ask the coach
+                    Ask the guide
                 </button>
             </div>
         )
     ) : phase === "plan" && side && side !== "out" ? (
         <div className="mt-3 lg:mt-0">
                                 <div className="cockpit-rise border-l-2 border-accent bg-accent/[0.05] py-3 pl-4 pr-4 shadow-[0_0_34px_rgba(255, 255, 255,0.14)]">
-                                    <p className={label}>The coach</p>
+                                    <p className={label}>The guide</p>
                                     {coach && coach.side === side ? (
                                         <>
                                             <p className="mt-1.5 text-sm leading-relaxed text-white/80">
@@ -290,7 +295,7 @@ export const Sim = ({ onDone }: { onDone: Done }) => {
     ) : read !== null || !scenario.guided ? (
         <div className="mt-3 lg:mt-0">
             <div className="cockpit-rise border-l-2 border-accent bg-accent/[0.05] py-3 pl-4 pr-4 shadow-[0_0_34px_rgba(255, 255, 255,0.14)]">
-                <p className={label}>The coach</p>
+                <p className={label}>The guide</p>
                 <p className="mt-1.5 text-sm leading-relaxed text-white/80">
                     {scenario.reading === "sideways" ? "The ringed swing highs and lows are not stepping in one direction. There is no clear structure to lean on here: staying out is a sound decision." : `The ringed swing highs and lows are ${scenario.reading === "up" ? "rising" : "falling"}. Going ${withTrend} trades with that structure; going ${withTrend === "long" ? "short" : "long"} trades against it.`}
                 </p>
@@ -311,7 +316,7 @@ export const Sim = ({ onDone }: { onDone: Done }) => {
                                     <li>Your stop loss sat beyond the last swing {trade.side === "long" ? "low" : "high"}, so ordinary movement could not take you out.</li>
                                     <li>You risked 1 to make {trade.entry !== null && trade.stop !== null && trade.target !== null ? (Math.abs(trade.target - trade.entry) / Math.abs(trade.entry - trade.stop)).toFixed(1) : "2"}, and let the trade reach its target.</li>
                                 </ul>
-                                <p className="mt-3 text-sm leading-relaxed text-white/70">That is three ideas out of a whole method. The programme teaches the rest, with a coach beside you: how to find these moments yourself, when to stay out, and how to keep your rules.</p>
+                                <p className="mt-3 text-sm leading-relaxed text-white/70">That is three ideas out of a whole method. The programme teaches the rest, step by step: how to find these moments yourself, when to stay out, and how to keep your rules.</p>
                                 <div className="mt-3 flex flex-wrap gap-2.5">
                                     <Link href="/contact" className="lit rounded-sm bg-white px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-[#e4e4e8]">
                                         Request access
@@ -320,7 +325,7 @@ export const Sim = ({ onDone }: { onDone: Done }) => {
                                         See the seven modules
                                     </Link>
                                 </div>
-                                <p className="mt-3 text-xs leading-relaxed text-white/40">The coach's charts are real, and chosen as examples where the method worked. In a live market no method wins every time, which is what the stop loss is for.</p>
+                                <p className="mt-3 text-xs leading-relaxed text-white/40">The guided charts are real, and chosen as examples where the method worked. In a live market no method wins every time, which is what the stop loss is for.</p>
                             </div>
                         )}
                         {trade.side === "out" && (
@@ -361,11 +366,15 @@ export const Sim = ({ onDone }: { onDone: Done }) => {
                     })}
                     <span className="ml-2 text-xs text-white/40">
                         Chart {index + 1} of {SCENARIOS.length}
-                        {scenario.guided ? " · with a coach" : ""}
+                        {scenario.guided ? " · guided" : ""}
                     </span>
                 </div>
                 <p className="text-sm text-white/55">
                     Practice account <span className="ml-1.5 text-base font-medium tabular-nums text-white">{plain(shownBalance)}</span>
+                    <select aria-label="Practice capital" value={start} disabled={phase === "reveal"} onChange={(event) => refill(Number(event.target.value))} className="ml-3 !w-auto rounded-sm !border !border-white/20 !bg-black px-2 py-1 text-xs text-white">
+                        {CAPITALS.map((item) => <option key={item.amount} value={item.amount}>{item.label} · {whole(item.amount)}</option>)}
+                    </select>
+                    {plan && <span className="ml-3 text-xs text-white/55">Margin <span className="tabular-nums text-white">{plain(plan.margin)}</span> · Free <span className="tabular-nums text-white">{plain(Math.max(0, balance - plan.margin))}</span></span>}
                     {practice.account.trades > 0 && (
                         <span className="ml-3 text-xs text-white/40">
                             {practice.account.wins} won of {practice.account.trades}
@@ -374,11 +383,11 @@ export const Sim = ({ onDone }: { onDone: Done }) => {
                 </p>
             </div>
 
-            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-x-8">
+            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-x-6">
             <div className="min-w-0 lg:flex lg:flex-col">
             <SimChart
                 ref={chart}
-                className="h-[46vh] min-h-[320px] border border-white/10 lg:h-auto lg:min-h-[max(300px,calc(100dvh-17.5rem))] lg:flex-1"
+                className="h-[62vh] min-h-[360px] overflow-hidden rounded-xl border border-white/10 lg:h-auto lg:min-h-[max(460px,calc(100dvh-12rem))] lg:flex-1"
                 seen={seen}
                 minutes={scenario.minutes}
                 side={side === "out" ? null : side}
@@ -390,11 +399,19 @@ export const Sim = ({ onDone }: { onDone: Done }) => {
                 zone={plan && !issue && (phase === "plan" || later) ? { entry: plan.entry, stop: plan.stop, target: plan.target } : null}
                 swings={swings}
                 marks={marks}
+                volume={scenario.volume}
+                indicator={indicator}
                 onPlace={phase === "plan" ? place : undefined}
                 onDrag={phase === "plan" ? setLevel : undefined}
             />
-            <p className="mt-2 text-xs leading-relaxed text-white/40">
-                A simulation on real, historical candles: no order is placed, no money is used. Choose a level and click the chart, or drag its line. Drag to move, scroll to zoom, drag either scale to stretch, double-click to fit.
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+                <button type="button" onClick={() => setIndicator((v) => !v)} aria-pressed={indicator} className={`rounded-sm border px-3 py-1.5 text-[12px] transition-colors ${indicator ? "border-[#4DD0E1] text-[#4DD0E1]" : "border-white/25 text-white/70 hover:border-white hover:text-white"}`}>
+                    {indicator ? "✓ " : ""}Alture indicator · Volume Profile, structure, FVG
+                </button>
+                {indicator && <span className="text-[11.5px] text-white/40">Real Bybit volume of these candles. POC, value area, LVN, structure breaks and fair value gaps.</span>}
+            </div>
+            <p className="mt-2 text-[11.5px] leading-relaxed text-white/40">
+                Simulation on real historical candles: no order, no money. Click the chart to place a level, or drag its line · drag to move · scroll to zoom · double-click to fit.
                 {later ? " The replay is drawn from one real candle a minute; the path inside each minute is drawn, not recorded." : ""}
             </p>
             {!wide && coachNode}
@@ -403,7 +420,7 @@ export const Sim = ({ onDone }: { onDone: Done }) => {
             <div className="mt-5 lg:mt-0">
                 {phase === "observe" && (
                     <div className="cockpit-rise">
-                        <Prompt>{scenario.guided ? `Your first trade, with a coach. This is ${asset.name} on ${scenario.when}: real candles, stopped at one moment.` : `This is ${asset.name} on ${scenario.when}: real candles, stopped at one moment. Read it before you decide.`}</Prompt>
+                        <Prompt>{scenario.guided ? `Your first trade, guided. This is ${asset.name} on ${scenario.when}: real candles, stopped at one moment.` : `This is ${asset.name} on ${scenario.when}: real candles, stopped at one moment. Read it before you decide.`}</Prompt>
                         {scenario.guided ? (
                             <>
                                 <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-white/60">Start with the structure. What are the swing highs and the swing lows doing?</p>
@@ -415,7 +432,7 @@ export const Sim = ({ onDone }: { onDone: Done }) => {
                                             ["sideways", "Neither: sideways"],
                                         ] as const
                                     ).map(([value, name]) => (
-                                        <button key={value} type="button" disabled={read !== null} onClick={() => setRead(value)} className={`rounded-sm border px-4 py-2.5 text-sm transition-colors ${read === null ? "border-white/25 text-white hover:border-white" : value === scenario.reading ? "border-[#4DD0E1] text-white" : read === value ? "border-[#E955A8]/60 text-white/45" : "border-white/10 text-white/35"}`}>
+                                        <button key={value} type="button" disabled={read !== null} onClick={() => setRead(value)} className={`rounded-lg border px-4 py-2.5 text-sm transition-colors ${read === null ? "border-white/15 bg-white/[0.03] text-white hover:border-white/40" : value === scenario.reading ? "border-[#4DD0E1] text-white" : read === value ? "border-[#E955A8]/60 text-white/45" : "border-white/10 text-white/35"}`}>
                                             {name}
                                         </button>
                                     ))}
@@ -455,7 +472,7 @@ export const Sim = ({ onDone }: { onDone: Done }) => {
                                         clock.current = 0;
                                         setPhase(value === "out" ? "reveal" : "plan");
                                     }}
-                                    className="rounded-sm border border-white/25 px-5 py-4 text-left transition-colors hover:border-white"
+                                    className="rounded-xl border border-white/15 bg-white/[0.03] px-5 py-4 text-left transition-colors hover:border-white/40 hover:bg-white/[0.06]"
                                 >
                                     <span className="flex items-baseline justify-between gap-3 text-base font-medium text-white">
                                         {name}
@@ -505,7 +522,7 @@ export const Sim = ({ onDone }: { onDone: Done }) => {
                             <p className={label}>Amount from your practice account</p>
                             <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Amount">
                                 {MARGINS.map((value) => (
-                                    <button key={value} type="button" aria-pressed={amount === value} disabled={value > balance} onClick={() => setMargin(value)} className={choice(amount === value)}>
+                                    <button key={value} type="button" aria-pressed={amount === value} disabled={value > balance} onClick={() => setMargin(value / (start / START_BALANCE))} className={choice(amount === value)}>
                                         {whole(value)}
                                     </button>
                                 ))}
@@ -522,8 +539,8 @@ export const Sim = ({ onDone }: { onDone: Done }) => {
                             {amount === 0 ? (
                                 <div className="mt-4">
                                     <p className="text-sm leading-relaxed text-white/70">Your practice account is too low to open a trade. That is what a run of losses does, and why the size of each one matters.</p>
-                                    <button type="button" onClick={refill} className={`${quiet} mt-3`}>
-                                        Start again with {whole(START_BALANCE)}
+                                    <button type="button" onClick={() => refill()} className={`${quiet} mt-3`}>
+                                        Start again with {whole(start)}
                                     </button>
                                 </div>
                             ) : plan && !issue ? (
@@ -613,7 +630,7 @@ export const Sim = ({ onDone }: { onDone: Done }) => {
                         )}
                         <Feedback tone={!traded ? "plain" : trade.net >= 0 ? "good" : "bad"}>{outcomeText(trade)}</Feedback>
                         {insight}
-                        {traded && !followed && trade.net <= 0 && !hint && scenario.reading !== "sideways" && <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-white/70">On the next chart, ask the coach before you decide: it shows where the structure is going and where to put your stop loss.</p>}
+                        {traded && !followed && trade.net <= 0 && !hint && scenario.reading !== "sideways" && <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-white/70">On the next chart, ask the guide before you decide: it shows where the structure is going and where to put your stop loss.</p>}
                         {traded && scenario.reading === "sideways" && trade.net <= 0 && <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-white/70">This chart had no clear structure, so there was nothing to trade with and no swing to put a stop loss behind. Not every setup is worth taking: here the rule was to wait, even when waiting is boring.</p>}
                         {trade.result === "liquidated" && <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-white/70">Leverage did this, not the market: the same move without leverage would have cost a fraction of it. A stop loss inside the liquidation price would have closed the trade first.</p>}
                         {trade.result === "stop" && <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-white/70">The plan held: you lost what you had decided to risk, and no more. That is a stop loss doing its work.</p>}

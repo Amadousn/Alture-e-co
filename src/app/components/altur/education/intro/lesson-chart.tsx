@@ -221,8 +221,8 @@ const LessonChart = ({ view, className = "", onCandle, onAxis, onPrice, note, fi
                         const ring = view.rings?.[i];
                         return (
                             <g key={candle.t} opacity={(focused && !focused.has(i) ? 0.22 : 1) * fresh} style={{ transition: "opacity 350ms" }}>
-                                <line x1={x(i)} x2={x(i)} y1={y(candle.h)} y2={y(candle.l)} stroke="#FFFFFF" strokeOpacity={0.75} strokeWidth={1.2} />
-                                <rect x={x(i) - body / 2} y={Math.min(y(candle.o), y(candle.c))} width={body} height={Math.max(1.5, Math.abs(y(candle.o) - y(candle.c)))} fill={color === UP ? "#9C9C9C" : "#FFFFFF"} stroke={color} strokeOpacity={color === UP ? 1 : 0.7} strokeWidth={body > 3 ? 1 : 0.6} />
+                                <line x1={x(i)} x2={x(i)} y1={y(candle.h)} y2={y(candle.l)} stroke={color} strokeOpacity={0.9} strokeWidth={1.2} />
+                                <rect x={x(i) - body / 2} y={Math.min(y(candle.o), y(candle.c))} width={body} height={Math.max(1.5, Math.abs(y(candle.o) - y(candle.c)))} fill={color} stroke={color} strokeWidth={body > 3 ? 1 : 0.6} rx={body > 6 ? 1 : 0} />
                                 {ring && <rect x={x(i) - body / 2 - 5} y={y(candle.h) - 6} width={body + 10} height={y(candle.l) - y(candle.h) + 12} fill="none" stroke={ring === "good" ? UP : ring === "bad" ? DOWN : ring === "shown" ? ACCENT : "#FFFFFF"} strokeOpacity={ring === "pin" ? 0.55 : 0.9} strokeDasharray={ring === "shown" ? "4 3" : undefined} rx={2} />}
                             </g>
                         );
@@ -267,7 +267,7 @@ const LessonChart = ({ view, className = "", onCandle, onAxis, onPrice, note, fi
                         <g pointerEvents="none">
                             <line x1={x(hoverIndex)} x2={x(hoverIndex)} y1={TOP} y2={TOP + plotH} stroke="#FFFFFF" strokeOpacity={0.2} />
                             <line x1={0} x2={plotW} y1={hover.y} y2={hover.y} stroke="#FFFFFF" strokeOpacity={0.2} />
-                            <rect x={plotW + 1} y={hover.y - 10} width={AXIS_W - 2} height={20} fill="#1c1c20" />
+                            <rect x={plotW + 1} y={hover.y - 12} width={AXIS_W - 2} height={24} rx={3} fill="#1c1c20" />
                             <text x={plotW + 10} y={hover.y + 4} fontSize={11} fill="#FFFFFF" className="tabular-nums">
                                 {exact(priceAt(hover.y))}
                             </text>

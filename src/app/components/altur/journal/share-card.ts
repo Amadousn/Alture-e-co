@@ -32,6 +32,8 @@ export type ShareCardData = {
     trades?: { instrument: string; direction: "Long" | "Short"; profitLoss: number; time: string; entryPrice: number; exitPrice: number }[];
     showAmount: boolean;
     theme: ShareTheme;
+    // The design of the card. Obsidian when not given.
+    template?: ShareTemplate;
     // Public demo: the card says so, so sample numbers are never passed off as real.
     sample: boolean;
     fonts: { sans: string; logo: string };
@@ -41,6 +43,14 @@ const SITE_URL = "https://www.altureandco.com";
 const SITE_LABEL = "altureandco.com";
 
 export type ShareTheme = "dark" | "light";
+
+// Four designs, one renderer. Obsidian: minimal and dark. Terminal: monospaced financial data on a grid.
+// Editorial: large light typography, no frame. Performance: the equity curve leads.
+export type ShareTemplate = "obsidian" | "terminal" | "editorial" | "performance";
+export const SHARE_TEMPLATES: { id: ShareTemplate; label: string; line: string }[] = [
+    { id: "editorial", label: "Editorial", line: "Large typography" },
+];
+const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 
 // Each theme is tuned on its own: the light one uses deeper green, pink and
 // purple so they hold their contrast on a pale ground. Losses are pink, not
@@ -136,7 +146,8 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, width: number, heig
     const inner = width - pad * 2;
     const ratio = height / width;
     const layout = ratio > 1.6 ? "story" : ratio > 1.15 ? "post" : "square";
-    const font = (weight: number, size: number, family = fonts.sans) => `${weight} ${size * s}px ${family}`;
+    const template: ShareTemplate = data.template ?? "obsidian";
+    const font = (weight: number, size: number, family = fonts.sans) => `${template === "terminal" && family === fonts.sans ? Math.min(weight, 500) : weight} ${(template === "terminal" && family === fonts.sans ? 0.9 : 1) * size * s}px ${template === "terminal" && family === fonts.sans ? MONO : family}`;
     const positive = stats.totalPnl >= 0;
     const palette = PALETTES[data.theme];
     const resultColor = positive ? palette.green : palette.red;
@@ -155,8 +166,15 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, width: number, heig
     wash.addColorStop(1, palette.background);
     ctx.fillStyle = wash;
     ctx.fillRect(0, 0, width, height);
+    if (template === "terminal") {
+        // A fine grid, like a data screen.
+        ctx.strokeStyle = data.theme === "dark" ? "rgba(255,255,255,0.045)" : "rgba(0,0,0,0.05)";
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < width; gx += 54 * s) { ctx.beginPath(); ctx.moveTo(gx + 0.5, 0); ctx.lineTo(gx + 0.5, height); ctx.stroke(); }
+        for (let gy = 0; gy < height; gy += 54 * s) { ctx.beginPath(); ctx.moveTo(0, gy + 0.5); ctx.lineTo(width, gy + 0.5); ctx.stroke(); }
+    }
     const glow = ctx.createRadialGradient(width * 0.15, 0, 0, width * 0.15, 0, height * 0.55);
-    glow.addColorStop(0, `rgba(${palette.glow}, ${palette.glowStrength})`);
+    glow.addColorStop(0, `rgba(${palette.glow}, ${template === "obsidian" || template === "terminal" ? 0 : palette.glowStrength})`);
     glow.addColorStop(1, `rgba(${palette.glow}, 0)`);
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, width, height);
@@ -165,9 +183,15 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, width: number, heig
     tint.addColorStop(1, `rgba(${resultRgb}, 0)`);
     ctx.fillStyle = tint;
     ctx.fillRect(0, 0, width, height);
-    ctx.strokeStyle = palette.rule;
-    ctx.lineWidth = 1.5 * s;
-    ctx.strokeRect(26 * s, 26 * s, width - 52 * s, height - 52 * s);
+    if (template === "terminal") {
+        // A thin result-coloured bar across the top, as on a quote screen.
+        ctx.fillStyle = resultColor;
+        ctx.fillRect(0, 0, width, 6 * s);
+    } else if (template !== "editorial") {
+        ctx.strokeStyle = palette.rule;
+        ctx.lineWidth = 1.5 * s;
+        ctx.strokeRect(26 * s, 26 * s, width - 52 * s, height - 52 * s);
+    }
 
     // Header
     ctx.globalAlpha = stage(progress, 0, 0.1);
@@ -203,19 +227,20 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, width: number, heig
     const heroProgress = stage(progress, 0.08, 0.45);
     const heroText = data.showAmount ? money(stats.totalPnl * heroProgress) : `${Math.round(stats.winRate * heroProgress)}%`;
     const heroFinal = data.showAmount ? money(stats.totalPnl) : `${Math.round(stats.winRate)}%`;
-    let heroSize = layout === "story" ? 118 : layout === "post" ? 108 : 96;
-    ctx.font = font(600, heroSize);
+    let heroSize = (layout === "story" ? 118 : layout === "post" ? 108 : 96) * (template === "editorial" ? 1.35 : template === "performance" ? 0.8 : 1);
+    const heroFont = (size: number) => (template === "editorial" ? font(200, size, fonts.logo) : font(600, size));
+    ctx.font = heroFont(heroSize);
     setSpacing(ctx, `${-0.035 * heroSize * s}px`);
     // Sized from the final value so the number does not jump while it counts.
     const heroWidth = ctx.measureText(heroFinal).width;
     if (heroWidth > inner) heroSize = Math.floor(heroSize * (inner / heroWidth));
     y += heroSize * 0.9 * s + 14 * s;
-    ctx.font = font(600, heroSize);
+    ctx.font = heroFont(heroSize);
     setSpacing(ctx, `${-0.035 * heroSize * s}px`);
     ctx.globalAlpha = stage(progress, 0.06, 0.18);
     // The headline stays in the text colour; the calendar and the curve
     // carry the green and red.
-    ctx.fillStyle = palette.text;
+    ctx.fillStyle = template === "terminal" ? resultColor : palette.text;
     ctx.fillText(heroText, pad - 0.02 * heroSize * s, y);
     setSpacing(ctx, "0px");
 
@@ -281,7 +306,7 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, width: number, heig
 
     // Running P&L, where the format has the height for it
     const curveRoom = statsTop - blockGap - calendarHeight - blockGap - y - blockGap;
-    const curveHeight = layout === "square" ? 0 : Math.min((layout === "story" ? 250 : 150) * s, curveRoom);
+    const curveHeight = template === "performance" ? Math.min((layout === "story" ? 560 : layout === "post" ? 330 : 200) * s, curveRoom) : layout === "square" ? 0 : Math.min((layout === "story" ? 250 : 150) * s, curveRoom);
     if (curveHeight >= 80 * s && data.curve.length >= 2) {
         y += blockGap;
         const values = [0, ...data.curve];

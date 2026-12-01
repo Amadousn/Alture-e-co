@@ -64,14 +64,14 @@ export const ChartOf = ({ stage, extra = {}, className = STAGE }: { stage: Chart
 export const StageOf = ({ stage }: { stage: Stage }) => (stage.kind === "chart" ? <ChartOf stage={stage} /> : <CandleStage className={STAGE} spec={{ kind: stage.candle, progress: stage.progress, ms: stage.ms, show: stage.show, focus: stage.focus }} />);
 
 export const Prompt = ({ children }: { children: string }) => (
-    <p className="text-lg md:text-xl font-medium leading-snug tracking-tight text-white">
+    <p className="font-logo text-[21px] font-light leading-snug text-white md:text-[24px]">
         <Rich text={children} />
     </p>
 );
 
 const BORDER: Record<Tone, string> = { good: "border-[#4DD0E1] text-white", bad: "border-[#E955A8] text-white/85", plain: "border-white/25 text-white/75", shown: "border-accent text-white" };
 export const Feedback = ({ tone, lead, children }: { tone: Tone; lead?: string; children: string }) => (
-    <p key={`${lead}${children}`} role="status" className={`cockpit-rise mt-4 max-w-2xl border-l-2 pl-4 text-[15px] leading-relaxed ${BORDER[tone]}`}>
+    <p key={`${lead}${children}`} role="status" className={`cockpit-rise mt-4 max-w-2xl rounded-r-lg border-l-2 bg-white/[0.03] py-2.5 pl-4 pr-4 text-[15px] leading-relaxed ${BORDER[tone]}`}>
         {lead && <span className="font-medium text-white">{lead} </span>}
         <Rich text={children} />
     </p>
@@ -88,9 +88,9 @@ export const Options = ({ options, onPick, picked, closed }: { options: Option[]
     <div className="mt-5 flex flex-wrap gap-2.5">
         {options.map((option, i) => {
             const chosen = picked[i];
-            const state = option.correct && closed ? (chosen ? "border-[#4DD0E1] text-white" : "border-accent text-white") : chosen ? "border-[#E955A8]/60 text-white/45" : closed ? "border-white/10 text-white/35" : "border-white/25 text-white hover:border-white";
+            const state = option.correct && closed ? (chosen ? "border-[#4DD0E1]/70 bg-[#4DD0E1]/10 text-white" : "border-accent bg-white/[0.04] text-white") : chosen ? "border-[#E955A8]/50 bg-[#E955A8]/[0.08] text-white/50" : closed ? "border-white/[0.06] text-white/35" : "border-white/15 bg-white/[0.03] text-white hover:border-white/40 hover:bg-white/[0.06]";
             return (
-                <button key={option.label} type="button" disabled={closed || chosen} onClick={() => onPick(i)} className={`rounded-sm border px-4 py-2.5 text-left text-sm transition-colors ${state}`}>
+                <button key={option.label} type="button" disabled={closed || chosen} onClick={() => onPick(i)} className={`rounded-lg border px-4 py-2.5 text-left text-sm transition-colors ${state}`}>
                     {option.label}
                 </button>
             );

@@ -3,12 +3,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import SocialLinks from "@/app/components/altur/brand/social-links";
 import { useLanguage } from "@/app/i18n/language-context";
+import { usePrivateShare } from "@/utils/private-share";
 
 const Footer = () => {
   const { t } = useLanguage();
   const path = usePathname();
+  const share = usePrivateShare();
   // The cockpit is a full-screen application: no site footer under it.
-  if ((path.startsWith("/alturelock/") && path !== "/alturelock/login") || path === "/education/dashboard" || path === "/education/introduction") return null;
+  if ((path.startsWith("/alturelock/") && path !== "/alturelock/login") || path === "/education/dashboard" || path === "/education/introduction" || path.startsWith("/education/module/")) return null;
 
   return (
     <footer className="relative z-10 bg-black border-t border-white/10">
@@ -33,7 +35,7 @@ const Footer = () => {
               <ul className="space-y-3 md:space-y-4">
                 <FooterLink href="/" label={t.footer.home} />
                 <FooterLink href="/alturelock" label={t.footer.alturelock} />
-                <FooterLink href="/#contact" label={t.footer.contactLink} />
+                {!share && <FooterLink href="/#contact" label={t.footer.contactLink} />}
                 <FooterLink href="/education" label={t.footer.education} />
               </ul>
             </div>
@@ -47,7 +49,7 @@ const Footer = () => {
               </ul>
             </div>
 
-            <div>
+            {!share && <div>
               <h4 className="text-[11px] !font-normal uppercase tracking-[0.14em] mb-4 md:mb-6 text-white/45">{t.footer.contact}</h4>
               <ul className="space-y-3 md:space-y-4">
                 <li>
@@ -57,13 +59,13 @@ const Footer = () => {
                   <SocialLinks className="-ml-2.5" />
                 </li>
               </ul>
-            </div>
+            </div>}
           </div>
         </div>
 
         {/* Copyright */}
         <div className="pt-8 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-gray-600 font-light uppercase tracking-wider text-center md:text-left">
-          <p> 2025 Alture & Co. {t.footer.rightsReserved}</p>
+          <p>© {new Date().getFullYear()} Alture & Co. {t.footer.rightsReserved}</p>
         </div>
       </div>
     </footer>

@@ -21,7 +21,7 @@ const MobileTabBar = () => {
     ];
 
     return (
-        <nav aria-label="Main" className="lg:hidden fixed inset-x-0 bottom-0 z-[60] border-t border-white/15 bg-black/95 backdrop-blur" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+        <nav aria-label="Main" className="min-[960px]:hidden fixed inset-x-0 bottom-0 z-[60] border-t border-white/15 bg-black/95 backdrop-blur" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
             <ul className="mx-auto grid max-w-md grid-cols-5">
                 {tabs.map((tab) => (
                     <li key={tab.id}>

@@ -24,8 +24,15 @@ export type Outcome = {
 };
 
 // A practice account of virtual dollars, the amounts and leverage a learner can choose, and a typical taker fee charged on the way in and on the way out.
-export const START_BALANCE = 10000;
-export const MARGINS = [2500, 4000, 6000, 8000];
+export const START_BALANCE = 5000;
+export const MARGINS = [500, 1000, 2000, 3000];
+// The capital a learner can practise with. The margins offered scale with it: the same shares of the account.
+export const CAPITALS = [
+    { label: "Beginner", amount: 5000 },
+    { label: "Experienced", amount: 25000 },
+    { label: "Large capital", amount: 100000 },
+];
+export const marginsFor = (start: number) => MARGINS.map((value) => (value / START_BALANCE) * start);
 export const LEVERAGES = [1, 2, 5, 10, 20];
 export const FEE_RATE = 0.0006;
 

@@ -499,7 +499,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
     const [draft, setDraft] = useState("");
 
     const ordered = useMemo(() => [...trades].sort((a, b) => a.closedAt - b.closedAt), [trades]);
-    const first = ordered.length ? Date.UTC(new Date(ordered[0].closedAt).getUTCFullYear(), new Date(ordered[0].closedAt).getUTCMonth(), 1) : Date.now();
+    const first = ordered.length ? Date.UTC(new Date(ordered[0].closedAt).getUTCFullYear(), new Date(ordered[0].closedAt).getUTCMonth(), 1) : Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1); // stable without trades, so the range effect does not rerun every render
     const range = rangeOf(preset, custom, first);
     const inRange = useMemo(() => ordered.filter((t) => t.closedAt >= range.from && t.closedAt < range.to), [ordered, range.from, range.to]);
     const stats = useMemo(() => computeJournalStats(inRange), [inRange]);
