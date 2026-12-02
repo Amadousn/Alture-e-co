@@ -20,13 +20,13 @@ import { MOD_COLOR } from "@/app/components/altur/education/academy/home";
 const C = "#4DD0E1";
 const P = "#E955A8";
 const card = "rounded-2xl bg-white/[0.025]";
-const label = "text-[11px] uppercase tracking-[0.14em] text-white/45";
+const label = "text-[13px] text-white/45";
 const h2 = "font-logo text-[36px] font-extralight leading-[1.05] tracking-[-0.02em] text-white md:text-[52px]";
 const freeCount = (n: number) => Math.ceil(n / 2) - 1; // same rule as /education/module/[n]
 const INTRO_STEPS = TOTAL_STEPS; // the same count the Academy shows
 
 const FreeCta = ({ wide }: { wide?: boolean }) => (
-    <Link href="/education/dashboard" className={`inline-flex items-center justify-center gap-2 rounded-lg bg-[#4DD0E1] px-6 py-3.5 text-center text-sm font-semibold text-black shadow-[0_0_40px_rgba(77,208,225,0.35)] transition hover:bg-white ${wide ? "w-full sm:w-auto" : ""}`}>Start the Introduction, free <span aria-hidden="true">→</span></Link>
+    <Link href="/education/dashboard" className={`inline-flex items-center justify-center gap-2 rounded-full bg-white px-7 py-3.5 text-center text-sm font-medium text-black transition hover:bg-[#e4e4e8] ${wide ? "w-full sm:w-auto" : ""}`}>Start the Introduction, free <span aria-hidden="true">→</span></Link>
 );
 
 // ---------- The first exercise: the first chart exercise of the free Introduction.
@@ -67,7 +67,7 @@ const Free = ({ freeModules, PROGRAMME }: { freeModules: number[]; PROGRAMME: Ou
     return (
         <div className="grid gap-3 md:grid-cols-[1.15fr_1fr]">
             <div className="rounded-2xl bg-[radial-gradient(120%_80%_at_0%_0%,rgba(77,208,225,0.07),transparent_60%),rgba(255,255,255,0.025)] p-6 md:p-8">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#4DD0E1]">Free</p>
+                <p className="text-[13px] font-medium text-[#4DD0E1]">Free</p>
                 <p className="mt-3 text-[16px] font-semibold">The Introduction, complete</p>
                 <p className="mt-1 text-[13px] text-white/55">{INTRO_STEPS} activities, from what Bitcoin is to a simulated trade on a real chart.</p>
                 <ol className="mt-3 grid gap-x-4 gap-y-1 text-[13px] text-white/75 sm:grid-cols-2">
@@ -84,7 +84,7 @@ const Free = ({ freeModules, PROGRAMME }: { freeModules: number[]; PROGRAMME: Ou
                 <div className="mt-5"><FreeCta wide /></div>
             </div>
             <div className={`${card} p-6 md:p-8`}>
-                <p className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-white/50"><Lock className="text-white/45" />With the full programme</p>
+                <p className="flex items-center gap-2 text-[13px] font-medium text-white/50"><Lock className="text-white/45" />With the full programme</p>
                 {partly.map((m) => (
                     <div key={m.n} className="mt-3">
                         <p className="text-[14px] font-semibold">The rest of Module {m.n}</p>
@@ -296,11 +296,11 @@ const MENTORSHIP = ["Personal guidance through the seven modules", "Practical se
 
 const Offer = ({ id, name, price, terms, who, items, cta, note }: { id?: string; name: string; price: string; terms: string; who: string; items: string[]; cta: React.ReactNode; note?: string }) => (
     <div id={id} className="flex scroll-mt-24 flex-col rounded-2xl bg-white/[0.025] p-6 md:p-10">
-        <p className="text-[12px] uppercase tracking-[0.16em] text-white/50">{name}</p>
+        <p className="text-[13px]  text-white/50">{name}</p>
         <p className="mt-4 font-logo text-[44px] font-extralight leading-none tabular-nums text-white">{price} <span className="font-sans text-[15px] text-white/45">{terms}</span></p>
         <p className="mt-3 text-[14px] leading-relaxed text-white/65">{who}</p>
         <ul className="mt-5 flex-1 space-y-2 border-t border-white/[0.06] pt-5 text-[13.5px] text-white/75">{items.map((x) => <li key={x} className="flex gap-2.5"><span className="text-white/35">✓</span>{x}</li>)}</ul>
-        {note && <p className="mt-6 text-[11px] uppercase tracking-[0.14em] text-white/45">{note}</p>}
+        {note && <p className="mt-6 text-[13px]  text-white/45">{note}</p>}
         <div className={note ? "mt-3" : "mt-6"}>{cta}</div>
     </div>
 );
@@ -324,8 +324,8 @@ export default function EducationConcept({ freeModules, programme }: { freeModul
                 <div className="relative py-8 md:py-14">
                     <div className="relative grid gap-10 lg:grid-cols-[1.3fr_1fr] lg:items-center">
                         <div>
-                            <p className="text-[11px] uppercase tracking-[0.14em] text-white/45">Alture Education · Trading programme</p>
-                            <p role="heading" aria-level={1} className="mt-5 font-logo text-[44px] font-extralight leading-[0.98] tracking-[-0.02em] text-white md:text-[72px]">Stop watching videos.<br /><span className="text-[#4DD0E1]">Start practising.</span></p>
+                            <p role="heading" aria-level={1} className="font-logo text-[44px] font-extralight leading-[0.98] tracking-[-0.02em] text-white md:text-[80px]">Alture <span className="font-normal">Education</span></p>
+                            <p className="mt-6 text-xl font-medium tracking-tight text-white md:text-2xl">Stop watching videos. Start practising.</p>
                             <p className="mt-5 max-w-xl text-[15.5px] leading-relaxed text-white/60">No more hours of videos. No more notebooks full of notes. You learn by doing: read a real chart, decide, place the trade in a simulator, then see what really happened. <span className="text-white">The Introduction is free.</span></p>
                             <div className="mt-7 flex flex-wrap items-center gap-4">
                                 <FreeCta />
@@ -333,7 +333,7 @@ export default function EducationConcept({ freeModules, programme }: { freeModul
                             </div>
                         </div>
                         <div>
-                            <div className="grid grid-cols-2 border-b border-white/10 text-[11px] uppercase tracking-[0.14em]">
+                            <div className="grid grid-cols-2 border-b border-white/[0.06] text-[13px]">
                                 <p className="py-3.5 pr-5 text-white/35">The old way</p>
                                 <p className="py-3.5 pl-5 text-white">The Alture way</p>
                             </div>
@@ -349,27 +349,27 @@ export default function EducationConcept({ freeModules, programme }: { freeModul
             </div>
 
             <div id="free" className="edu-reveal mx-auto mt-24 max-w-6xl md:mt-32 scroll-mt-24 px-4 md:px-6">
-                <p role="heading" aria-level={2} className={h2}>Start learning for free</p>
+                <p role="heading" aria-level={2} className={h2}>Start learning <span className="font-normal">for free</span></p>
                 <p className="mt-3 mb-8 text-[15px] text-white/50">Begin before you buy anything. This is exactly what is open for free.</p>
                 <Free freeModules={freeModules} PROGRAMME={programme} />
             </div>
 
             <div className="edu-reveal mx-auto mt-24 max-w-6xl md:mt-32 px-4 md:px-6">
-                <p role="heading" aria-level={2} className={h2}>What you get inside</p>
+                <p role="heading" aria-level={2} className={h2}>What you get <span className="font-normal">inside</span></p>
                 <p className="mt-3 mb-8 text-[15px] text-white/50">Recorded from the real Academy, with practice data. Members see every module open.</p>
                 <Academy />
             </div>
 
             <div id="programme" className="edu-reveal mx-auto mt-24 max-w-6xl md:mt-32 scroll-mt-24 px-4 md:px-6">
                 <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
-                    <p role="heading" aria-level={2} className={h2}>Your learning path</p>
+                    <p role="heading" aria-level={2} className={h2}>Your learning <span className="font-normal">path</span></p>
                     <p className="text-[13px] text-white/50">Start at module 1. Select a module for details.</p>
                 </div>
                 <Modules freeModules={freeModules} PROGRAMME={programme} />
             </div>
 
             <div id="join" className="edu-reveal mx-auto mt-24 max-w-6xl md:mt-32 scroll-mt-24 px-4 md:px-6">
-                <p role="heading" aria-level={2} className={`${h2} mb-8`}>Two ways to join</p>
+                <p role="heading" aria-level={2} className={`${h2} mb-8`}>Two ways <span className="font-normal">to join</span></p>
                 <div className="grid gap-3 md:grid-cols-2">
                     <Offer id="buy" name="Structured Education" price="$1,249" terms="one-time" who="You follow the programme at your own pace, with live group sessions." items={STRUCTURED}
                         cta={<BuyEducation compact back="/education#buy" />} />
@@ -380,7 +380,7 @@ export default function EducationConcept({ freeModules, programme }: { freeModul
 
             <div id="mentorship" className="edu-reveal mx-auto mt-24 max-w-6xl md:mt-32 scroll-mt-24 px-4 md:px-6">
                 <div>
-                    <p role="heading" aria-level={2} className={h2}>Private Mentorship</p>
+                    <p role="heading" aria-level={2} className={h2}>Private <span className="font-normal">Mentorship</span></p>
                     <p className="mt-3 text-[15px] text-white/50">One to one, through the same seven modules.</p>
                     <div className="mt-8 grid gap-3 sm:grid-cols-2">
                         <div className="flex items-center gap-4 rounded-2xl bg-white/[0.025] p-6">
@@ -395,7 +395,7 @@ export default function EducationConcept({ freeModules, programme }: { freeModul
                                 <p className="text-[16px] text-white/70">Cryptocurrency</p>
                                 <p className="mt-0.5 text-[13px] text-white/40">Mentoring for crypto markets</p>
                             </div>
-                            <span className="shrink-0 rounded-full border border-white/15 px-3 py-1 text-[11px] uppercase tracking-[0.12em] text-white/55">Not available yet</span>
+                            <span className="shrink-0 rounded-full border border-white/15 px-3 py-1 text-[13px]  text-white/55">Not available yet</span>
                         </div>
                     </div>
                     <button type="button" onClick={() => openMentorshipApplication()} className="group mt-6 inline-flex w-full items-center justify-center gap-3 rounded-full bg-white px-8 py-3.5 text-sm font-medium text-black transition-colors hover:bg-[#e4e4e8] sm:w-auto">Apply for Private Mentorship <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span></button>
