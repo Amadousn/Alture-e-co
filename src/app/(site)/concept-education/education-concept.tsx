@@ -332,17 +332,11 @@ export default function EducationConcept({ freeModules, programme }: { freeModul
                                 <a href="#join" className="text-sm font-medium text-white/80 underline-offset-4 hover:text-white hover:underline">See the prices →</a>
                             </div>
                         </div>
-                        <div>
-                            <div className="grid grid-cols-2 border-b border-white/[0.06] text-[13px]">
-                                <p className="py-3.5 pr-5 text-white/35">The old way</p>
-                                <p className="py-3.5 pl-5 text-white">The Alture way</p>
-                            </div>
-                            {([["Hours of videos", "Real charts from the first minute"], ["Notebooks full of notes", "Every answer explained"], ["Theory, then nothing", "Simulated trades, then review"]] as const).map(([o, n]) => (
-                                <div key={o} className="grid grid-cols-2 border-b border-white/[0.06]">
-                                    <p className="py-5 pr-5 text-[14px] text-white/35">{o}</p>
-                                    <p className="flex gap-2.5 py-5 pl-5 text-[14px] text-white"><span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#4DD0E1]" />{n}</p>
-                                </div>
-                            ))}
+                        <div className="font-logo leading-[1.08]">
+                            <p className="text-[36px] font-extralight text-white/35 md:text-[44px]">Stop watching.</p>
+                            <p className="text-[36px] font-extralight text-white/35 md:text-[44px]">Stop writing notes.</p>
+                            <p className="text-[36px] font-normal text-white md:text-[44px]">Start trading.</p>
+                            <p className="mt-5 max-w-sm font-sans text-[15px] leading-relaxed text-white/60">Real charts from the first minute, every answer explained, simulated trades, then review.</p>
                         </div>
                     </div>
                 </div>
