@@ -325,8 +325,7 @@ export default function EducationConcept({ freeModules, programme }: { freeModul
                     <div className="relative grid gap-10 lg:grid-cols-[1.3fr_1fr] lg:items-center">
                         <div>
                             <p role="heading" aria-level={1} className="font-logo text-[44px] font-extralight leading-[0.98] tracking-[-0.02em] text-white md:text-[80px]">Alture <span className="font-normal">Education</span></p>
-                            <p className="mt-6 text-xl font-medium tracking-tight text-white md:text-2xl">Stop watching videos. Start practising.</p>
-                            <p className="mt-5 max-w-xl text-[15.5px] leading-relaxed text-white/60">No more hours of videos. No more notebooks full of notes. You learn by doing: read a real chart, decide, place the trade in a simulator, then see what really happened. <span className="text-white">The Introduction is free.</span></p>
+                            <p className="mt-6 max-w-xl text-[15.5px] leading-relaxed text-white/60">You learn by doing: read a real chart, decide, place the trade in a simulator, then see what really happened. <span className="text-white">The Introduction is free.</span></p>
                             <div className="mt-7 flex flex-wrap items-center gap-4">
                                 <FreeCta />
                                 <a href="#join" className="text-sm font-medium text-white/80 underline-offset-4 hover:text-white hover:underline">See the prices →</a>
