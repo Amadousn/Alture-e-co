@@ -6,6 +6,7 @@ import EduBar from "../edu-bar";
 import StepView from "./steps";
 import LiveChart from "./live-chart";
 import LessonChart from "./lesson-chart";
+import StartGate from "../start-gate";
 import { candlesOf, LESSONS, lessonsOf, measure, STAGES, StageId } from "./course";
 import { SCENES, SOURCE } from "@/utils/education-chart-data";
 import { useEducationProgress } from "@/utils/education-progress";
@@ -187,7 +188,11 @@ const ReadingTheChart = () => {
     const inStage = lessonsOf(lesson.stage);
     const nextStage = next && LESSONS[next.lesson].stage !== lesson.stage ? STAGES.find((item) => item.id === LESSONS[next.lesson].stage)! : null;
 
+    // The first three stages are open to everyone. From "Decide" (reading a real chart), an email keeps the Introduction going.
+    const gated = STAGES.findIndex((item) => item.id === lesson.stage) >= STAGES.findIndex((item) => item.id === "decide");
+
     return (
+        <StartGate skip={!gated}>
         <div className="min-h-[100dvh] bg-[#050607] text-white" style={{ ["--stage" as string]: STAGE_COLOR[lesson.stage] }}>
             <EduBar percent={stats.percent} />
             <div className="mx-auto max-w-7xl px-4 md:px-6 pb-28 pt-4 md:pt-8">
@@ -331,6 +336,7 @@ const ReadingTheChart = () => {
                 )}
             </div>
         </div>
+        </StartGate>
     );
 };
 

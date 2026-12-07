@@ -34,7 +34,9 @@ export async function POST(req: Request) {
 
     const db = admin();
     if (!db) return NextResponse.json({ error: "unavailable" }, { status: 503 });
-    const { error } = await db.from("launch_list").upsert({ email }, { onConflict: "email", ignoreDuplicates: true });
+    // Where the address was left: the start of the free part, or the end-of-course "Tell me" form.
+    const source = body.source === "education-start" ? "education-start" : "education-free-end";
+    const { error } = await db.from("launch_list").upsert({ email, source }, { onConflict: "email", ignoreDuplicates: true });
     if (error) {
         console.error("launch list insert failed", error.code);
         return NextResponse.json({ error: "unavailable" }, { status: 503 });

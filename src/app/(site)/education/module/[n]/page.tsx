@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import StartGate from "@/app/components/altur/education/start-gate";
 import ModulePlayer from "@/app/components/altur/education/modules/player";
 import BuyEducation from "@/app/components/altur/education/modules/buy";
 import EduBar from "@/app/components/altur/education/edu-bar";
@@ -45,7 +46,7 @@ const ModulePage = async ({ params, searchParams }: { params: Promise<{ n: strin
     if (FREE_MODULES.includes(n)) {
         const half = Math.ceil(mod.lessons.length / 2) - 1;
         const free = { ...mod, lessons: mod.lessons.slice(0, half), locked: mod.lessons.slice(half).map((l) => ({ title: l.title, summary: l.summary })) };
-        return <ModulePlayer mod={free} nextTitle={null} />;
+        return <StartGate known={!!(await signedInUser().catch(() => null))} line="Enter your email to open the free lessons of Module 1."><ModulePlayer mod={free} nextTitle={null} /></StartGate>;
     }
     return (
         <div className="min-h-screen bg-black">
