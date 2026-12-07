@@ -14,6 +14,11 @@ export const FREE_MODULES: number[] = [1];
 export async function hasEducation(api: Stripe, userId: string, email: string) {
     const customer = await findCustomer(api, userId, email);
     if (!customer) return false;
-    const { data } = await api.checkout.sessions.list({ customer: customer.id, limit: 100 });
-    return data.some((s) => s.mode === "payment" && s.payment_status === "paid" && s.metadata?.product === EDUCATION_PRODUCT);
+    const { data } = await api.checkout.sessions.list({ customer: customer.id, limit: 100, expand: ["data.payment_intent.latest_charge"] });
+    // A refunded purchase no longer opens the course.
+    return data.some((s) => {
+        if (s.mode !== "payment" || s.payment_status !== "paid" || s.metadata?.product !== EDUCATION_PRODUCT) return false;
+        const charge = (s.payment_intent as Stripe.PaymentIntent | null)?.latest_charge;
+        return !(charge && typeof charge === "object" && charge.refunded);
+    });
 }

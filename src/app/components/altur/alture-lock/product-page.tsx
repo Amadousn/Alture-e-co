@@ -22,8 +22,8 @@ const STEPS = [
 
 const FEATURES = [
     { title: "Pre-trade checklist", text: "A sequential checklist before every entry. No step skipped, no shortcuts." },
-    { title: "Live monitoring", text: "Open trades are watched against the exit rules you set beforehand." },
-    { title: "Limits on the exchange", text: "By access only. Speak with us and we set it up together." },
+    { title: "Live monitoring", text: "While the terminal is open, open trades are watched against the exit rules you set beforehand." },
+    { title: "Rule alarms", text: "An alert when a candle closes against your plan. You decide what to do." },
     { title: "Automatic position sizing", text: "Size is calculated from your risk percent and your stop distance." },
     { title: "A journal that tells the truth", text: "See whether a loss came from the strategy, or from not following it." },
     { title: "Results in R", text: "Performance is measured in R multiples, not only in dollars won or lost." },
@@ -408,7 +408,7 @@ const ProductPage = () => {
                         </div>
                         <dl className="lg:col-span-7 grid gap-x-12 gap-y-8 sm:grid-cols-2">
                             {[
-                                ["Read-only keys only", "AltureLock accepts exchange API keys that can only read. Any key that can trade, transfer or withdraw is rejected automatically, before anything is imported."],
+                                ["Read-only keys only", "AltureLock accepts exchange API keys that can only read. Any key that can trade, transfer or withdraw is rejected automatically, before anything is imported. TopstepX is the one exception: its keys cannot be limited to reading, and AltureLock only reads with them."],
                                 ["Checked with the exchange", "We don't take the key's word for it. When you connect, AltureLock asks the exchange itself what the key is allowed to do."],
                                 ["Sealed on our server", "Your key is encrypted the moment it arrives and is never shown again, not even to you."],
                                 ["Yours to cut off", "Disconnect in one click, or delete the key at your exchange. Access ends at once."],

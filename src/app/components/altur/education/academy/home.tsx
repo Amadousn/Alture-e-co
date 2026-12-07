@@ -69,6 +69,8 @@ export default function AcademyHome({ member, name, hello, intro, modStats, next
     // Which module the student is in now: the first open, unfinished one (the Introduction comes first).
     const current = !intro.complete ? 0 : (modStats.find((m) => m.open > 0 && !m.complete)?.n ?? 0);
     const [sel, setSel] = useState<number>(current);
+    // The saved progress arrives after the first paint: follow it.
+    useEffect(() => setSel(current), [current]);
     // The path scrolls sideways on narrow screens: arrows and faded edges show there is more.
     const track = useRef<HTMLDivElement>(null);
     const [edge, setEdge] = useState({ left: false, right: false });
@@ -112,7 +114,7 @@ export default function AcademyHome({ member, name, hello, intro, modStats, next
                     </div>
                     <div className="flex items-center gap-5 lg:flex-col lg:items-end">
                         <Ring p={curPercent} c={curColor} size={132} stroke={7}>
-                            <span className="text-center"><span className="block font-logo text-[30px] font-extralight tabular-nums text-white">{curPercent}%</span><span className="text-[10.5px] text-white/45">done</span></span>
+                            <span className="text-center"><span className="block font-logo text-[30px] font-extralight tabular-nums text-white">{curPercent}%</span><span className="text-[10.5px] text-white/45">{member || current === 0 ? "done" : "of the free part"}</span></span>
                         </Ring>
                         <p className="max-w-[12rem] text-[12.5px] text-white/55 lg:text-right">You are in <span className="text-white">{curTitle}</span></p>
                     </div>
@@ -165,7 +167,7 @@ export default function AcademyHome({ member, name, hello, intro, modStats, next
                 <p role="heading" aria-level={2} className="mt-2 font-logo text-[28px] font-extralight text-white md:text-[36px]">Learn by doing, on real charts.</p>
                 <p className="mt-2 max-w-2xl text-[13.5px] text-white/55">Every exercise uses frozen historical market data. Nothing here uses real money.</p>
                 <div className="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                    <StudioTile color={UP} kicker="Chart exercises" title="Read a real chart" text="Click the right candle, find a level, compare two charts. Each answer is explained." stat={`${chartDone} / ${chartExercises.length} done`} href={chartNext?.href} cta={chartDone ? "Next exercise" : "First exercise"} art="chart" />
+                    <StudioTile color={UP} kicker="Chart exercises" title="Read a real chart" text="Click the right candle, find a level, compare two charts. Each answer is explained." stat={`${chartDone} / ${chartExercises.length} done`} href={chartNext?.href} cta={chartDone === chartExercises.length ? "Practise again" : chartDone ? "Next exercise" : "First exercise"} art="chart" />
                     <StudioTile color={DOWN} kicker="Simulated trade" title="Take a trade, safely" text="Choose a direction, a stop and a target, then watch the real candles that followed." stat={`${practice.trades} simulated trade${practice.trades === 1 ? "" : "s"} taken`} href={TRADE_LINK} cta="Open the simulator" art="trade" />
                     <StudioTile color="#7C7BFF" kicker="Skills Lab" title="Every exercise, any time" text="All the graded exercises you can open, grouped by skill, with your result." stat={`${exDone} / ${exercises.length} done`} onClick={() => go("lab")} cta="Open the Skills Lab" art="grid" />
                     <StudioTile color="#5B8CFF" kicker="Reviews" title="Your practice journal" text="Every simulated trade with why you took it, and what you would do again." stat={`${practice.reviewed} reviewed`} onClick={() => go("journal")} cta="Open the journal" art="review" />
@@ -222,7 +224,7 @@ const JourneyDetail = ({ sel, intro, modStats, member }: { sel: number; intro: P
                     <p className="mt-1 text-[20px] font-medium text-white">What trading is, and your first chart.</p>
                     <p className="mt-1.5 max-w-2xl text-[14px] text-white/60">What Bitcoin and the markets are, how a chart works, and a first simulated trade on real data. {intro.steps} of {intro.total} activities done.</p>
                 </div>
-                <Link href="/education/introduction" className="w-fit rounded-md px-5 py-3 text-sm font-semibold text-black" style={{ background: INTRO_COLOR }}>{intro.steps ? "Continue" : "Start"} the Introduction →</Link>
+                <Link href="/education/introduction" className="w-fit rounded-md px-5 py-3 text-sm font-semibold text-black" style={{ background: INTRO_COLOR }}>{intro.complete ? "Review" : intro.steps ? "Continue" : "Start"} the Introduction →</Link>
             </div>
         );
     const m = modStats[sel - 1];

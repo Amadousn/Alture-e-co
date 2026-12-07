@@ -14,6 +14,7 @@ import { ToolView } from "./tools";
 import { OrderLab, ReadLab, RiskLab, ShortStopLab } from "./labs";
 import { Sim } from "../intro/steps-practice";
 import BuyEducation from "./buy";
+import FreeEnd from "./free-end";
 import { SYNCED } from "@/utils/education-sync";
 import StepView from "../intro/steps";
 import { CHART_TASKS } from "./chart-tasks";
@@ -27,7 +28,7 @@ const UP = "#4DD0E1";
 const DOWN = "#E955A8";
 const BEIGE = "#E9DCC3";
 const KEY = "alture-education:modules:v1";
-const primary = "inline-flex items-center gap-3 rounded-lg bg-white px-6 py-3 text-sm font-semibold text-black hover:bg-[#e4e4e8] transition-colors disabled:opacity-30";
+const primary = "inline-flex items-center gap-3 rounded-full bg-white px-6 py-3 text-sm font-medium text-black hover:bg-[#e4e4e8] transition-colors disabled:opacity-30";
 const ghost = "text-sm text-white/55 hover:text-white transition-colors disabled:opacity-30";
 
 // Steps finished, per module, kept in this browser.
@@ -283,6 +284,13 @@ const ModulePlayer = ({ mod, nextTitle }: { mod: Module; nextTitle: string | nul
     const n = mod.n;
     const [done, setDone] = useState<Done>({});
     const [at, setAt] = useState<{ l: number; s: number } | null>(null);
+    // The last free lesson ends on its own screen, not on the list.
+    const [ended, setEnded] = useState(false);
+    const partial = !!mod.locked && mod.locked.length > 0;
+    // ?start=1 opens the first lesson directly: the link at the end of the Introduction.
+    useEffect(() => {
+        if (new URLSearchParams(window.location.search).get("start") === "1") setAt({ l: 0, s: 0 });
+    }, []);
     useEffect(() => {
         setDone(load());
         // After the account's copy is merged in, keep every step finished on either side.
@@ -307,7 +315,7 @@ const ModulePlayer = ({ mod, nextTitle }: { mod: Module; nextTitle: string | nul
         const lesson = mod.lessons[at.l];
         if (at.s + 1 < lesson.steps.length) setAt({ l: at.l, s: at.s + 1 });
         else if (at.l + 1 < mod.lessons.length) setAt({ l: at.l + 1, s: 0 });
-        else setAt(null);
+        else { setAt(null); setEnded(partial); }
         window.scrollTo({ top: 0 });
     };
 
@@ -315,10 +323,18 @@ const ModulePlayer = ({ mod, nextTitle }: { mod: Module; nextTitle: string | nul
     return (
         <div className="min-h-screen bg-black">
             <EduBar percent={null} />
-            {!at ? (
+            {ended ? (
+                <FreeEnd onBack={() => { setEnded(false); window.scrollTo({ top: 0 }); }} />
+            ) : !at ? (
                 <div className="mx-auto max-w-5xl px-4 py-10 md:px-6 md:py-14">
                     <ModuleIntro n={n} title={mod.title} line={mod.line} color={MOD_COLOR[n - 1]} finished={finished} total={total} back={<Link href="/education/dashboard" className="text-sm text-white/45 hover:text-white">← Academy</Link>} />
-                    <ol className="mt-12 grid gap-2.5">
+                    <div className="mt-8 flex flex-wrap items-center gap-6">
+                        <button type="button" className={primary} onClick={() => { const li = mod.lessons.findIndex((l, i) => l.steps.some((_, si) => !done[id(i, si)])); setAt({ l: Math.max(0, li), s: 0 }); }}>
+                            {finished ? (finished === total ? "Go through it again" : "Continue") : "Begin"} <span aria-hidden="true">→</span>
+                        </button>
+                        {nextTitle && <Link href={`/education/module/${n + 1}`} className={ghost}>Next: Module {n + 1} · {nextTitle} →</Link>}
+                    </div>
+                    <ol className="mt-10 grid gap-2.5">
                         {mod.lessons.map((l, li) => {
                             const d = l.steps.filter((_, si) => done[id(li, si)]).length;
                             return (
@@ -346,12 +362,6 @@ const ModulePlayer = ({ mod, nextTitle }: { mod: Module; nextTitle: string | nul
                             <div className="mt-6"><BuyEducation back={`/education/module/${n}`} /></div>
                         </div>
                     )}
-                    <div className="mt-12 flex flex-wrap items-center gap-6">
-                        <button type="button" className={primary} onClick={() => { const li = mod.lessons.findIndex((l, i) => l.steps.some((_, si) => !done[id(i, si)])); setAt({ l: Math.max(0, li), s: 0 }); }}>
-                            {finished ? (finished === total ? "Go through it again" : "Continue") : "Begin"} <span aria-hidden="true">→</span>
-                        </button>
-                        {nextTitle && <Link href={`/education/module/${n + 1}`} className={ghost}>Next: Module {n + 1} · {nextTitle} →</Link>}
-                    </div>
                     <p className="mt-10 max-w-2xl text-xs leading-relaxed text-white/35">Progress is kept in this browser. Education teaches a method; it is not financial advice and promises no result.</p>
                 </div>
             ) : (
@@ -369,27 +379,21 @@ const Lesson = ({ mod, at, setAt, done, id, onDone, onNext }: { mod: Module; at:
     const color = MOD_COLOR[mod.n - 1] ?? UP;
     const doing = ["choice", "sort", "order", "quiz", "lab"].includes(step.kind) || (step.kind === "chart" && !!CHART_TASKS[step.scene]);
     return (
-        <div className="mx-auto max-w-5xl px-4 py-8 md:px-6 md:py-12" style={{ ["--mod" as string]: color }}>
+        <div className="mx-auto max-w-5xl px-4 py-4 md:px-6 md:py-10" style={{ ["--mod" as string]: color }}>
             <style>{MOTION}</style>
-            <div className="relative overflow-hidden rounded-2xl border border-white/10 px-5 py-5 md:px-7" style={{ background: `radial-gradient(90% 140% at 0% 0%, ${color}22, transparent 60%), #0a0b0e` }}>
-                <div className="flex items-center justify-between gap-4">
-                    <button type="button" onClick={() => setAt(null)} className={ghost}>← Module {mod.n} · {mod.title}</button>
-                    <span className="text-xs tabular-nums text-white/45">Lesson {at.l + 1} of {mod.lessons.length} · step {at.s + 1} of {lesson.steps.length}</span>
+            {/* Same heading as the Introduction: where you are, the step, and how far along. */}
+            <button type="button" onClick={() => setAt(null)} className={`${ghost} block text-left`}>← Module {mod.n} · {mod.title}</button>
+            <div key={`${at.l}.${at.s}`} className="lesson-in mt-5 md:mt-8">
+                <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-1 md:gap-y-3">
+                    <div>
+                        <p className="text-[12px] text-white/45"><span style={{ color }}>{lesson.title}</span> · lesson {at.l + 1} of {mod.lessons.length} · step {at.s + 1} of {lesson.steps.length}</p>
+                        <p role="heading" aria-level={1} className="mt-2 font-logo text-[26px] font-extralight leading-tight tracking-[-0.01em] text-white md:text-[40px]">{step.title}</p>
+                    </div>
+                    <div className="flex items-center gap-1.5 py-2" aria-hidden="true">
+                        {lesson.steps.map((_, i) => <span key={i} className="block h-[3px] w-6 rounded-full transition-colors" style={{ background: i === at.s ? color : done[id(at.l, i)] ? "rgba(255,255,255,0.6)" : "rgba(255,255,255,0.15)" }} />)}
+                    </div>
                 </div>
-                <p className="mt-4 flex items-center gap-2 text-[12px] uppercase tracking-[0.14em]" style={{ color }}><span className="h-1.5 w-1.5 rounded-full" style={{ background: color, boxShadow: `0 0 10px ${color}` }} />{lesson.title}</p>
-                <div className="mt-4 flex gap-1.5" aria-hidden="true">
-                    {lesson.steps.map((_, i) => {
-                        const fin = !!done[id(at.l, i)];
-                        const cur = i === at.s;
-                        return <span key={i} className="h-[4px] flex-1 rounded-full transition-all duration-500" style={{ background: fin ? color : cur ? `${color}88` : "rgba(255,255,255,0.12)", boxShadow: fin || cur ? `0 0 8px ${color}66` : "none" }} />;
-                    })}
-                </div>
-            </div>
-
-            <div key={`${at.l}.${at.s}`} className="lesson-in mt-8">
-                <p className="flex items-center gap-3 text-[11px] uppercase tracking-[0.16em] text-white/40">{doing ? <span className="rounded-full border px-2 py-0.5 text-[10px] tracking-[0.12em]" style={{ borderColor: `${color}66`, color }}>Your turn</span> : <span>Read</span>}</p>
-                <p role="heading" aria-level={2} className="mt-3 font-logo text-[30px] font-extralight leading-tight tracking-[-0.01em] text-white md:text-[40px]">{step.title}</p>
-                <div className="mt-7">
+                <div className="mt-4 md:mt-7">
                     <StepBody step={step} onDone={onDone} mod={mod} done={done} />
                 </div>
             </div>
@@ -398,7 +402,7 @@ const Lesson = ({ mod, at, setAt, done, id, onDone, onNext }: { mod: Module; at:
                 <button type="button" disabled={at.l === 0 && at.s === 0} onClick={() => setAt(at.s > 0 ? { l: at.l, s: at.s - 1 } : { l: at.l - 1, s: mod.lessons[at.l - 1].steps.length - 1 })} className={ghost}>← Back</button>
                 <div className="flex items-center gap-4">
                     {!ok && doing && <span className="hidden text-[12.5px] text-white/40 sm:inline">Answer to continue</span>}
-                    <button type="button" disabled={!ok} onClick={onNext} className={primary} style={ok ? { boxShadow: `0 0 28px ${color}55` } : undefined}>{lastOfAll ? "Finish the module" : at.s === lesson.steps.length - 1 ? "Next lesson" : "Continue"} <span aria-hidden="true">→</span></button>
+                    <button type="button" disabled={!ok} onClick={onNext} className={primary}>{lastOfAll ? (mod.locked?.length ? "Finish" : "Finish the module") : at.s === lesson.steps.length - 1 ? "Next lesson" : "Continue"} <span aria-hidden="true">→</span></button>
                 </div>
             </div>
         </div>

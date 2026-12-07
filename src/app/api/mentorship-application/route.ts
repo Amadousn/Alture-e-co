@@ -1,4 +1,4 @@
-// Alture Private Mentorship applications. Server only: validates, then writes to
+// Alture Private Mentorship call requests. Server only: validates, then writes to
 // a Supabase table that only the service role can read (RLS on, no policies).
 // Nothing is echoed back and nothing is logged with personal data.
 
@@ -7,22 +7,7 @@ import { admin } from "@/integrations/affiliates";
 
 export const runtime = "nodejs";
 
-const ONE_OF = {
-    contact_method: ["email", "whatsapp"],
-    market: ["crypto", "stocks", "futures", "other"],
-    experience: ["beginner", "intermediate", "advanced"],
-    has_strategy: ["yes", "partly", "no"],
-} as const;
-
-const TEXT: Record<string, [number, number]> = {
-    full_name: [2, 120],
-    email: [5, 200],
-    country: [2, 80],
-    trading_since: [1, 80],
-    difficulties: [10, 2000],
-    motivation: [10, 2000],
-    goals: [10, 2000],
-};
+const MARKETS = ["crypto", "stocks", "futures", "other"];
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -54,24 +39,17 @@ export async function POST(req: Request) {
     const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "local";
     if (limited(ip)) return NextResponse.json({ error: "rate" }, { status: 429 });
 
-    const row: Record<string, string | null> = {};
-    for (const [k, [min, max]] of Object.entries(TEXT)) {
-        const v = typeof body[k] === "string" ? (body[k] as string).trim() : "";
-        if (v.length < min || v.length > max) return NextResponse.json({ error: "invalid", field: k }, { status: 400 });
-        row[k] = v;
-    }
-    row.email = row.email!.toLowerCase();
-    if (!EMAIL.test(row.email)) return NextResponse.json({ error: "invalid", field: "email" }, { status: 400 });
-    for (const [k, allowed] of Object.entries(ONE_OF)) {
-        const v = body[k];
-        if (typeof v !== "string" || !(allowed as readonly string[]).includes(v)) return NextResponse.json({ error: "invalid", field: k }, { status: 400 });
-        row[k] = v;
-    }
-    const whatsapp = typeof body.whatsapp === "string" ? body.whatsapp.trim().slice(0, 40) : "";
-    if (row.contact_method === "whatsapp" && !/^\+?[0-9 ()-]{7,40}$/.test(whatsapp)) return NextResponse.json({ error: "invalid", field: "whatsapp" }, { status: 400 });
+    // A call request: name, email, market and an optional WhatsApp number. Nothing else is asked.
+    const text = (k: string, max: number) => (typeof body[k] === "string" ? (body[k] as string).trim().slice(0, max) : "");
+    const row: Record<string, string | null> = { full_name: text("full_name", 120), email: text("email", 200).toLowerCase() };
+    if (row.full_name!.length < 2) return NextResponse.json({ error: "invalid", field: "full_name" }, { status: 400 });
+    if (!EMAIL.test(row.email!)) return NextResponse.json({ error: "invalid", field: "email" }, { status: 400 });
+    if (typeof body.market !== "string" || !MARKETS.includes(body.market)) return NextResponse.json({ error: "invalid", field: "market" }, { status: 400 });
+    row.market = body.market;
+    const whatsapp = text("whatsapp", 40);
+    if (whatsapp && !/^\+?[0-9 ()-]{7,40}$/.test(whatsapp)) return NextResponse.json({ error: "invalid", field: "whatsapp" }, { status: 400 });
     row.whatsapp = whatsapp || null;
-    const notes = typeof body.notes === "string" ? body.notes.trim().slice(0, 2000) : "";
-    row.notes = notes || null;
+    row.contact_method = whatsapp ? "whatsapp" : "email";
     // Routing: the market decides who reviews the application. "Other" goes to the team.
     row.mentor = row.market === "crypto" ? "celine" : row.market === "other" ? "team" : "astra";
 
@@ -95,13 +73,13 @@ async function notify(row: Record<string, string | null>) {
     const key = process.env.RESEND_API_KEY;
     const from = process.env.MENTOR_EMAIL_FROM;
     if (!to || !key || !from) return;
-    const lines = ["full_name", "email", "country", "contact_method", "whatsapp", "market", "experience", "trading_since", "has_strategy", "difficulties", "motivation", "goals", "notes"]
+    const lines = ["full_name", "email", "whatsapp", "market"]
         .filter((k) => row[k])
         .map((k) => `${k.replace(/_/g, " ")}: ${row[k]}`);
     const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from, to: [to], reply_to: row.email, subject: `Private Mentorship application · ${row.market}`, text: lines.join("\n\n") }),
+        body: JSON.stringify({ from, to: [to], reply_to: row.email, subject: `Private Mentorship call request · ${row.market}`, text: lines.join("\n\n") }),
     });
     if (!res.ok) throw new Error(String(res.status));
 }

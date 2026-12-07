@@ -497,7 +497,7 @@ const StepView = ({ step, done, onDone, go }: { step: Step; done: Record<string,
         case "recap":
             return <Recap step={step} />;
         case "finish":
-            return <Finish done={done} />;
+            return <Finish done={done} go={go} />;
     }
 };
 

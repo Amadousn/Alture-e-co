@@ -7,6 +7,7 @@ import EduBar from "@/app/components/altur/education/edu-bar";
 import { PROGRAMME } from "@/app/components/altur/education/modules/content";
 import { signedInUser, stripe } from "@/integrations/billing";
 import { FREE_MODULES, hasEducation } from "@/integrations/education";
+import { paidModule } from "@/integrations/education-content";
 
 export const metadata: Metadata = { title: "Module | Alture & Co. Education", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -25,7 +26,21 @@ const ModulePage = async ({ params, searchParams }: { params: Promise<{ n: strin
         const api = stripe();
         if (user?.email && api) member = await hasEducation(api, user.id, user.email).catch(() => false);
     }
-    if (member) return <ModulePlayer mod={mod} nextTitle={PROGRAMME[n]?.title ?? null} />;
+    // A member gets the full module from the private table; the public code only has the free part.
+    if (member) {
+        const full = dev ? mod : await paidModule(n);
+        if (full) return <ModulePlayer mod={full} nextTitle={PROGRAMME[n]?.title ?? null} />;
+        return (
+            <div className="min-h-screen bg-black">
+                <EduBar percent={null} />
+                <div className="mx-auto max-w-2xl px-4 py-24 md:px-6">
+                    <h1 className="font-logo !text-4xl !font-extralight !leading-[1.1] text-white">{mod.title}</h1>
+                    <p className="mt-5 text-[16px] leading-relaxed text-white/60">This module could not be loaded right now. Your access is safe. Please reload the page in a moment.</p>
+                    <Link href="/education/programme" className="mt-8 inline-block text-sm text-white/60 hover:text-white">← Programme</Link>
+                </div>
+            </div>
+        );
+    }
     // A free module: only its first half is sent to the browser; the rest is listed by title.
     if (FREE_MODULES.includes(n)) {
         const half = Math.ceil(mod.lessons.length / 2) - 1;

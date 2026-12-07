@@ -273,7 +273,7 @@ const Academy = ({ member, name, modules }: { member: boolean; name: string | nu
 
                     {view === "journal" && <Journal account={practice.account} journal={practice.journal} tradeLink={TRADE_LINK} />}
 
-                    <p className="mt-16 text-[11.5px] text-white/30">Kept in this browser until your account database is connected. Not financial advice.</p>
+                    <p className="mt-16 text-[11.5px] text-white/30">Your progress is saved in this browser. Not financial advice.</p>
                 </main>
             </div>
             <style>{`@keyframes ac-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion: reduce){main{animation:none!important}}`}</style>

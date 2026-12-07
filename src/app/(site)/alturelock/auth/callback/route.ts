@@ -9,7 +9,10 @@ export async function GET(req: NextRequest) {
     const tokenHash = req.nextUrl.searchParams.get("token_hash");
     const type = req.nextUrl.searchParams.get("type");
     const reset = req.nextUrl.searchParams.get("reset") === "1" || type === "recovery";
-    const res = NextResponse.redirect(new URL(reset ? "/alturelock/login?mode=reset" : "/alturelock/workspace", req.url));
+    // A new account goes back to the page that sent it to sign up; only a path on this site.
+    const next = req.nextUrl.searchParams.get("next") ?? "";
+    const home = /^\/(?!\/)[\w\-/?=&.#%]*$/.test(next) ? next : "/alturelock/workspace";
+    const res = NextResponse.redirect(new URL(reset ? "/alturelock/login?mode=reset" : home, req.url));
     if (!code && !tokenHash) return NextResponse.redirect(new URL("/alturelock/login", req.url));
     const client = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
         cookies: {

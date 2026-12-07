@@ -106,6 +106,9 @@ export const Blocks = ({ onDone }: { onDone: Done }) => {
                             <button type="button" onClick={() => tamper(open)} className="mt-4 rounded-sm border border-white/30 px-4 py-2 text-sm text-white hover:border-white transition-colors">
                                 {changed(open) ? "Undo the change" : "Change the first payment to 50 BTC"}
                             </button>
+                            <button type="button" onClick={() => setOpen(null)} className="ml-4 text-sm text-white/60 transition-colors hover:text-white">
+                                Back to the payments
+                            </button>
                         </div>
                     ) : (
                         <div>

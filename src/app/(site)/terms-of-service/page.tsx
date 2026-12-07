@@ -15,7 +15,7 @@ const sections = [
     {
         heading: "Use of service",
         body: [
-            "AltureLock is a rules enforcement and trade monitoring software tool provided by Alture & Co. Access is limited to authorized users only.",
+            "AltureLock is a trade planning and monitoring software tool provided by Alture & Co. It reads your accounts and alerts you; it never places, changes or closes a trade. Access is limited to authorized users only.",
         ],
     },
     {

@@ -391,7 +391,7 @@ export default function EducationConcept({ freeModules, programme }: { freeModul
                             <span className="shrink-0 rounded-full border border-white/15 px-3 py-1 text-[13px]  text-white/55">Not available yet</span>
                         </div>
                     </div>
-                    <button type="button" onClick={() => openMentorshipApplication()} className="group mt-6 inline-flex w-full items-center justify-center gap-3 rounded-full bg-white px-8 py-3.5 text-sm font-medium text-black transition-colors hover:bg-[#e4e4e8] sm:w-auto">Apply for Private Mentorship <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span></button>
+                    <button type="button" onClick={() => openMentorshipApplication()} className="group mt-6 inline-flex w-full items-center justify-center gap-3 rounded-full bg-white px-8 py-3.5 text-sm font-medium text-black transition-colors hover:bg-[#e4e4e8] sm:w-auto">Book a call <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span></button>
                 </div>
             </div>
             <MentorshipApply />

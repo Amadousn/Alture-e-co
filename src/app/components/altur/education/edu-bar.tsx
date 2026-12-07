@@ -47,7 +47,7 @@ const FullScreenHint = () => {
     };
     if (!show) return null;
     return (
-        <div className="border-b border-white/10 bg-white/[0.04]">
+        <div className="hidden border-b border-white/10 bg-white/[0.04] md:block">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5 md:px-6">
                 <p className="text-[13px] text-white/80">The charts and exercises are easier to follow in full screen.</p>
                 <button type="button" onClick={() => { close(); document.documentElement.requestFullscreen().catch(() => {}); }} className="whitespace-nowrap rounded-full border border-white/35 px-3.5 py-1 text-[12px] font-semibold text-white transition-colors hover:border-[#4DD0E1] hover:text-[#4DD0E1]">Go full screen</button>
@@ -63,16 +63,16 @@ const EduBar = ({ percent }: { percent: number | null }) => {
     useStudyClock();
     return (
         <header className="sticky top-0 z-40 border-b border-white/10 bg-black/90 backdrop-blur">
-            <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 md:gap-x-8 gap-y-2 px-4 md:px-6 py-3">
+            <div className="mx-auto flex max-w-7xl items-center gap-x-3 md:gap-x-8 px-4 md:px-6 py-3">
                 <Link href="/education" className="flex items-baseline gap-3 whitespace-nowrap">
                     <span className="font-logo text-xl font-extralight text-white">
                         Alture <span className="accent-light">&amp;</span> Co.
                     </span>
-                    <span className="text-[11px] uppercase tracking-[0.14em] text-white/55">Education</span>
+                    <span className="hidden text-[11px] uppercase tracking-[0.14em] text-white/55 md:inline">Education</span>
                 </Link>
-                <nav aria-label="Education" className="order-3 md:order-none flex w-full md:w-auto items-center gap-x-6 overflow-x-auto">
+                <nav aria-label="Education" className="ml-auto flex items-center gap-x-4 md:ml-0 md:gap-x-6">
                     {LINKS.map(([href, text]) => (
-                        <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={`nav-link flex-shrink-0 text-xs font-medium uppercase tracking-[0.06em] ${path === href ? "is-active" : ""}`}>
+                        <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={`nav-link ${href === "/" ? "!hidden md:!inline-flex" : ""} flex-shrink-0 text-xs font-medium uppercase tracking-[0.06em] ${path === href ? "is-active" : ""}`}>
                             {text}
                         </Link>
                     ))}
@@ -81,12 +81,12 @@ const EduBar = ({ percent }: { percent: number | null }) => {
                         Try a trade
                     </a>
                 </nav>
-                <div className="ml-auto flex items-center gap-3 text-xs text-white/55">
-                    <FullScreen />
+                <div className="flex items-center gap-3 text-xs text-white/55 md:ml-auto">
+                    <span className="hidden md:flex"><FullScreen /></span>
                     {percent !== null && (
                         <>
                             <span className="hidden sm:inline">Introduction</span>
-                            <span className="h-[3px] w-14 sm:w-24 overflow-hidden rounded-full bg-white/15" aria-hidden="true">
+                            <span className="hidden h-[3px] w-24 overflow-hidden sm:block rounded-full bg-white/15" aria-hidden="true">
                                 <span className="block h-full bg-accent transition-[width] duration-500" style={{ width: `${percent}%` }} />
                             </span>
                             <span className="tabular-nums text-white">{percent}%</span>

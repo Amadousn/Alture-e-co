@@ -22,7 +22,7 @@ const GROUPS: { title: string; items: [string, string][] }[] = [
         items: [
             ["Which exchanges can I connect, and is it safe?", "Bybit, Binance and OKX with a read-only API key, and Hyperliquid with your wallet address. A read-only key cannot place an order, move funds or withdraw: it only lets AltureLock read your trades and positions. You can also use the journal without connecting an exchange, by entering your trades by hand."],
             ["Does AltureLock work with prop firm accounts?", "Prop firm accounts have not been tested with AltureLock yet, so we cannot confirm compatibility today. If you trade a prop firm account, tell us which platform you use before you request access."],
-            ["What happens to my data?", "Your journal stays between you and your exchange. We have no access to it: we cannot see your trades, your notes or your results, and nobody at Alture & Co can open it. Your exchange key is read-only. The only things we keep are your email and your subscription, to run your account."],
+            ["What happens to my data?", "Your trades, notes and screenshots are saved with your account, so you find them on any device. Database rules let only your signed-in account read them. Exchange keys are stored encrypted. We do not sell your data."],
             ["Does AltureLock work on a phone?", "The journal and your results work on a phone. The terminal is built as a desktop workspace and is best used on a computer."],
         ],
     },

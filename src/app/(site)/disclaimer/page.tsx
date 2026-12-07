@@ -21,7 +21,7 @@ const sections = [
     {
         heading: "AltureLock",
         body: [
-            "AltureLock is a rules enforcement and monitoring tool. It does not guarantee profitability and does not eliminate trading risk. Past performance is not indicative of future results.",
+            "AltureLock is a trade planning and monitoring tool. It reads your accounts and alerts you; it never places, changes or closes a trade. It does not guarantee profitability and does not eliminate trading risk. Past performance is not indicative of future results.",
         ],
     },
     {

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ASSETS, Asset, Reading, Scenario, SCENARIOS, suggestion } from "@/utils/education-chart-data";
 import { FEE_RATE, LEVERAGES, liquidation, CAPITALS, marginsFor, Plan, planIssue, positionValue, priceAt, ratio, rewardPerUnit, riskPerUnit, Side, simulate, sizeOf, START_BALANCE, stopTooFar } from "@/utils/education-sim";
 import { JournalEntry, PracticeTrade, usePractice } from "@/utils/education-progress";
-import { LESSONS, STAGES } from "./course";
+import { LESSONS, measure, STAGES } from "./course";
 import { Done, Feedback, Prompt } from "./shared";
 import ShareTrade from "./share-trade";
 import SimChart, { ChartLevel, ChartMark, ChartSwing, SimChartHandle } from "./sim-chart";
@@ -318,9 +318,6 @@ export const Sim = ({ onDone }: { onDone: Done }) => {
                                 </ul>
                                 <p className="mt-3 text-sm leading-relaxed text-white/70">That is three ideas out of a whole method. The programme teaches the rest, step by step: how to find these moments yourself, when to stay out, and how to keep your rules.</p>
                                 <div className="mt-3 flex flex-wrap gap-2.5">
-                                    <Link href="/contact" className="lit rounded-sm bg-white px-4 py-2.5 text-sm font-medium text-black transition-colors hover:bg-[#e4e4e8]">
-                                        Request access
-                                    </Link>
                                     <Link href="/education/programme" className={quiet}>
                                         See the seven modules
                                     </Link>
@@ -344,7 +341,7 @@ export const Sim = ({ onDone }: { onDone: Done }) => {
                                     </>
                                 ) : (
                                     <p className="mt-2 text-sm leading-relaxed text-white/80">
-                                        Staying out cost you nothing, and that is never a mistake. But the structure here was {scenario.reading === "up" ? "rising" : "falling"}, with a clear swing to put a stop loss behind: this was a setup a trader would take. Take the chart again and ask the coach.
+                                        Staying out cost you nothing, and that is never a mistake. But the structure here was {scenario.reading === "up" ? "rising" : "falling"}, with a clear swing to put a stop loss behind: this was a setup a trader would take. Take the chart again and ask the guide.
                                     </p>
                                 )}
                             </div>
@@ -876,14 +873,61 @@ export const Journal = ({ onDone, onPractice }: { onDone: Done; onPractice: () =
 
 // ---------- finish: what the Introduction covered, and where it leads ----------
 
-export const Finish = ({ done }: { done: Record<string, number> }) => {
+// The five free lessons of Module 1, in order. Titles and summaries as in the programme.
+const FREE_LESSONS = [
+    ["What happens when you click buy", "Buyers, sellers, the price, and who is on the other side of your trade."],
+    ["Your trading desk", "Choosing an exchange, verifying, securing, and organising your accounts and charts."],
+    ["Every order you can place", "Market, limit, stop, stop-limit, take profit, reduce-only and post-only."],
+    ["Long and short", "Trading when price rises, and when it falls."],
+    ["Spot and perpetual futures", "Owning a coin, or a contract on its price: mark price, margin modes and funding."],
+] as const;
+
+export const Finish = ({ done, go }: { done: Record<string, number>; go: (stepId: string) => void }) => {
     const { practice } = usePractice();
+    const stats = measure(done);
+    const left = stats.total - stats.steps;
+    const open = stats.next ? LESSONS[stats.next.lesson].steps[stats.next.step].id : null;
     const recaps = LESSONS.flatMap((lesson) => lesson.steps.filter((step) => step.kind === "recap").map((step) => ({ lesson, step: step as Extract<(typeof lesson.steps)[number], { kind: "recap" }> })));
     const exercises = LESSONS.flatMap((lesson) => lesson.steps).filter((step) => ["pick", "choice", "rounds", "ohlc", "zone", "sort", "compare"].includes(step.kind));
     const answered = exercises.filter((step) => done[step.id]);
     const first = answered.filter((step) => done[step.id] === 1).length;
     return (
         <div>
+            <div className="grid gap-14 pb-16 pt-6 md:pb-24 md:pt-14 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+                <div className="self-center">
+                    {left === 0 ? (
+                        <>
+                            <h1 className="font-logo !text-[36px] !font-extralight !leading-[1.05] !tracking-[-0.02em] text-white md:!text-[52px]">You finished <span className="font-normal">the Introduction.</span></h1>
+                            <p className="mt-6 max-w-md text-[17px] leading-relaxed text-white/80 md:text-[18px]">All {stats.total} activities are done. Keep going: the first five lessons of Module 1 are free too.</p>
+                        </>
+                    ) : (
+                        <>
+                            <h1 className="font-logo !text-[36px] !font-extralight !leading-[1.05] !tracking-[-0.02em] text-white md:!text-[52px]">Almost <span className="font-normal">there.</span></h1>
+                            <p className="mt-6 max-w-md text-[17px] leading-relaxed text-white/80 md:text-[18px]">You have done {stats.steps} of the {stats.total} activities. The first five lessons of Module 1 are free too, whenever you are ready.</p>
+                        </>
+                    )}
+                    <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-5">
+                        {open && (
+                            <button type="button" onClick={() => go(open)} className="inline-flex items-center gap-3 rounded-full bg-white px-7 py-3.5 text-sm font-medium text-black transition-colors hover:bg-[#e4e4e8]">
+                                Finish {left === 1 ? "the last activity" : `the last ${left} activities`} <span aria-hidden="true">→</span>
+                            </button>
+                        )}
+                        <Link href="/education/module/1?start=1" className={open ? "text-sm text-white/70 transition-colors hover:text-white" : "group inline-flex items-center gap-3 rounded-full bg-white px-7 py-3.5 text-sm font-medium text-black transition-colors hover:bg-[#e4e4e8]"}>
+                            Continue with Module 1 — Free
+                            {!open && <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span>}
+                        </Link>
+                        <a href="#key-terms" className="text-sm text-white/60 transition-colors hover:text-white">Review the key terms</a>
+                    </div>
+                </div>
+                <ol className="space-y-6">
+                    {FREE_LESSONS.map(([title, line], i) => (
+                        <li key={title}>
+                            <p className={`font-logo text-[20px] md:text-[22px] ${i ? "text-white/70" : "text-white"}`}>{title}</p>
+                            <p className={`mt-1 text-[14px] leading-relaxed ${i ? "text-white/45" : "text-white/60"}`}>{line}</p>
+                        </li>
+                    ))}
+                </ol>
+            </div>
             <p className="max-w-2xl text-[15px] md:text-base leading-relaxed text-white/70">
                 You began with what a bitcoin is and ended by planning a trade on a real chart and reviewing your own decision.
                 {answered.length > 0 && ` Of the ${answered.length} exercises you did, you answered ${first} correctly at the first attempt.`}
@@ -905,7 +949,7 @@ export const Finish = ({ done }: { done: Record<string, number> }) => {
                     </ul>
                 </div>
                 <div className="lg:col-span-7">
-                    <p className={label}>Key terms, by topic</p>
+                    <p id="key-terms" className={`${label} scroll-mt-24`}>Key terms, by topic</p>
                     <div className="mt-3 border-b border-white/15">
                         {recaps.map(({ lesson, step }) => (
                             <details key={step.id} className="group border-t border-white/15">
@@ -929,12 +973,7 @@ export const Finish = ({ done }: { done: Record<string, number> }) => {
                 </div>
             </div>
 
-            <p className="mt-10 max-w-2xl text-[15px] leading-relaxed text-white/70">The seven modules of the programme build on this, from setting up to trading for real. They open once you are in the programme.</p>
-            <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-4">
-                <Link href="/contact" className="group inline-flex items-center gap-3 rounded-sm bg-white px-6 py-3.5 text-sm font-medium text-black hover:bg-[#e4e4e8] transition-colors lit">
-                    Request access
-                    <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span>
-                </Link>
+            <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-4">
                 <Link href="/education/programme" className="border-b border-white/30 pb-1 text-sm font-medium text-white hover:border-white transition-colors">
                     See the seven modules
                 </Link>

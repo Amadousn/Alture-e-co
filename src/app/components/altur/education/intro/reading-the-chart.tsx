@@ -190,7 +190,7 @@ const ReadingTheChart = () => {
     return (
         <div className="min-h-[100dvh] bg-[#050607] text-white" style={{ ["--stage" as string]: STAGE_COLOR[lesson.stage] }}>
             <EduBar percent={stats.percent} />
-            <div className="mx-auto max-w-7xl px-4 md:px-6 pb-28 pt-6 md:pt-8">
+            <div className="mx-auto max-w-7xl px-4 md:px-6 pb-28 pt-4 md:pt-8">
                 <Rail stats={stats} current={lesson.stage} onStage={toStage} />
 
                 {card ? (
@@ -215,8 +215,14 @@ const ReadingTheChart = () => {
                             </button>
                         </div>
                     </div>
+                ) : step.kind === "finish" ? (
+                    // The end of the Introduction has the whole page to itself.
+                    <div key={step.id} className="cockpit-rise mx-auto max-w-6xl">
+                        <StepView step={step} done={progress.done} onDone={() => {}} go={go} />
+                        {previous && <button type="button" onClick={() => move(previous.lesson, previous.step, false)} className="mt-10 text-sm text-white/55 transition-colors hover:text-white">← Back to your practice journal</button>}
+                    </div>
                 ) : (
-                    <div className={`mt-8 grid gap-x-12 ${step.kind === "sim" ? "" : "lg:grid-cols-[230px_minmax(0,1fr)]"}`}>
+                    <div className={`mt-4 grid gap-x-12 md:mt-8 ${step.kind === "sim" ? "" : "lg:grid-cols-[230px_minmax(0,1fr)]"}`}>
                         {/* The stage the learner is in, and its lessons */}
                         {/* The simulated trade takes the whole width: the lesson list steps aside, and its coach sits under the chart. */}
                         <aside className={step.kind === "sim" ? "hidden" : "hidden lg:block"}>
@@ -251,9 +257,9 @@ const ReadingTheChart = () => {
 
                         <main className="min-w-0">
                             {/* On a phone the lessons are a menu */}
-                            <label className="lg:hidden mb-5 block">
+                            <label className="lg:hidden mb-3 block">
                                 <span className="sr-only">Lesson</span>
-                                <select value={at.lesson} onChange={(event) => move(Number(event.target.value), 0, false)} className="!w-full !rounded-sm !border !border-white/20 !bg-black !px-3 !py-2.5 !text-sm !text-white">
+                                <select value={at.lesson} onChange={(event) => move(Number(event.target.value), 0, false)} className="!w-full !rounded-sm !border !border-white/20 !bg-black !px-3 !py-2 !text-sm !text-white">
                                     {STAGES.map((group) => (
                                         <optgroup key={group.id} label={`${group.word}: ${group.topic}`}>
                                             {lessonsOf(group.id).map(({ lesson: item, index }) => (
@@ -268,12 +274,12 @@ const ReadingTheChart = () => {
                             </label>
 
                             {/* The simulated trade needs the whole screen: its heading steps aside on a wide one. */}
-                            <div className={`flex flex-wrap items-end justify-between gap-x-8 gap-y-3 ${step.kind === "sim" ? "lg:hidden" : ""}`}>
+                            <div className={`flex flex-wrap items-end justify-between gap-x-8 gap-y-1 md:gap-y-3 ${step.kind === "sim" ? "lg:hidden" : ""}`}>
                                 <div>
                                     <p className="flex items-center gap-2 text-[12px] text-white/45">
                                         <span className="h-1.5 w-1.5 rounded-full" style={{ background: STAGE_COLOR[lesson.stage] }} /><span style={{ color: STAGE_COLOR[lesson.stage] }}>{stage.word}</span> · {lesson.title} · step {at.step + 1} of {lesson.steps.length}
                                     </p>
-                                    <p role="heading" aria-level={1} className="mt-2 font-logo text-[30px] font-extralight leading-tight tracking-[-0.01em] text-white md:text-[40px]">{step.title}</p>
+                                    <p role="heading" aria-level={1} className="mt-2 font-logo text-[26px] font-extralight leading-tight tracking-[-0.01em] text-white md:text-[40px]">{step.title}</p>
                                 </div>
                                 <ol className="flex items-center gap-1.5" aria-label="Steps of this lesson">
                                     {lesson.steps.map((entry, i) => (
@@ -286,7 +292,7 @@ const ReadingTheChart = () => {
                                 </ol>
                             </div>
 
-                            <div key={step.id} className={`cockpit-rise mt-6 ${step.kind === "sim" ? "lg:mt-0" : "intro-card rounded-2xl border border-white/10 p-4 md:p-7"}`} style={step.kind === "sim" ? undefined : { background: `radial-gradient(90% 70% at 100% 0%, ${STAGE_COLOR[lesson.stage]}14, transparent 60%), #08090c` }}>
+                            <div key={step.id} className={`cockpit-rise mt-3 md:mt-6 ${step.kind === "sim" ? "lg:mt-0" : "intro-card rounded-2xl border border-white/10 p-4 md:p-7"}`} style={step.kind === "sim" ? undefined : { background: `radial-gradient(90% 70% at 100% 0%, ${STAGE_COLOR[lesson.stage]}14, transparent 60%), #08090c` }}>
                                 <StepView step={step} done={progress.done} onDone={(tries) => complete(step.id, tries)} go={go} />
                             </div>
 
@@ -299,7 +305,7 @@ const ReadingTheChart = () => {
                                     <span />
                                 )}
                                 {next && (
-                                    <button type="button" disabled={!done} onClick={() => move(next.lesson, next.step)} className={`group inline-flex items-center gap-3 rounded-md px-6 py-3 text-sm font-medium transition-colors ${done ? "bg-white text-black hover:bg-[#e4e4e8]" : "border border-white/15 text-white/35"}`}>
+                                    <button type="button" disabled={!done} onClick={() => move(next.lesson, next.step)} className={`group inline-flex items-center gap-3 rounded-full px-6 py-3 text-sm font-medium transition-colors ${done ? "bg-white text-black hover:bg-[#e4e4e8]" : "border border-white/15 text-white/35"}`}>
                                         {nextStage ? `Next: ${nextStage.word}` : lastStep ? "Next lesson" : "Continue"}
                                         <span aria-hidden="true" className={done ? "transition-transform duration-300 group-hover:translate-x-1" : ""}>→</span>
                                     </button>

@@ -4,6 +4,7 @@
 // Every visual is a real interface, and nothing shows
 // invented results as if they belonged to a trader.
 
+import { DEMO_OPEN } from "@/utils/launch";
 import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -103,7 +104,7 @@ const AltureLock = () => {
             )}
             <div className="container mx-auto mt-8 flex max-w-7xl flex-wrap items-center gap-x-7 gap-y-4 px-4 md:px-6">
                 <Cta href="/alturelock">Explore AltureLock</Cta>
-                <Link href="/alturelock/demo/trade" className="border-b border-white/30 pb-1 text-sm text-white hover:border-white">Plan a trade →</Link>
+                {DEMO_OPEN && <Link href="/alturelock/demo/trade" className="border-b border-white/30 pb-1 text-sm text-white hover:border-white">Plan a trade →</Link>}
             </div>
         </section>
     );

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { LAUNCH_DATE, SALES_OPEN } from "@/utils/launch";
+import TellMe from "./tell-me";
+import { SALES_OPEN } from "@/utils/launch";
 
 const UP = "#4DD0E1";
 const DOWN = "#E955A8";
@@ -52,7 +53,11 @@ const BuyEducation = ({ back = "/education/programme#buy", compact = false }: { 
                 <p className="mt-2 text-[14px] text-white/55">Seven modules, two trade sessions a month, the private community and in-person events in Dubai, Paris and Nashville.</p>
             </>}
             {!SALES_OPEN ? (
-                <p className={`${compact ? "" : "mt-6 "}text-[12px] uppercase tracking-[0.22em] text-white/70`}>Opens {LAUNCH_DATE}</p>
+                <div className={compact ? "" : "mt-6"}>
+                    {/* Written in full: 04.01 is read as April 1 in the United States. */}
+                    <p className="mb-5 text-[15px] text-white/80">Opens January 4, 2027</p>
+                    <TellMe />
+                </div>
             ) : status && !status.signedIn ? (
                 <div className={compact ? "" : "mt-6"}>
                     <Link href={`/alturelock/login?next=${encodeURIComponent(back)}`} className={button}>Sign in to join →</Link>

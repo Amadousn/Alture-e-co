@@ -18,6 +18,12 @@ const COPY = {
     ru: { email: "Email", newPassword: "Новый пароль", create: "Создать аккаунт", creating: "Создаём...", noAccount: "Ещё нет аккаунта?", haveAccount: "Уже есть аккаунт?", signIn: "Войти", signUp: "Создать", forgot: "Забыли пароль?", send: "Отправить ссылку", sending: "Отправляем...", save: "Сохранить пароль", saving: "Сохраняем...", checkMail: "Откройте ссылку из письма, чтобы подтвердить аккаунт.", resetSent: "Если на этот email есть аккаунт, мы отправим ссылку для смены пароля. Письма нет уже несколько минут? Проверьте спам и правильность адреса.", short: "Минимум 8 символов.", unconfirmed: "Сначала подтвердите email по ссылке из письма.", same: "Это ваш текущий пароль. Выберите другой.", weak: "Этот пароль слишком простой. Выберите более надёжный.", tooMany: "Слишком много попыток. Подождите несколько минут и повторите.", wrong: "Неверный email или пароль.", expired: "Срок действия ссылки истёк. Запросите новую." },
 };
 
+// Where to go after signing in: the page that sent the visitor here (Education, for example), only a path on this site.
+const nextPath = () => {
+    const next = new URLSearchParams(window.location.search).get("next") ?? "";
+    return /^\/(?!\/)[\w\-/?=&.#%]*$/.test(next) ? next : "/alturelock/workspace";
+};
+
 const AltureLockLoginPage = () => {
     const router = useRouter();
     const { t, language } = useLanguage();
@@ -50,8 +56,7 @@ const AltureLockLoginPage = () => {
     useEffect(() => {
         if (session.signedIn && mode !== "reset") {
             // A page that sent the visitor here (Education, for example) gets them back; only paths on this site.
-            const next = new URLSearchParams(window.location.search).get("next") ?? "";
-            router.replace(/^\/(?!\/)[\w\-/?=&.#]*$/.test(next) ? next : "/alturelock/workspace");
+            router.replace(nextPath());
         }
     }, [session.signedIn, mode, router]);
 
@@ -66,6 +71,8 @@ const AltureLockLoginPage = () => {
         const auth = supabase().auth;
         let leaving = false;
         const back = `${window.location.origin}/alturelock/auth/callback`;
+        // The confirmation email brings a new account back to the page that sent it here.
+        const confirm = nextPath() === "/alturelock/workspace" ? back : `${back}?next=${encodeURIComponent(nextPath())}`;
         try {
             if (mode === "forgot") {
                 await auth.resetPasswordForEmail(username, { redirectTo: `${back}?reset=1` });
@@ -74,7 +81,7 @@ const AltureLockLoginPage = () => {
                 if (!terms) return setError("Please accept the Terms of Use to create your account.");
                 const now = new Date().toISOString();
                 // Kept in the account's own data, separately: the terms acceptance, and the marketing choice the trader can change later.
-                const { error } = await auth.signUp({ email: username, password, options: { emailRedirectTo: back, data: { terms_accepted_at: now, marketing_opt_in: marketing, marketing_updated_at: now } } });
+                const { error } = await auth.signUp({ email: username, password, options: { emailRedirectTo: confirm, data: { terms_accepted_at: now, marketing_opt_in: marketing, marketing_updated_at: now } } });
                 if (error) setError(error.code === "weak_password" ? copy.weak : error.status === 429 ? copy.tooMany : alturelockLogin.errorGeneric);
                 else setNotice(copy.checkMail);
             } else {
@@ -83,7 +90,7 @@ const AltureLockLoginPage = () => {
                     // A full load, so the workspace starts from this account's data.
                     leaving = true;
                     setDone(true);
-                    window.location.assign("/alturelock/workspace");
+                    window.location.assign(nextPath());
                     return;
                 }
                 setError(error.code === "email_not_confirmed" ? copy.unconfirmed : error.code === "same_password" ? copy.same : error.code === "weak_password" ? copy.weak : error.code === "session_not_found" || error.code === "session_expired" || error.name === "AuthSessionMissingError" ? copy.expired : error.status === 429 ? copy.tooMany : mode === "signin" && error.status === 400 ? copy.wrong : alturelockLogin.errorGeneric);
