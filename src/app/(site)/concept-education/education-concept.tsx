@@ -366,7 +366,7 @@ export default function EducationConcept({ freeModules, programme }: { freeModul
                 <div className="grid gap-3 md:grid-cols-2">
                     <Offer id="buy" name="Structured Education" price="$1,249" terms="one-time" who="You follow the programme at your own pace, with live group sessions." items={STRUCTURED}
                         cta={<BuyEducation compact back="/education#buy" />} />
-                    <Offer name="Private Mentorship" price="$3,000" terms="one-time · application only" who="A mentor guides you one to one through the same seven modules." items={MENTORSHIP}
+                    <Offer name="Private Mentorship" price="$5,000" terms="one-time · application only" who="A mentor guides you one to one through the same seven modules." items={MENTORSHIP}
                         cta={<a href="#mentorship" className="inline-flex items-center gap-2 rounded-full border border-white/20 px-6 py-3 text-sm font-medium text-white transition-colors hover:border-white/50">Meet your mentor <span aria-hidden="true">↓</span></a>} />
                 </div>
             </div>

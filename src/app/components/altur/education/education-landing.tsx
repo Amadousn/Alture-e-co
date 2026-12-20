@@ -33,7 +33,7 @@ export const OFFERS = [
         note: "One payment. No subscription.",
     },
     {
-        tag: "Application only", name: "Alture Private Mentorship", price: "$3,000", premium: true,
+        tag: "Application only", name: "Alture Private Mentorship", price: "$5,000", premium: true,
         line: "A guided, one-to-one trading education. We work through the programme together, step by step.",
         points: ["The complete programme, followed with your mentor", "Individual mentoring sessions", "Guided live market analysis and practice sessions", "Your strategy, built with you", "Journal reviews and individual feedback", "Risk management and trading psychology", "Individual progress reviews"],
         note: "Duration and session schedule are agreed with you when your application is accepted.",

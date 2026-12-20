@@ -265,7 +265,7 @@ const Education = ({ PROGRAMME }: { PROGRAMME: OutlineModule[] }) => {
                     </div>
                     <div className="rounded-2xl bg-[radial-gradient(120%_80%_at_0%_0%,rgba(77,208,225,0.07),transparent_60%),rgba(255,255,255,0.025)] p-6">
                         <div className="flex items-baseline justify-between"><p className="text-[16px] font-medium text-white">Private Mentorship</p><p className="text-[12px] text-white/45">One-time · application only</p></div>
-                        <p className="mt-1 font-logo text-[36px] font-extralight tabular-nums text-white">$3,000</p>
+                        <p className="mt-1 font-logo text-[36px] font-extralight tabular-nums text-white">$5,000</p>
                         <p className="mt-1 text-[13.5px] text-white/60">A mentor guides you one to one through the seven modules, with live-market sessions and individual trade and journal reviews.</p>
                         <div className="mt-4"><Cta href="/education#mentorship" solid={false}>About Private Mentorship</Cta></div>
                     </div>
@@ -287,7 +287,7 @@ const Prices = () => {
         ...INDICATORS.filter((x) => x.price > 0).map((x) => ({ group: "Indicators", name: x.name, price: `$${x.price}`, per: "/ month", text: "Paid indicator, billed monthly. Live on TradingView.", href: `/indicators#${x.id}` })),
         { group: "Indicators", name: "Free indicators", price: "$0", per: "", text: `${INDICATORS.filter((x) => x.price === 0).map((x) => x.name).join(", ")}. Free on TradingView.`, href: "/indicators" },
         { group: "Education", name: "Structured Education", price: "$1,249", per: "one-time", text: "Seven modules, two live group sessions a month, the private community and events.", href: "/education" },
-        { group: "Education", name: "Private Mentorship", price: "$3,000", per: "one-time", text: "Application only. One-to-one guidance through the seven modules.", href: "/education#mentorship" },
+        { group: "Education", name: "Private Mentorship", price: "$5,000", per: "one-time", text: "Application only. One-to-one guidance through the seven modules.", href: "/education#mentorship" },
     ];
     const groups = ["Software", "Indicators", "Education"] as const;
     const [tab, setTab] = useState<(typeof groups)[number]>("Software");

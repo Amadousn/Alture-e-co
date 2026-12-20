@@ -171,7 +171,7 @@ const EducationPillars = ({ mentorsOnly = false }: { mentorsOnly?: boolean }) =>
                                 <p className="text-[13px] uppercase tracking-[0.12em] text-white/70">{m.market}</p>
                                 <p className="mt-3 text-[20px] text-white">{m.name}</p>
                                 <p className="mt-2 text-[14px] leading-relaxed text-white/50">{m.focus}</p>
-                                <p className="mt-5 text-white"><span className="font-logo text-[28px] font-extralight tabular-nums">$3,000</span><span className="ml-2 text-[13px] text-white/50">one-time</span></p>
+                                <p className="mt-5 text-white"><span className="font-logo text-[28px] font-extralight tabular-nums">$5,000</span><span className="ml-2 text-[13px] text-white/50">one-time</span></p>
                                 {soon(m) && <p className="mt-3 text-[13px] text-[#4DD0E1]">Opens 7 December</p>}
                                 <button type="button" onClick={() => openMentorshipApplication(m.market === "Crypto" ? "crypto" : "stocks")} className="group mt-7 inline-flex w-fit items-center gap-3 rounded-sm bg-white px-5 py-3 text-sm font-semibold text-black transition-colors hover:bg-[#e4e4e8]">
                                     Apply for Private Mentorship
