@@ -55,7 +55,7 @@ const StartGate = ({ children, known = false, skip = false, line = "Next, you re
                         {state === "busy" ? "Opening…" : <>Continue <span aria-hidden="true">→</span></>}
                     </button>
                     <p role={state === "invalid" || state === "error" ? "alert" : undefined} className={`mt-3 text-[13px] ${state === "invalid" || state === "error" ? "text-[#E955A8]" : "text-white/45"}`}>
-                        {state === "invalid" ? "Please check the address." : state === "error" ? "This could not be saved. Please try again in a moment." : "Used only for Alture Education. No spam."}
+                        {state === "invalid" ? "Please check the address." : state === "error" ? "This could not be saved. Please try again in a moment." : "We will email you the day Education opens. Nothing else."}
                     </p>
                 </form>
             </div>
