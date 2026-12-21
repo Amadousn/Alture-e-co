@@ -9,8 +9,9 @@ const nextConfig = {
   // trailingSlash: true,
   // No Next.js badge in the corner, even on the local preview.
   devIndicators: false,
-  // Basic security headers on every page. No Content-Security-Policy yet: the site loads
-  // TradingView, Stripe and Supabase, and a strict policy needs its own test pass first.
+  // Basic security headers on every page. The Content-Security-Policy is a first level:
+  // no plugins, no foreign <base>, forms only to this site, no framing by other sites.
+  // Script sources are not restricted yet (TradingView, Stripe and Supabase need a test pass).
   async headers() {
     return [
       {
@@ -21,6 +22,7 @@ const nextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
+          { key: "Content-Security-Policy", value: "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests" },
         ],
       },
     ];

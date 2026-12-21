@@ -20,7 +20,7 @@
     "date-fns": "^3.4.0",
     "gray-matter": "^4.0.3",
     "mp4-muxer": "5.2.2",
-    "next": "^16.1.6",
+    "next": "^16.5.3",
     "next-auth": "^4.24.5",
     "next-themes": "^0.3.0",
     "nextjs-toploader": "^3.7.15",
