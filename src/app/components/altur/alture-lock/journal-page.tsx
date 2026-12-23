@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { JournalReveal, ScoreReveal, ShareStage, Compare } from "@/app/components/altur/journal/journal-cinema";
+import { ScoreReveal, ShareStage, Compare } from "@/app/components/altur/journal/journal-cinema";
 import { AccountWorkspace, ImportDemo } from "@/app/components/altur/journal/journal-workspace";
 import { useState } from "react";
 import { PLANS } from "./product-page";
+import { useTr } from "@/app/i18n/page-copy";
 import PlanButton from "./plan-button";
 import { LOGIN_OPEN } from "@/utils/launch";
 import { BrandMark } from "@/app/components/altur/brand/brand-marks";
@@ -142,6 +143,7 @@ const RIVALS: { name: string; price: string; more: string }[] = [
 const Mark = ({ on }: { on: boolean }) => (on ? <span className="text-[#4DD0E1]">✓</span> : <span className="text-white/25">—</span>);
 
 const JournalPage = () => {
+    const tr = useTr();
     const free = PLANS.find((p) => p.name === "Free")!;
     const journal = PLANS.find((p) => p.name === "Journal")!;
     const full = PLANS.find((p) => p.name === "AltureLock")!;
@@ -149,47 +151,53 @@ const JournalPage = () => {
         <div className="bg-black">
             <style>{`@keyframes jp-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion: reduce){[style*=jp-in]{animation:none!important}}`}</style>
 
-            {/* 1. The opening: one trade forms, its month appears, the journal pulls back into view */}
-            <JournalReveal />
+            {/* 1. The name, one way in, and the real Journal straight under it */}
+            <section className="bg-black !pb-2 !pt-28 md:!pb-4 md:!pt-32">
+                <div className="container mx-auto max-w-3xl px-4 text-center md:px-6">
+                    <h1 className="font-logo !text-5xl !font-extralight !leading-[0.95] !tracking-[-0.02em] text-white sm:!text-6xl lg:!text-[80px]">Alture <span className="font-normal">Journal</span></h1>
+                    <p className="mx-auto mt-7 max-w-xl text-[15px] leading-relaxed text-white/60 md:text-base">{tr("Every decision leaves a trace. Turn your trading history into a clearer understanding of your performance.")}</p>
+                    <div className="mt-8 flex flex-wrap items-center justify-center gap-6">
+                        <Link href="/alturelock/login?mode=signup" className="rounded-full bg-white px-6 py-3.5 text-sm font-medium text-black transition hover:bg-white/85">{tr("Create your free account")} →</Link>
+                        <a href="#accounts" className="text-sm font-medium text-white/75 transition hover:text-white">{tr("Explore the Journal")} ↓</a>
+                    </div>
+                </div>
+            </section>
+
+            {/* 2. The real Journal, with its accounts */}
+            <section id="accounts" className="scroll-mt-24 border-t border-white/[0.06] bg-black !pb-14 !pt-10 md:!pb-20 md:!pt-12">
+                <div className="mx-auto max-w-[1440px] px-4 md:px-6">
+                    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+                        <div>
+                            <h2 className="font-logo !text-[36px] md:!text-[52px] !font-extralight !leading-[1.05] !tracking-[-0.02em] text-white">{tr("One Journal. Multiple accounts.")}<br /><span className="font-normal">{tr("Complete visibility.")}</span></h2>
+                        </div>
+                        <ul className="grid grid-cols-3 gap-px overflow-hidden rounded-md border border-white/10 bg-white/10 text-[12px]">
+                            <li className="bg-black px-3 py-2.5"><span className="block text-white/40">{tr("Free")}</span><span className="text-white">{tr("Trades by hand")}</span></li>
+                            <li className="bg-black px-3 py-2.5"><span className="block text-white/40">Journal · ${journal.monthly}</span><span className="text-white">{tr("1 connection")}</span></li>
+                            <li className="bg-[#06191c] px-3 py-2.5"><span className="block text-[#4DD0E1]">AltureLock · ${full.monthly}</span><span className="text-white">{tr("Unlimited connections")}</span></li>
+                        </ul>
+                    </div>
+                    <AccountWorkspace />
+                    <p className="mt-3 text-[12px] text-white/35">{tr("The real Journal, on sample trades. Switch account on the left, or keep All accounts for the consolidated view. Click a day, open a trade.")}</p>
+                </div>
+            </section>
 
             {/* 1. Connect or import */}
             <section id="showcase" className="scroll-mt-24 bg-black !pt-16 md:!pt-24 !pb-14 md:!pb-20">
                 <div className="container mx-auto max-w-7xl px-4 md:px-6">
                     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
                         <div>
-                            <p className="text-[11px] uppercase tracking-[0.3em] text-white/40">01 · Connect or import</p>
-                            <h2 className="mt-3 font-logo !text-[30px] md:!text-[44px] !font-extralight !leading-[1.05] !tracking-[-0.02em] text-white">Your accounts, in one place.</h2>
+                            <h2 className="font-logo !text-[36px] md:!text-[52px] !font-extralight !leading-[1.05] !tracking-[-0.02em] text-white">{tr("Your accounts,")}{" "}<span className="font-normal">{tr("in one place.")}</span></h2>
                         </div>
-                        <p className="max-w-md text-[14px] text-white/50">A read-only API key where the exchange offers one. The platform&apos;s own history file where it does not. By hand for anything else.</p>
+                        <p className="max-w-md text-[14px] text-white/50">{tr("A read-only API key where the exchange offers one. The platform's own history file where it does not. By hand for anything else.")}</p>
                     </div>
                     <ImportDemo />
-                </div>
-            </section>
-
-            {/* 2. The real Journal, with its accounts */}
-            <section id="accounts" className="scroll-mt-24 border-t border-white/[0.06] bg-black !py-14 md:!py-20">
-                <div className="mx-auto max-w-[1440px] px-4 md:px-6">
-                    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-                        <div>
-                            <p className="text-[11px] uppercase tracking-[0.3em] text-white/40">02 · The Journal</p>
-                            <h2 className="mt-3 font-logo !text-[30px] md:!text-[44px] !font-extralight !leading-[1.05] !tracking-[-0.02em] text-white">One Journal. Multiple accounts.<br /><span className="text-white/35">Complete visibility.</span></h2>
-                        </div>
-                        <ul className="grid grid-cols-3 gap-px overflow-hidden rounded-md border border-white/10 bg-white/10 text-[12px]">
-                            <li className="bg-black px-3 py-2.5"><span className="block text-white/40">Free</span><span className="text-white">Trades by hand</span></li>
-                            <li className="bg-black px-3 py-2.5"><span className="block text-white/40">Journal · ${journal.monthly}</span><span className="text-white">1 connection</span></li>
-                            <li className="bg-[#06191c] px-3 py-2.5"><span className="block text-[#4DD0E1]">AltureLock · ${full.monthly}</span><span className="text-white">Unlimited connections</span></li>
-                        </ul>
-                    </div>
-                    <AccountWorkspace />
-                    <p className="mt-3 text-[12px] text-white/35">The real Journal, on sample trades. Switch account on the left, or keep All accounts for the consolidated view. Click a day, open a trade.</p>
                 </div>
             </section>
 
             {/* 3. Alture Score */}
             <section className="border-t border-white/[0.06] bg-[#030405] !py-14 md:!py-20">
                 <div className="container mx-auto max-w-7xl px-4 md:px-6">
-                    <p className="text-[11px] uppercase tracking-[0.3em] text-white/40">03 · Alture Score</p>
-                    <h2 className="mt-3 mb-10 font-logo !text-[30px] md:!text-[44px] !font-extralight !leading-[1.05] !tracking-[-0.02em] text-white">One number. Five reasons.</h2>
+                    <h2 className="mb-10 font-logo !text-[36px] md:!text-[52px] !font-extralight !leading-[1.05] !tracking-[-0.02em] text-white">{tr("One number.")}{" "}<span className="font-normal">{tr("Five reasons.")}</span></h2>
                     <ScoreReveal />
                 </div>
             </section>
@@ -197,8 +205,7 @@ const JournalPage = () => {
             {/* 4. Share Studio */}
             <section id="share" className="scroll-mt-24 border-t border-white/[0.06] bg-black !py-14 md:!py-20">
                 <div className="container mx-auto max-w-7xl px-4 md:px-6">
-                    <p className="text-[11px] uppercase tracking-[0.3em] text-white/40">04 · Share Studio</p>
-                    <h2 className="mt-3 mb-10 font-logo !text-[30px] md:!text-[44px] !font-extralight !leading-[1.05] !tracking-[-0.02em] text-white">Your performance. Your story. <span className="text-white/35">Your brand.</span></h2>
+                    <h2 className="mb-10 font-logo !text-[36px] md:!text-[52px] !font-extralight !leading-[1.05] !tracking-[-0.02em] text-white">{tr("Your performance. Your story.")}{" "}<span className="font-normal">{tr("Your brand.")}</span></h2>
                     <ShareStage />
                 </div>
             </section>
@@ -206,8 +213,7 @@ const JournalPage = () => {
             {/* 5. Comparison */}
             <section className="border-t border-white/[0.06] bg-black !py-14 md:!py-20">
                 <div className="container mx-auto max-w-7xl px-4 md:px-6">
-                    <p className="text-[11px] uppercase tracking-[0.3em] text-white/40">05 · Compare</p>
-                    <h2 className="mt-3 mb-10 font-logo !text-[30px] md:!text-[44px] !font-extralight !leading-[1.05] !tracking-[-0.02em] text-white">More trading intelligence. More tools included. <span className="text-white/35">Better value.</span></h2>
+                    <h2 className="mb-10 font-logo !text-[36px] md:!text-[52px] !font-extralight !leading-[1.05] !tracking-[-0.02em] text-white">{tr("Compare")}{" "}<span className="font-normal">{tr("before you choose.")}</span></h2>
                     <Compare journal={journal.monthly} full={full.monthly} />
                 </div>
             </section>
@@ -216,13 +222,13 @@ const JournalPage = () => {
             <section className="relative overflow-hidden border-t border-white/10 bg-black !py-20 md:!py-28">
                 <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[70%] bg-[radial-gradient(50%_60%_at_50%_100%,rgba(77,208,225,0.10),transparent_70%)]" />
                 <div className="container relative mx-auto max-w-7xl px-4 text-center md:px-6">
-                    <h2 className="font-logo !text-[40px] md:!text-[80px] !font-extralight !uppercase !leading-[0.95] !tracking-[-0.03em] text-white">Read your own story.</h2>
-                    <p className="mx-auto mt-6 max-w-lg text-[15px] text-white/55">The Journal is free with an account. Connect your exchange or add your trades, and see your own performance.</p>
+                    <h2 className="font-logo !text-[36px] md:!text-[52px] !font-extralight !leading-[1.05] !tracking-[-0.02em] text-white">{tr("Read your")}{" "}<span className="font-normal">{tr("own story.")}</span></h2>
+                    <p className="mx-auto mt-6 max-w-lg text-[15px] text-white/55">{tr("The Journal is free with an account. Connect your exchange or add your trades, and see your own performance.")}</p>
                     <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-                        <Link href="/alturelock/login?mode=signup" className="inline-flex items-center gap-3 rounded-sm bg-[#4DD0E1] px-8 py-4 text-sm font-semibold uppercase tracking-[0.06em] text-black transition-colors hover:bg-[#6fdbe9]">Create your free account</Link>
-                        <Link href="/alturelock/login" className="border-b border-white/25 pb-0.5 text-sm text-white/70 transition-colors hover:border-white hover:text-white">Log in</Link>
+                        <Link href="/alturelock/login?mode=signup" className="inline-flex items-center gap-3 rounded-full bg-white px-7 py-3.5 text-sm font-medium text-black transition-colors hover:bg-[#e4e4e8]">{tr("Create your free account")}</Link>
+                        <Link href="/alturelock/login" className="border-b border-white/25 pb-0.5 text-sm text-white/70 transition-colors hover:border-white hover:text-white">{tr("Log in")}</Link>
                     </div>
-                    <p className="mt-8 text-[12.5px] text-white/40">Read-only exchange sync and trade review: Journal plan, ${journal.monthly}/month. Journal, Terminal and two premium indicators: AltureLock, ${full.monthly}/month.</p>
+                    <p className="mt-8 text-[12.5px] text-white/40">{tr("Read-only exchange sync and trade review: Journal plan,")} ${journal.monthly}{tr("/month")}. {tr("Journal, Terminal and two premium indicators: AltureLock,")} ${full.monthly}{tr("/month")}.</p>
                 </div>
             </section>
         </div>

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { HeaderItem } from '../../../../types/layout/menu';
 import { usePathname, useRouter } from 'next/navigation';
-import { Icon } from '@iconify/react';
 
 const MobileHeaderLink: React.FC<{ item: HeaderItem; onClick?: () => void }> = ({ item, onClick }) => {
   const [submenuOpen, setSubmenuOpen] = useState(false);
@@ -29,7 +28,7 @@ const MobileHeaderLink: React.FC<{ item: HeaderItem; onClick?: () => void }> = (
           {item.label}
         </span>
         {item.submenu && (
-          <Icon icon="ph:caret-down-thin" className={`w-4 h-4 transition-transform duration-300 ${submenuOpen ? 'rotate-180 text-[#FFFFFF]' : ''}`} />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={`w-4 h-4 transition-transform duration-300 ${submenuOpen ? 'rotate-180 text-[#FFFFFF]' : ''}`}><path d="M6 9l6 6 6-6" /></svg>
         )}
       </button>
       {submenuOpen && item.submenu && (

@@ -5,6 +5,7 @@ import ScrollToTop from "../components/scroll-to-top";
 import Header from "../components/layout/header";
 import HashScrollFix from "../components/hash-scroll-fix";
 import MobileTabBar from "../components/layout/mobile-tab-bar";
+import "../glow.css";
 
 export default function SiteLayout({
   children,
@@ -13,6 +14,8 @@ export default function SiteLayout({
 }) {
   return (
     <Aoscompo>
+      {/* Switches on the glow finish in glow.css. */}
+      <div id="site" hidden />
       <Header />
       <NextTopLoader />
       {children}

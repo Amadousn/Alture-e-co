@@ -13,7 +13,7 @@ import { PLANS } from "@/app/components/altur/alture-lock/product-page";
 import type { OutlineModule } from "@/app/components/altur/education/modules/outline";
 import { PLAIN, freeLessons } from "@/app/components/altur/education/modules/plain";
 import { TOTAL_STEPS } from "@/app/components/altur/education/intro/course";
-import { TAGS } from "@/app/components/altur/journal/trade-review";
+import JournalMobile from "./journal-mobile";
 import { INDICATORS } from "@/app/(site)/indicators/indicators-explorer";
 
 // Heavy interactive modules load only when their section comes near the screen.
@@ -57,7 +57,7 @@ const Index = ({ n, name }: { n: string; name: string }) => (
 
 const Shot = ({ src, alt, note }: { src: string; alt: string; note?: string }) => (
     <figure>
-        <div className="overflow-hidden rounded-2xl border border-white/[0.06]">
+        <div className="glow-panel overflow-hidden">
             <Image src={src} alt={alt} width={1600} height={1000} sizes="(min-width: 1024px) 860px, 100vw" className="block h-auto w-full" />
         </div>
         {note && <figcaption className="mt-2.5 text-xs text-white/40">{note}</figcaption>}
@@ -128,19 +128,16 @@ const Journal = () => (
                 <p className={`lg:col-span-6 ${lead}`}>Import your trades, then review them: by day, by week, by strategy. The journal is where you find out why, not only how much.</p>
             </div>
             <div className="mt-10 grid gap-x-10 gap-y-8 lg:grid-cols-12">
-                <ul className="lg:col-span-4">
+                <div className="lg:hidden"><JournalMobile /></div>
+                <ul className="hidden lg:col-span-4 lg:block">
                     {JOURNAL_FEATURES.map(([h, t]) => (
                         <li key={h} className="border-t border-white/[0.06] py-4">
                             <p className="text-[15px] font-medium text-white">{h}</p>
                             <p className="mt-1 text-[13.5px] leading-relaxed text-white/55">{t}</p>
                         </li>
                     ))}
-                    <li className="border-t border-white/[0.06] pt-4">
-                        <p className="text-[12px] text-white/45">Review tags in the journal</p>
-                        <div className="mt-2 flex flex-wrap gap-1.5">{TAGS.map((t) => <span key={t} className="rounded-full bg-white/[0.05] px-2.5 py-1 text-[12px] text-white/70">{t}</span>)}</div>
-                    </li>
                 </ul>
-                <div className="min-w-0 lg:col-span-8">
+                <div className="hidden min-w-0 lg:col-span-8 lg:block">
                     <div className="relative max-h-[640px] overflow-hidden rounded-[10px]">
                         <WhenNear height={600}>
                             <JournalStudio trades={NO_TRADES} positions={NO_POSITIONS} framed />

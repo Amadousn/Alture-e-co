@@ -61,7 +61,7 @@ const ChoiceStep = ({ prompt, options, onDone }: { prompt: string; options: Choi
                     const chosen = picked.includes(i);
                     const show = settled && i === right;
                     return (
-                        <button key={o.label} type="button" disabled={settled || chosen} onClick={() => setPicked((p) => [...p, i])} className="rounded-xl border px-4 py-3 text-left text-[15px] transition-colors" style={{ borderColor: show ? UP : chosen ? DOWN : "rgba(255,255,255,0.15)", color: show ? "#fff" : chosen ? "rgba(255,255,255,0.5)" : "rgba(255,255,255,0.85)" }}>
+                        <button key={o.label} type="button" disabled={settled || chosen} onClick={() => setPicked((p) => [...p, i])} className="rounded-2xl border bg-white/[0.07] hover:bg-white/[0.13] px-4 py-3 text-left text-[15px] transition-colors" style={{ borderColor: show ? UP : chosen ? DOWN : "transparent", color: show ? "#fff" : chosen ? "rgba(255,255,255,0.5)" : "rgba(255,255,255,0.85)" }}>
                             {o.label}
                         </button>
                     );
@@ -134,7 +134,7 @@ const OrderStep = ({ prompt, items, why, onDone }: { prompt: string; items: stri
             {!done && (
                 <div className="mt-4 flex flex-wrap gap-2">
                     {pool.filter((s) => !chosen.includes(s)).map((s) => (
-                        <button key={s} type="button" onClick={() => pick(s)} className="rounded-xl border px-4 py-2 text-left text-[14px] text-white/85" style={{ borderColor: wrong === s ? DOWN : "rgba(255,255,255,0.2)" }}>{s}</button>
+                        <button key={s} type="button" onClick={() => pick(s)} className="rounded-2xl border bg-white/[0.07] hover:bg-white/[0.13] px-4 py-2 text-left text-[14px] text-white/85" style={{ borderColor: wrong === s ? DOWN : "transparent" }}>{s}</button>
                     ))}
                 </div>
             )}
@@ -168,7 +168,7 @@ const QuizStep = ({ questions, onDone }: { questions: { prompt: string; options:
             <p className="text-xs tabular-nums text-white/40">Question {i + 1} of {questions.length}</p>
             <p className="mt-2 text-[17px] text-white">{q.prompt}</p>
             <div className="mt-5 grid gap-2">
-                {shuffle(q.options.map((_, k) => k), q.prompt.length).map((k) => q.options[k]).map((o) => { const k = q.options.indexOf(o); return <button key={o.label} type="button" onClick={() => setAnswers((a) => [...a, k])} className="rounded-xl border border-white/15 px-4 py-3 text-left text-[15px] text-white/85 hover:border-white">{o.label}</button>; })}
+                {shuffle(q.options.map((_, k) => k), q.prompt.length).map((k) => q.options[k]).map((o) => { const k = q.options.indexOf(o); return <button key={o.label} type="button" onClick={() => setAnswers((a) => [...a, k])} className="rounded-2xl border border-white/15 px-4 py-3 text-left text-[15px] text-white/85">{o.label}</button>; })}
             </div>
         </div>
     );
@@ -224,7 +224,7 @@ const StepBody = ({ step, onDone, mod, done }: { step: ModuleStep; onDone: Finis
                 return (
                     <div>
                         {step.body.map((p) => <p key={p} className="mb-5 text-[16px] leading-relaxed text-white/75">{p}</p>)}
-                        <div className="rounded-2xl border border-white/10 p-4 md:p-6" style={{ background: "radial-gradient(90% 80% at 100% 0%, color-mix(in srgb, var(--mod, #4DD0E1) 12%, transparent), transparent 60%), #08090c" }}>
+                        <div>
                             <StepView step={task} done={{}} onDone={onDone} go={() => {}} />
                         </div>
                     </div>
@@ -233,7 +233,7 @@ const StepBody = ({ step, onDone, mod, done }: { step: ModuleStep; onDone: Finis
             return (
                 <div>
                     {step.body.map((p) => <p key={p} className="mb-4 text-[16px] leading-relaxed text-white/75">{p}</p>)}
-                    <div className="rounded-2xl border border-white/10 bg-[#08090c] p-4 md:p-6"><LessonChart className={STAGE} view={{ candles: data.candles, minutes: data.minutes }} note={`${SOURCE} · ${SCENES[step.scene].when} · historical`} /></div>
+                    <div><LessonChart className={STAGE} view={{ candles: data.candles, minutes: data.minutes }} note={`${SOURCE} · ${SCENES[step.scene].when} · historical`} /></div>
                 </div>
             );
         }
@@ -390,15 +390,15 @@ const Lesson = ({ mod, at, setAt, done, id, onDone, onNext }: { mod: Module; at:
                         <p role="heading" aria-level={1} className="mt-2 font-logo text-[26px] font-extralight leading-tight tracking-[-0.01em] text-white md:text-[40px]">{step.title}</p>
                     </div>
                     <div className="flex items-center gap-1.5 py-2" aria-hidden="true">
-                        {lesson.steps.map((_, i) => <span key={i} className="block h-[3px] w-6 rounded-full transition-colors" style={{ background: i === at.s ? color : done[id(at.l, i)] ? "rgba(255,255,255,0.6)" : "rgba(255,255,255,0.15)" }} />)}
+                        {lesson.steps.map((_, i) => <span key={i} className={`block h-1.5 rounded-full transition-all ${i === at.s ? "w-5" : "w-1.5"}`} style={{ background: i === at.s ? color : done[id(at.l, i)] ? "rgba(255,255,255,0.6)" : "rgba(255,255,255,0.15)" }} />)}
                     </div>
                 </div>
-                <div className="mt-4 md:mt-7">
+                <div className="glow-panel mt-5 p-4 md:mt-7 md:p-7">
                     <StepBody step={step} onDone={onDone} mod={mod} done={done} />
                 </div>
             </div>
 
-            <div className="mt-12 flex items-center justify-between border-t border-white/10 pt-6 pb-24 md:pb-0">
+            <div className="mt-10 flex items-center justify-between pb-24 md:pb-0">
                 <button type="button" disabled={at.l === 0 && at.s === 0} onClick={() => setAt(at.s > 0 ? { l: at.l, s: at.s - 1 } : { l: at.l - 1, s: mod.lessons[at.l - 1].steps.length - 1 })} className={ghost}>← Back</button>
                 <div className="flex items-center gap-4">
                     {!ok && doing && <span className="hidden text-[12.5px] text-white/40 sm:inline">Answer to continue</span>}

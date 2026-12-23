@@ -9,7 +9,6 @@ import { useTheme } from "next-themes";
 import Logo from "./logo";
 import HeaderLink from "./navigation/HeaderLink";
 import MobileHeaderLink from "./navigation/MobileHeaderLink";
-import { Icon } from "@iconify/react";
 import { useLanguage } from "@/app/i18n/language-context";
 import { useSession } from "@/utils/use-session";
 import { LANGUAGES } from "@/app/i18n/translations";
@@ -131,7 +130,7 @@ const Header: React.FC = () => {
     <>
     <header
       className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${sticky
-        ? "bg-black/90 backdrop-blur-md shadow-lg border-b border-white/10 py-4"
+        ? "bg-black/85 backdrop-blur-xl py-4"
         : "bg-transparent py-6"
         }`}
     >

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTr } from "@/app/i18n/page-copy";
 
 // The public FAQ on the AltureLock page. Every answer describes the product as it is today:
 // read-only, alarms only, no orders, no promised results.
@@ -45,19 +46,19 @@ const GROUPS: { title: string; items: [string, string][] }[] = [
 ];
 
 const ProductFaq = () => {
+    const tr = useTr();
     const [open, setOpen] = useState<string | null>("0-0");
     return (
         <section id="faq" className="scroll-mt-16 bg-black !py-16 md:!py-24">
             <div className="container mx-auto max-w-7xl px-4 md:px-6">
                 <div className="grid gap-x-14 gap-y-10 lg:grid-cols-12">
                     <div className="lg:col-span-4">
-                        <p className="mb-5 text-[11px] uppercase tracking-[0.14em] text-accent">FAQ</p>
-                        <h2 className="!text-3xl md:!text-[40px] md:!leading-[1.1] text-white">Common questions.</h2>
+                        <h2 className="font-logo !text-[36px] md:!text-[52px] !font-extralight !leading-[1.05] !tracking-[-0.02em] text-white">{tr("Common questions.")}</h2>
                     </div>
                     <div className="lg:col-span-8 space-y-12">
                         {GROUPS.map((group, g) => (
                             <div key={group.title}>
-                                <p className="mb-3 text-[11px] uppercase tracking-[0.14em] text-white/40">{group.title}</p>
+                                <p className="mb-3 text-[11px] uppercase tracking-[0.14em] text-white/40">{tr(group.title)}</p>
                                 <ul className="border-t border-white/10">
                                     {group.items.map(([q, a], n) => {
                                         const i = `${g}-${n}`;
@@ -65,12 +66,12 @@ const ProductFaq = () => {
                                         return (
                                             <li key={q} className="border-b border-white/10">
                                                 <button type="button" aria-expanded={expanded} aria-controls={`faq-${i}`} onClick={() => setOpen(expanded ? null : i)} className="flex w-full items-baseline justify-between gap-6 py-5 text-left">
-                                                    <span className={`text-[16px] md:text-[17px] font-medium transition-colors ${expanded ? "text-white" : "text-white/75 hover:text-white"}`}>{q}</span>
+                                                    <span className={`text-[16px] md:text-[17px] font-medium transition-colors ${expanded ? "text-white" : "text-white/75 hover:text-white"}`}>{tr(q)}</span>
                                                     <span aria-hidden="true" className={`flex-shrink-0 text-xl leading-none text-white/50 transition-transform duration-200 ${expanded ? "rotate-45" : ""}`}>+</span>
                                                 </button>
                                                 <div id={`faq-${i}`} className={`grid transition-[grid-template-rows] duration-300 ${expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
                                                     <p className="overflow-hidden pr-10 text-[15px] leading-relaxed text-white/60">
-                                                        <span className="block pb-6">{a.split(/(\[[^\]]+\])/).map((part, k) => (part.startsWith("[") ? <mark key={k} className="rounded-sm bg-[#FACC15]/15 px-1 text-[#FACC15]">{part}</mark> : part))}</span>
+                                                        <span className="block pb-6">{tr(a).split(/(\[[^\]]+\])/).map((part, k) => (part.startsWith("[") ? <mark key={k} className="rounded-sm bg-[#FACC15]/15 px-1 text-[#FACC15]">{part}</mark> : part))}</span>
                                                     </p>
                                                 </div>
                                             </li>

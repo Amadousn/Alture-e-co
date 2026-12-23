@@ -145,9 +145,10 @@ const DataBadge = ({ data }: { data: Data }) =>
 export const Spotlight = ({ item, feature, index }: { item: Indicator; feature: Feature; index: number }) => {
     const spots = feature.spots ?? [];
     return (
-        <div className={`relative mx-auto w-full max-w-[480px] overflow-hidden rounded-2xl border ${item.data === "real" ? "border-white/40 shadow-[0_0_60px_-10px_rgba(255, 255, 255,0.35)]" : "border-white/10"}`}>
-            <Image src={item.image} alt={`${item.name} on a TradingView chart`} width={1080} height={1350} className="block w-full" />
-            <svg viewBox="0 0 100 125" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+        <div className="glow-panel relative mx-auto aspect-[1080/934] w-full max-w-[600px] overflow-hidden">
+            {/* Only the chart of the image is shown: rows 301 to 1235 of its 1350. */}
+            <Image src={item.image} alt={`${item.name}: the indicator on a historical chart`} width={1080} height={1350} sizes="(min-width: 1024px) 560px, 100vw" className="absolute left-0 top-[-32.23%] block w-full max-w-none" />
+            <svg viewBox="0 27.87 100 86.48" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
                 <defs>
                     <mask id={`m-${item.id}`}>
                         <rect width="100" height="125" fill="white" />
@@ -162,7 +163,7 @@ export const Spotlight = ({ item, feature, index }: { item: Indicator; feature: 
                 ))}
             </svg>
             {spots.length > 0 && (
-                <span key={feature.name} className="spot-in absolute right-3 top-3 max-w-[70%] truncate rounded-sm bg-black/80 px-2 py-1 text-[12px] text-white backdrop-blur">
+                <span key={feature.name} className="spot-in absolute bottom-3 right-3 max-w-[70%] truncate rounded-sm bg-black/80 px-2 py-1 text-[12px] text-white backdrop-blur">
                     {feature.name}
                 </span>
             )}
@@ -177,7 +178,7 @@ const Section = ({ item, index }: { item: Indicator; index: number }) => {
         <section id={item.id} className="scroll-mt-20 bg-black !py-14 md:!py-20">
             <div className="container mx-auto max-w-7xl px-4 md:px-6">
                 <div className="grid grid-cols-1 items-start gap-x-16 gap-y-10 lg:grid-cols-12">
-                    <div className={`min-w-0 lg:col-span-6 lg:sticky lg:top-24 ${index % 2 ? "lg:order-2" : ""}`}>
+                    <div className={`min-w-0 lg:col-span-6 lg:sticky lg:top-28 ${index % 2 ? "lg:order-2" : ""}`}>
                         <Spotlight item={item} feature={feature} index={open} />
                     </div>
                     <div className={`min-w-0 lg:col-span-6 ${index % 2 ? "lg:order-1" : ""}`}>

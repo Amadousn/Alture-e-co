@@ -91,7 +91,7 @@ export default function AcademyHome({ member, name, hello, intro, modStats, next
     return (
         <div className="space-y-14">
             {/* ---------- 1. Continue learning ---------- */}
-            <div className="relative overflow-hidden rounded-2xl border border-white/10 p-6 md:p-10" style={{ background: `radial-gradient(90% 120% at 100% 0%, ${curColor}40 0%, transparent 55%), radial-gradient(70% 110% at 0% 100%, #5B8CFF33 0%, transparent 60%), radial-gradient(50% 70% at 60% 110%, #E955A826 0%, transparent 70%), #08090c` }}>
+            <div className="relative overflow-hidden glow-panel p-6 md:p-10" style={{ background: `radial-gradient(90% 120% at 100% 0%, ${curColor}40 0%, transparent 55%), radial-gradient(70% 110% at 0% 100%, #5B8CFF33 0%, transparent 60%), radial-gradient(50% 70% at 60% 110%, #E955A826 0%, transparent 70%), #08090c` }}>
                 <div className="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
                     <div>
                         <p className={label}>Alture Education · {member ? "Member" : "Free access"}</p>
@@ -104,7 +104,7 @@ export default function AcademyHome({ member, name, hello, intro, modStats, next
                                     <span className="mt-1.5 block text-[20px] font-medium text-white md:text-[24px]">{started ? next.title : "Start your learning journey"}</span>
                                     <span className="mt-1 block text-[13px] text-white/55">{started ? next.sub : next.title.replace(/^Start: /, "First lesson: ")}</span>
                                 </span>
-                                <span className="inline-flex w-fit shrink-0 items-center gap-3 rounded-md px-6 py-3.5 text-sm font-semibold text-black" style={{ background: next.color === DOWN ? DOWN : UP }}>
+                                <span className="inline-flex w-fit shrink-0 items-center gap-3 rounded-full px-6 py-3.5 text-sm font-semibold text-black" style={{ background: next.color === DOWN ? DOWN : UP }}>
                                     {started ? "Continue learning" : "Start"} <span className="transition-transform group-hover:translate-x-1">→</span>
                                 </span>
                             </Link>
@@ -218,13 +218,13 @@ export default function AcademyHome({ member, name, hello, intro, modStats, next
 const JourneyDetail = ({ sel, intro, modStats, member }: { sel: number; intro: Props["intro"]; modStats: HomeModule[]; member: boolean }) => {
     if (sel === 0)
         return (
-            <div key="intro" className="journey-in mt-6 grid gap-6 rounded-xl border p-5 md:grid-cols-[1fr_auto] md:items-center md:p-6" style={{ borderColor: `${INTRO_COLOR}55`, background: `linear-gradient(135deg, ${INTRO_COLOR}14, transparent 60%)` }}>
+            <div key="intro" className="journey-in mt-6 grid gap-6 rounded-3xl p-5 md:grid-cols-[1fr_auto] md:items-center md:p-6" style={{ background: `linear-gradient(135deg, ${INTRO_COLOR}14, transparent 60%)` }}>
                 <div>
                     <p className="text-[12px] font-medium" style={{ color: INTRO_COLOR }}>Introduction · Free</p>
                     <p className="mt-1 text-[20px] font-medium text-white">What trading is, and your first chart.</p>
                     <p className="mt-1.5 max-w-2xl text-[14px] text-white/60">What Bitcoin and the markets are, how a chart works, and a first simulated trade on real data. {intro.steps} of {intro.total} activities done.</p>
                 </div>
-                <Link href="/education/introduction" className="w-fit rounded-md px-5 py-3 text-sm font-semibold text-black" style={{ background: INTRO_COLOR }}>{intro.complete ? "Review" : intro.steps ? "Continue" : "Start"} the Introduction →</Link>
+                <Link href="/education/introduction" className="w-fit rounded-full px-5 py-3 text-sm font-semibold text-black" style={{ background: INTRO_COLOR }}>{intro.complete ? "Review" : intro.steps ? "Continue" : "Start"} the Introduction →</Link>
             </div>
         );
     const m = modStats[sel - 1];
@@ -232,14 +232,14 @@ const JourneyDetail = ({ sel, intro, modStats, member }: { sel: number; intro: P
     const p = PLAIN[m.n];
     const access = m.open === m.lessons.length ? (member ? "Member" : "Open") : m.open ? `${m.open} of ${m.lessons.length} lessons free` : "Opens with the programme";
     return (
-        <div key={sel} className="journey-in mt-6 grid gap-6 rounded-xl border p-5 md:p-6 lg:grid-cols-[1.1fr_1fr]" style={{ borderColor: `${c}55`, background: `linear-gradient(135deg, ${c}14, transparent 60%)` }}>
+        <div key={sel} className="journey-in mt-6 grid gap-6 rounded-3xl p-5 md:p-6 lg:grid-cols-[1.1fr_1fr]" style={{ background: `linear-gradient(135deg, ${c}14, transparent 60%)` }}>
             <div>
                 <p className="text-[12px] font-medium" style={{ color: c }}>Module {m.n} · {p.stage} · {access}</p>
                 <p className="mt-1 text-[22px] font-medium text-white">{m.title}</p>
                 <p className="mt-2 text-[14px] leading-relaxed text-white/65">{p.plain}</p>
                 <p className="mt-4 text-[11px] uppercase tracking-[0.14em] text-white/40">By the end</p>
                 <ul className="mt-2 space-y-1.5 text-[13.5px] text-white/80">{p.after.map((a) => <li key={a} className="flex gap-2"><span style={{ color: c }}>✓</span>{a}</li>)}</ul>
-                <Link href={m.open ? `/education/module/${m.n}` : "/education/programme#buy"} className="mt-5 inline-block rounded-md px-5 py-3 text-sm font-semibold text-black" style={{ background: m.open ? c : "#ffffff" }}>{m.open ? (m.finished ? "Continue the module →" : "Open the module →") : "See how to join →"}</Link>
+                <Link href={m.open ? `/education/module/${m.n}` : "/education/programme#buy"} className="mt-5 inline-block rounded-full px-5 py-3 text-sm font-semibold text-black" style={{ background: m.open ? c : "#ffffff" }}>{m.open ? (m.finished ? "Continue the module →" : "Open the module →") : "See how to join →"}</Link>
             </div>
             <ol className="space-y-1.5">
                 {m.lessonsX.map((l) => (

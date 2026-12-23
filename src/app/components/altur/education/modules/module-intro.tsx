@@ -136,7 +136,7 @@ const VISUAL: Record<number, { draw: (c: string) => React.ReactNode; note: strin
 export default function ModuleIntro({ n, title, line, color, finished, total, back }: { n: number; title: string; line: string; color: string; finished: number; total: number; back: React.ReactNode }) {
     const v = VISUAL[n];
     return (
-        <div className="relative overflow-hidden rounded-2xl border border-white/10 p-6 md:p-10" style={{ background: `radial-gradient(90% 120% at 100% 0%, ${color}38 0%, transparent 55%), radial-gradient(70% 110% at 0% 100%, #5B8CFF22 0%, transparent 60%), #08090c` }}>
+        <div className="relative overflow-hidden glow-panel p-6 md:p-10" style={{ background: `radial-gradient(90% 120% at 100% 0%, ${color}38 0%, transparent 55%), radial-gradient(70% 110% at 0% 100%, #5B8CFF22 0%, transparent 60%), #08090c` }}>
             <div className="relative grid gap-8 lg:grid-cols-[1fr_440px] lg:items-center">
                 <div>
                     {back}

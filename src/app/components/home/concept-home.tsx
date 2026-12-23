@@ -9,7 +9,7 @@ import Ticker from "./ticker";
 const MAIN = { src: "/images/alturelock/cockpit.jpg", alt: "The AltureLock terminal: chart, rules, alarms and the market in one screen" };
 const SMALL = [
     { label: "Trading Journal", src: "/images/home/journal-empty.jpg", alt: "The Trading Journal before a first import", href: "/journal" },
-    { label: "Indicators", src: "/images/indicators/orderflow.jpg", alt: "Order Flow CVD on a TradingView chart", href: "/indicators" },
+    { label: "Indicators", src: "/images/alturelock/indicator-chart.jpg", alt: "The Alture & Co indicator on a Bitcoin chart in TradingView", href: "/indicators" },
     { label: "Education", src: "/images/education/inside-academy.jpg", alt: "The Alture Academy dashboard", href: "/education" },
 ];
 const NAV = [
@@ -24,7 +24,7 @@ export default function ConceptHome() {
     return (
         <div className="bg-black">
             <section className="relative overflow-hidden !py-0">
-                <div className="relative z-20 mt-[112px] w-full border-b border-white/[0.06] md:mt-[124px]">
+                <div className="relative z-20 mt-[112px] w-full md:mt-[124px]">
                     <Ticker />
                 </div>
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_75%_40%,rgba(77,208,225,0.08),transparent_70%)]" />
@@ -32,7 +32,7 @@ export default function ConceptHome() {
                     <div className="lg:col-span-5">
                         <p className="text-[11px] uppercase tracking-[0.32em] text-white/45">Alture &amp; Co.</p>
                         <h1 className="mt-6 font-sans !text-[44px] !font-light !leading-[1.04] !tracking-[-0.03em] text-white sm:!text-[56px] lg:!text-[62px]">
-                            For traders who follow their <span className="text-[#4DD0E1]">rules</span>.
+                            You have rules. <span className="text-[#4DD0E1]">Keep them.</span>
                         </h1>
                         <p className="mt-6 max-w-md text-[15px] leading-relaxed text-white/60">
                             AltureLock, the Trading Journal, TradingView indicators and a structured trading programme. Read-only on your exchange. Every decision stays yours.
@@ -52,7 +52,7 @@ export default function ConceptHome() {
                     </div>
 
                     <figure className="min-w-0 lg:col-span-7">
-                        <Link href="/alturelock" className={`block ${frame} transition hover:border-white/25`}>
+                        <Link href="/alturelock" className="glow-panel block overflow-hidden">
                             <Image src={MAIN.src} alt={MAIN.alt} width={2400} height={1500} priority sizes="(min-width: 1024px) 720px, 100vw" className="block h-auto w-full" />
                         </Link>
                         <div className="mt-3 grid grid-cols-3 gap-3">

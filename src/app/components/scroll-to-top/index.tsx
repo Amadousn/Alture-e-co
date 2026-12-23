@@ -1,7 +1,6 @@
 'use client'
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Icon } from "@iconify/react";
 
 export default function ScrollToTop() {
   const [isVisible, setIsVisible] = useState(false);
@@ -37,12 +36,11 @@ export default function ScrollToTop() {
         <button
           onClick={scrollToTop}
           aria-label="scroll to top"
-          className="group flex h-12 w-12 items-center justify-center rounded-full border border-[#FFFFFF] bg-black/60 backdrop-blur-md text-[#FFFFFF] shadow-[0_0_20px_rgba(255, 255, 255,0.2)] transition-all duration-500 ease-out hover:bg-[#FFFFFF] hover:text-black hover:scale-110 hover:shadow-[0_0_30px_rgba(255, 255, 255,0.6)]"
+          className="group flex h-12 w-12 items-center justify-center rounded-full bg-white/[0.12] backdrop-blur-md text-[#FFFFFF] shadow-[0_0_20px_rgba(255, 255, 255,0.2)] transition-all duration-500 ease-out hover:bg-[#FFFFFF] hover:text-black hover:scale-110 hover:shadow-[0_0_30px_rgba(255, 255, 255,0.6)]"
         >
-          <Icon
-            icon="ph:arrow-up-thin"
-            className="h-6 w-6 transition-transform duration-300 group-hover:-translate-y-1"
-          />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-5 w-5 transition-transform duration-300 group-hover:-translate-y-1">
+            <path d="M12 20V4M5 11l7-7 7 7" />
+          </svg>
         </button>
       )}
     </div>

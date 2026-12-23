@@ -604,7 +604,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
     ];
 
     return (
-        <div style={vars} className={`bg-[var(--j-bg)] [background-image:var(--j-glow,none)] text-[var(--j-ink)] ${framed ? "-mx-4 px-3 pb-8 pt-4 md:mx-0 md:rounded-[var(--j-radius,12px)] md:border md:border-white/10 md:px-6 md:pt-6" : "-mx-4 -mt-6 min-h-[calc(100dvh-49px)] px-4 pb-16 pt-6 md:-mx-8 md:px-8 xl:-mx-10 xl:px-10"}`}>
+        <div style={vars} className={`bg-[var(--j-bg)] [background-image:var(--j-glow,none)] bg-fixed text-[var(--j-ink)] ${framed ? "-mx-4 px-3 pb-8 pt-4 md:mx-0 md:rounded-[var(--j-radius,12px)] md:px-6 md:pt-6" : "-mx-4 -mt-6 min-h-[calc(100dvh-49px)] px-4 pb-16 pt-6 md:-mx-8 md:px-8 xl:-mx-10 xl:px-10"}`}>
             {/* Period, theme and sharing */}
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 text-[13px]">
                 <span className="-mx-3 flex w-[calc(100%+1.5rem)] gap-1 overflow-x-auto whitespace-nowrap px-3 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:overflow-visible sm:px-0">
@@ -619,7 +619,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                     <span className="opacity-50">–</span>
                     <input type="date" aria-label="To" value={custom.to} onChange={(e) => { setCustom({ ...custom, to: e.target.value }); if (custom.from) setPreset("custom"); }} className="!w-[8.6rem] !border-0 !bg-transparent !p-0 !text-[13px] !text-inherit" />
                 </span>
-                <span className="ml-auto flex items-center gap-4">
+                <span className="flex w-full flex-wrap items-center gap-x-4 gap-y-2.5 whitespace-nowrap sm:ml-auto sm:w-auto">
                     {status && <span className="hidden text-[12.5px] text-[var(--j-mu)] 2xl:inline">{status}</span>}
                     {reviewable && (
                         <>
@@ -672,13 +672,13 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                 const redDays = days.filter((v) => v < 0).length;
                 const avgW = stats.wins ? stats.averageWin : 0;
                 const avgL = stats.losses ? Math.abs(stats.averageLoss) : 0;
-                const cell = "min-w-0 border-t border-[var(--j-line)] px-4 py-3.5 sm:border-l xl:border-t-0";
+                const cell = "min-w-0 rounded-[18px] bg-[var(--j-s1)] px-4 py-4";
                 const head = (k: string, text = k) => <p className="truncate text-[11px] uppercase tracking-[0.1em] text-[var(--j-mu)]" title={DEFINE[k]}>{text}</p>;
                 const big = "mt-1.5 font-mono text-[20px] leading-none";
                 const small = "mt-1.5 truncate text-[11px] text-[var(--j-fa)]";
                 return (
-                    <Module label="Overview" className="!py-0 mt-4 grid grid-cols-2 overflow-hidden sm:grid-cols-3 xl:grid-cols-[1.5fr_repeat(6,minmax(0,1fr))]">
-                        <div className="col-span-2 px-4 py-3.5 sm:col-span-3 xl:col-span-1">
+                    <section aria-label="Overview" className="!bg-transparent !py-0 mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-[1.5fr_repeat(6,minmax(0,1fr))]">
+                        <div className="col-span-2 rounded-[18px] bg-[var(--j-s1)] px-5 py-4 sm:col-span-3 xl:col-span-1">
                             <p className="text-[11px] uppercase tracking-[0.1em] text-[var(--j-mu)]" title="Realised result of closed trades, after fees. Open positions count once closed.">Net P&amp;L · {range.label}</p>
                             <p className={`mt-1.5 leading-none tracking-tight ${inRange.length ? `font-logo text-[30px] font-extralight ${tone(stats.totalPnl)}` : "text-[22px] text-[var(--j-fa)]"}`}>{inRange.length ? money(stats.totalPnl) : "No trades yet"}</p>
                             {inRange.length ? (
@@ -692,7 +692,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                                 <p className="mt-2 text-[12px] text-[var(--j-fa)]">{ordered.length ? "Choose another period" : ""}</p>
                             )}
                         </div>
-                        <div className={`${cell} border-l`}>
+                        <div className={cell}>
                             {head("Win rate")}
                             <p className={big}>{inRange.length ? `${Math.round(stats.winRate)}%` : empty}</p>
                             <p className={small}>{inRange.length ? <><span className="text-[var(--j-up)]">{stats.wins} won</span> · <span className="text-[var(--j-dn)]">{stats.losses} lost</span></> : ""}</p>
@@ -702,7 +702,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                             <p className={`${big} ${stats.profitFactor === null ? "" : stats.profitFactor >= 1 ? "text-[var(--j-up)]" : "text-[var(--j-dn)]"}`}>{stats.profitFactor === null ? empty : stats.profitFactor.toFixed(2)}</p>
                             <p className={small}>{stats.profitFactor === null ? (stats.losses === 0 && stats.wins ? "No losing trade" : "") : "Above 1 earns"}</p>
                         </div>
-                        <div className={`${cell} border-l`}>
+                        <div className={cell}>
                             {head("Day win rate")}
                             <p className={big}>{days.length ? `${Math.round((greenDays / Math.max(1, greenDays + redDays)) * 100)}%` : empty}</p>
                             <p className={small}>{days.length ? `${greenDays} green · ${redDays} red days` : ""}</p>
@@ -717,7 +717,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                                 {plannedRR !== null && <span title="Take profit against stop loss, on trades where both were set"> · plan 1 : {plannedRR.toFixed(1)}</span>}
                             </p>
                         </div>
-                        <div className={`${cell} border-l`}>
+                        <div className={cell}>
                             {head("Trades")}
                             <p className={big}>{inRange.length ? stats.totalTrades : empty}</p>
                             <p className={small}>{inRange.length ? `${days.length} trading ${days.length === 1 ? "day" : "days"}` : ""}</p>
@@ -727,7 +727,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                             <p className={`${big} ${inRange.length && stats.maxDrawdown >= 0.005 ? "text-[var(--j-dn)]" : ""}`}>{inRange.length ? (stats.maxDrawdown < 0.005 ? "–" : hidden ? `−${MASK}` : `−$${stats.maxDrawdown.toLocaleString("en-US", { maximumFractionDigits: 0 })}`) : empty}</p>
                             <p className={small}>{inRange.length ? (stats.maxDrawdown < 0.005 ? "No drawdown yet" : "Deepest fall from a high") : ""}</p>
                         </div>
-                    </Module>
+                    </section>
                 );
             })()}
 
@@ -799,8 +799,8 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                                                         aria-pressed={day === k}
                                                         aria-label={`${longDay(k)}${list.length ? `, ${list.length} ${list.length === 1 ? "trade" : "trades"}, ${money(total)}${wl.rate !== null ? `, ${wl.rate}% won` : ""}` : ", no trade"}${notes?.[k] ? ", has a note" : ""}`}
                                                         onClick={() => selectDay(k)}
-                                                        className={`flex h-[58px] min-w-0 flex-col justify-between overflow-hidden rounded-lg p-1 text-left transition-transform hover:-translate-y-0.5 sm:h-[86px] sm:p-2 ${day === k ? "ring-1 ring-[var(--j-ink)]" : k === today ? "ring-1 ring-[var(--j-fa)]" : list.length ? "" : "hover:bg-[var(--j-s2)]"} ${outside ? "opacity-45" : ""}`}
-                                                        style={{ background: list.length ? (total >= 0 ? "var(--j-upbg)" : "var(--j-dnbg)") : "transparent" }}
+                                                        className={`flex h-[58px] min-w-0 flex-col justify-between overflow-hidden rounded-[14px] p-1 text-left transition-[transform,box-shadow] hover:shadow-[inset_0_0_0_99px_rgba(127,130,145,0.12)] sm:h-[86px] sm:p-2 ${day === k ? "ring-1 ring-[var(--j-ink)]" : ""} ${outside ? "opacity-45" : ""}`}
+                                                        style={{ background: list.length ? (total >= 0 ? "var(--j-upbg)" : "var(--j-dnbg)") : k === today ? "var(--j-s3)" : "transparent" }}
                                                     >
                                                         <span className="flex items-center justify-between">
                                                             <span className={`text-[12px] ${k === today ? "font-semibold text-[var(--j-ink)]" : "text-[var(--j-mu)]"}`}>{i + 1}</span>
@@ -823,7 +823,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                                                     </button>
                                                 );
                                             })}
-                                            <div className={`hidden min-w-0 flex-col justify-between rounded-lg border-l-2 py-1.5 pl-3 pr-1 sm:flex ${wk.list.length ? (wk.total >= 0 ? "border-[var(--j-up)]" : "border-[var(--j-dn)]") : "border-[var(--j-line)]"}`} title={wk.crosses ? "Only the days of this month are counted, so the weeks add up to the month." : undefined}>
+                                            <div className={`hidden min-w-0 flex-col justify-between py-1.5 pl-3 pr-1 sm:flex`} title={wk.crosses ? "Only the days of this month are counted, so the weeks add up to the month." : undefined}>
                                                 <span className="text-[11px] text-[var(--j-mu)]">Week {wk.r + 1}</span>
                                                 {wk.list.length ? (
                                                     <span className="block leading-tight">

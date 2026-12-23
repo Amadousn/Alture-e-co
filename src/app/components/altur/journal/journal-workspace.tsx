@@ -31,7 +31,7 @@ export const AccountWorkspace = () => {
     }, [all]);
     const rows: ["all" | SampleAccount, string, string][] = [["all", "All accounts", "Consolidated"], ...SAMPLE_ACCOUNTS.map((a) => [a.id, a.name, SOURCE[a.id]] as ["all" | SampleAccount, string, string])];
     return (
-        <div className="overflow-hidden rounded-[14px] border border-white/10 bg-[#07070a] shadow-[0_40px_120px_rgba(0,0,0,0.6)]">
+        <div className="glow-panel overflow-hidden">
             <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-2.5">
                 <div className="flex gap-1.5" aria-hidden="true">{[0, 1, 2].map((i) => <span key={i} className="h-2.5 w-2.5 rounded-full bg-white/10" />)}</div>
                 <span className="text-[11.5px] text-white/40">AltureLock · Journal</span>

@@ -1,0 +1,69 @@
+/* Kept in its own file: globals.css uses @apply border, which would copy these selectors into its own. */
+/* ---- The glow finish (2026-12-23) ---------------------------------------
+   No hairline boxes: surfaces are filled and rounded, and the main screens are
+   lit from behind, cyan on the left and pink on the right. Active on every page
+   that carries #site (the site layout), pop-ups included. The selectors weigh
+   little on purpose, so state colours (right, wrong, up, down) still win. */
+:where(body:has(#site)) :is([class~="border-white/5"], [class~="border-white/10"], [class~="border-white/12"], [class~="border-white/15"], [class~="border-white/20"], [class~="border-white/25"], [class~="border-white/30"], [class~="border-white/35"], [class~="border-white/40"], [class~="border-white/[0.05]"], [class~="border-white/[0.06]"], [class~="border-white/[0.07]"], [class~="border-white/[0.08]"]):where(.border) {
+    border-color: transparent;
+}
+/* A box that only had an outline gets a soft fill instead. */
+:where(body:has(#site)) :where([class*="border-white/"]).border:where(:not([class^="bg-"]):not([class*=" bg-"])) {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+:where(body:has(#site)) :where(button, a)[class*="border-white/"]:where(.border):hover {
+    border-color: transparent;
+    background-color: rgba(255, 255, 255, 0.13);
+}
+:where(body:has(#site)) :where(button, a)[class*="border-white/"][class*="bg-white"]:where(.border):not([class*="bg-white/"]):hover { background-color: #e4e4e8; }
+/* Selected: filled, not outlined. */
+:where(body:has(#site)) :where(button).border-white:where(.border) {
+    border-color: transparent;
+    background-color: rgba(255, 255, 255, 0.18);
+    box-shadow: none;
+}
+/* Separators: barely there inside a list, gone between sections. */
+:where(body:has(#site)) :where([class*="border-white/"]):is(.border-t, .border-b, .border-l, .border-r, .border-y):where(:not(.border):not(a):not(button)) {
+    border-color: rgba(255, 255, 255, 0.05);
+}
+:where(body:has(#site)) :is(section, header, aside, main):is(.border-t, .border-b, .border-r) { border-color: transparent; }
+/* Corners */
+:where(body:has(#site)) :where(.border):is(.rounded-sm, .rounded-md, .rounded-lg) { border-radius: 14px; }
+:where(body:has(#site)) :where(.border):is(.rounded-xl, .rounded-\[10px\], .rounded-\[12px\]) { border-radius: 20px; }
+:where(body:has(#site)) :where(.border).rounded-2xl { border-radius: 24px; }
+:where(body:has(#site)) :where(a, button):is(.rounded-sm, .rounded-md, .rounded-lg):where(.bg-white, [class*="bg-[#4DD0E1]"]) { border-radius: 999px; }
+/* Ruled grids become separate soft tiles. */
+:where(body:has(#site)) :is(.gap-px, .space-y-px):where([class*="bg-white/"]) {
+    background-color: transparent;
+    border-color: transparent;
+    border-radius: 0;
+    overflow: visible;
+}
+:where(body:has(#site)) .gap-px:where([class*="bg-white/"]) { gap: 10px; }
+:where(body:has(#site)) .space-y-px:where([class*="bg-white/"]) > * + * { margin-top: 8px; }
+:where(body:has(#site)) :is(.gap-px, .space-y-px):where([class*="bg-white/"]) > * {
+    border-radius: 18px;
+    background-color: rgba(255, 255, 255, 0.045);
+}
+/* Fields */
+:where(body:has(#site)) :is(input, select, textarea)[class*="!border-white/"] {
+    border-color: transparent !important;
+    background-color: #1a1b20 !important;
+    border-radius: 12px !important;
+}
+:where(body:has(#site)) :is(input, select, textarea)[class*="!border-white/"]:focus { border-color: rgba(77, 208, 225, 0.6) !important; }
+
+/* A main screen, lit from behind. */
+.glow-panel {
+    border: 0 !important;
+    border-radius: 24px !important;
+    background-color: #07080b;
+    box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.05), -60px 10px 150px -20px rgba(77, 208, 225, 0.4), 60px 40px 150px -20px rgba(233, 85, 168, 0.34);
+}
+@media (max-width: 767px) {
+    .glow-panel {
+        border-radius: 20px !important;
+        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.05), -14px 4px 60px -14px rgba(77, 208, 225, 0.36), 14px 18px 60px -14px rgba(233, 85, 168, 0.3);
+    }
+}
+:where(body:has(#site)) button:where(.rounded-lg, .rounded-md)[class*="bg-[var(--j-active)]"] { border-radius: 999px; }

@@ -47,7 +47,7 @@ const FullScreenHint = () => {
     };
     if (!show) return null;
     return (
-        <div className="hidden border-b border-white/10 bg-white/[0.04] md:block">
+        <div className="hidden md:block">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5 md:px-6">
                 <p className="text-[13px] text-white/80">The charts and exercises are easier to follow in full screen.</p>
                 <button type="button" onClick={() => { close(); document.documentElement.requestFullscreen().catch(() => {}); }} className="whitespace-nowrap rounded-full border border-white/35 px-3.5 py-1 text-[12px] font-semibold text-white transition-colors hover:border-[#4DD0E1] hover:text-[#4DD0E1]">Go full screen</button>
@@ -62,7 +62,7 @@ const EduBar = ({ percent }: { percent: number | null }) => {
     const path = usePathname();
     useStudyClock();
     return (
-        <header className="sticky top-0 z-40 border-b border-white/10 bg-black/90 backdrop-blur">
+        <header className="sticky top-0 z-40 bg-[#050607]/75 backdrop-blur-xl">
             <div className="mx-auto flex max-w-7xl items-center gap-x-3 md:gap-x-8 px-4 md:px-6 py-3">
                 <Link href="/education" className="flex items-baseline gap-3 whitespace-nowrap">
                     <span className="font-logo text-xl font-extralight text-white">
