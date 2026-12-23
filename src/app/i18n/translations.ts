@@ -25,7 +25,6 @@ type Dictionary = {
         subtext: string;
     };
     offer: {
-        trading: { label: string; title: string; description: string; cta: string };
         alturelock: { label: string; title: string; description: string; cta: string };
         journal: { label: string; title: string; description: string; cta: string };
         education: { label: string; title: string; description: string; cta: string };
@@ -111,12 +110,6 @@ export const translations: Record<Language, Dictionary> = {
             subtext: "AltureLock, the Trading Journal, TradingView indicators and a structured trading programme. Read-only on your exchange. Every decision stays yours.",
         },
         offer: {
-            trading: {
-                label: "Proprietary Trading",
-                title: "Proprietary Trading",
-                description: "A Dubai-based desk. Our own capital. Our own strategies. A structured approach to crypto markets and risk management.",
-                cta: "Performance on request →",
-            },
             alturelock: {
                 label: "Trading Rules System",
                 title: "AltureLock",
@@ -216,12 +209,6 @@ export const translations: Record<Language, Dictionary> = {
             subtext: "AltureLock, le Trading Journal, des indicateurs TradingView et une formation structurée. En lecture seule sur votre exchange : chaque décision reste la vôtre.",
         },
         offer: {
-            trading: {
-                label: "Trading Propriétaire",
-                title: "Trading Propriétaire",
-                description: "Un desk basé à Dubaï. Nos capitaux. Nos stratégies. Une approche structurée des marchés crypto et de la gestion du risque.",
-                cta: "Performance sur demande →",
-            },
             alturelock: {
                 label: "Système de règles de trading",
                 title: "AltureLock",
@@ -320,12 +307,6 @@ export const translations: Record<Language, Dictionary> = {
             subtext: "Una società di trading con sede a Dubai che sviluppa strategie proprietarie, strumenti di trading e formazione strutturata per i mercati crypto.",
         },
         offer: {
-            trading: {
-                label: "Trading Proprietario",
-                title: "Trading Proprietario",
-                description: "Un desk con sede a Dubai. Il nostro capitale. Le nostre strategie. Un approccio strutturato ai mercati crypto e alla gestione del rischio.",
-                cta: "Performance su richiesta →",
-            },
             alturelock: {
                 label: "Sistema di regole di trading",
                 title: "AltureLock",
@@ -424,12 +405,6 @@ export const translations: Record<Language, Dictionary> = {
             subtext: "Трейдинговая компания из Дубая: собственные стратегии, инструменты для трейдинга и системное обучение для крипторынка.",
         },
         offer: {
-            trading: {
-                label: "Проприетарный трейдинг",
-                title: "Проприетарный Трейдинг",
-                description: "Деск в Дубае. Собственный капитал. Собственные стратегии. Системный подход к крипторынку и управлению рисками.",
-                cta: "Показатели по запросу →",
-            },
             alturelock: {
                 label: "Система торговых правил",
                 title: "AltureLock",

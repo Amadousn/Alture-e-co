@@ -27,7 +27,7 @@ const sections = [
     {
         heading: "Not a licensed advisor",
         body: [
-            "Alture & Co. is not a licensed financial advisor or fund manager. Any capital allocation arrangements are handled on an individual, direct basis and are not open to public investment.",
+            "Alture & Co. is not a licensed financial advisor or fund manager.",
         ],
     },
     {
