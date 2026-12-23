@@ -31,8 +31,8 @@ export default function ConceptHome() {
                 <div className="container relative mx-auto grid max-w-7xl gap-12 px-4 pb-20 pt-14 md:px-6 md:pt-20 lg:grid-cols-12 lg:items-center lg:gap-10">
                     <div className="lg:col-span-5">
                         <p className="text-[11px] uppercase tracking-[0.32em] text-white/45">Alture &amp; Co.</p>
-                        <h1 className="mt-6 font-logo !text-[44px] !font-extralight !leading-[1.04] !tracking-[-0.02em] text-white sm:!text-[56px] lg:!text-[62px]">
-                            Trading software for traders who follow their <span className="text-[#4DD0E1]">rules</span>.
+                        <h1 className="mt-6 font-sans !text-[44px] !font-light !leading-[1.04] !tracking-[-0.03em] text-white sm:!text-[56px] lg:!text-[62px]">
+                            For traders who follow their <span className="text-[#4DD0E1]">rules</span>.
                         </h1>
                         <p className="mt-6 max-w-md text-[15px] leading-relaxed text-white/60">
                             AltureLock, the Trading Journal, TradingView indicators and a structured trading programme. Read-only on your exchange. Every decision stays yours.

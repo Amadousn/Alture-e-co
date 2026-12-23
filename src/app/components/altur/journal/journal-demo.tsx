@@ -77,7 +77,7 @@ const sized = (instrument: string, quantity: number) => {
 export const SAMPLE_ACCOUNTS = [
     { id: "main", name: "Bybit · Main" },
     { id: "sub", name: "Bybit · Account 02" },
-    { id: "prop", name: "Prop firm · 50K · Tradovate" },
+    { id: "prop", name: "Prop firm · 150K · Tradovate" },
 ] as const;
 export type SampleAccount = (typeof SAMPLE_ACCOUNTS)[number]["id"];
 export const accountOf = (i: number): SampleAccount => (i % 3 === 2 ? "sub" : "main");
@@ -238,6 +238,40 @@ export async function anchorSample(data: { trades: ClosedTrade[]; positions: Ope
     return { trades: trades.sort((a, b) => b.closedAt - a.closedAt), positions };
 }
 
+
+// Each account lands near a set net result per month, uneven from month to month
+// (main about $9K, second about $1.2K, funded about $8K, so about $18K in all). Sizes are scaled, prices
+// are kept, so every fee and result on a trade still agrees with its prices.
+const MONTH_TARGET: Record<SampleAccount, number[]> = { main: [9342, 8717, 9618, 8986], sub: [1183, 1461, 968, 1274], prop: [7861, 8293, 7538, 8147] };
+const accountOfTrade = (t: ClosedTrade): SampleAccount => (t.id.startsWith("prop-") ? "prop" : accountOf(Number(t.id.slice(7))));
+export function toMonthTargets<T extends { trades: ClosedTrade[]; positions: OpenPosition[] }>(data: T): T {
+    const groups = new Map<string, ClosedTrade[]>();
+    for (const t of data.trades) {
+        const d = new Date(t.closedAt);
+        const key = `${accountOfTrade(t)}|${d.getUTCFullYear()}-${d.getUTCMonth()}`;
+        groups.set(key, [...(groups.get(key) ?? []), t]);
+    }
+    const factor = new Map<string, number>();
+    for (const [key, list] of groups) {
+        const net = list.reduce((sum, t) => sum + t.profitLoss, 0);
+        const [acc, ym] = key.split("|");
+        const [y, m] = ym.split("-").map(Number);
+        const list4 = MONTH_TARGET[acc as SampleAccount];
+        const target = list4[(y * 12 + m) % list4.length];
+        factor.set(key, net > 0 ? Math.min(40, Math.max(0.5, target / net)) : 1);
+    }
+    const trades = data.trades.map((t) => {
+        const d = new Date(t.closedAt);
+        const f = factor.get(`${accountOfTrade(t)}|${d.getUTCFullYear()}-${d.getUTCMonth()}`) ?? 1;
+        if (f === 1) return t;
+        const prop = t.id.startsWith("prop-");
+        const quantity = prop ? Math.max(1, Math.round(t.quantity * f)) : Number((t.quantity * f).toPrecision(4));
+        const k = quantity / t.quantity;
+        return { ...t, quantity, positionSize: cents(t.positionSize * k), fee: cents((t.fee ?? 0) * k), profitLoss: cents(t.profitLoss * k) } as ClosedTrade;
+    });
+    return { ...data, trades };
+}
+
 export function useSample(account?: SampleAccount) {
     const [data, setData] = useState<{ trades: ClosedTrade[]; positions: OpenPosition[] } | null>(null);
     useEffect(() => {
@@ -249,7 +283,7 @@ export function useSample(account?: SampleAccount) {
         const settle = (value: typeof base) => {
             if (cancelled || settled) return;
             settled = true;
-            setData(value);
+            setData(toMonthTargets(value));
         };
         const timer = setTimeout(() => settle(base), 2500);
         anchorSample(base).then(settle).catch(() => settle(base));

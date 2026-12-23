@@ -79,7 +79,7 @@ const AltureLock = () => {
     return (
         <section className="bg-black !py-12 md:!py-16">
             <div className="container mx-auto max-w-7xl px-4 md:px-6">
-                <Index n="01" name="AltureLock" />
+                <Index n="03" name="AltureLock" />
                 <div className="mt-10 grid gap-x-14 gap-y-6 lg:grid-cols-12 lg:items-end">
                     <h2 className={`lg:col-span-6 ${title}`}>Alture<span className="font-normal">Lock</span></h2>
                     <div className="lg:col-span-6">
@@ -166,7 +166,7 @@ const Indicators = () => {
     return (
         <section className="bg-black !py-12 md:!py-16">
             <div className="container mx-auto max-w-7xl px-4 md:px-6">
-                <Index n="03" name="TradingView Indicators" />
+                <Index n="04" name="TradingView Indicators" />
                 <div className="mt-10 grid gap-x-14 gap-y-6 lg:grid-cols-12 lg:items-end">
                     <h2 className={`lg:col-span-6 ${title}`}>Indicators</h2>
                     <p className={`lg:col-span-6 ${lead}`}>Volume Profile, footprint and order flow on your TradingView chart. <span className="text-white">Live on TradingView now.</span></p>
@@ -214,7 +214,7 @@ const Education = ({ PROGRAMME }: { PROGRAMME: OutlineModule[] }) => {
     return (
         <section className="bg-black !py-12 md:!py-16">
             <div className="container mx-auto max-w-7xl px-4 md:px-6">
-                <Index n="04" name="Alture Education" />
+                <Index n="01" name="Alture Education" />
                 <div className="mt-10 grid gap-x-14 gap-y-6 lg:grid-cols-12 lg:items-end">
                     <h2 className={`lg:col-span-6 ${title}`}>Education</h2>
                     <p className={`lg:col-span-6 ${lead}`}>A structured programme from zero: {PROGRAMME.length} modules, {total} lessons, each built on exercises and real charts, with your own dashboard to follow where you are.</p>
@@ -324,10 +324,10 @@ const Prices = () => {
 const HomeProducts = ({ programme }: { programme: OutlineModule[] }) => (
     <div id="what-we-offer">
         <style>{`@keyframes hp-in{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion: reduce){[style*=hp-in]{animation:none!important}}`}</style>
-        <AltureLock />
-        <Journal />
-        <Indicators />
         <Education PROGRAMME={programme} />
+        <Journal />
+        <AltureLock />
+        <Indicators />
         <Prices />
     </div>
 );
