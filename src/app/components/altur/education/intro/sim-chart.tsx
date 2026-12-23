@@ -1,6 +1,8 @@
 "use client";
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from "react";
+import { useLanguage } from "@/app/i18n/language-context";
+import { introLine } from "@/app/i18n/intro-copy";
 import type { Candle } from "@/utils/education-chart-data";
 import { corners, priceAt, Side } from "@/utils/education-sim";
 
@@ -84,6 +86,9 @@ function replayed(minutes: Candle[], side: Side | null, at: number): Candle[] {
 const SimChart = forwardRef<SimChartHandle, Props>(function SimChart(props, ref) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const latest = useRef(props);
+    // The words drawn on the canvas follow the chosen language.
+    const { language } = useLanguage();
+    const french = useRef(false);
     latest.current = props;
     // The view: pixels per candle, the candle index at the right edge, and a price range once the learner has set one by hand.
     const view = useRef<{ bar: number; right: number; range: [number, number] | null; follow: boolean; set: boolean }>({ bar: 10, right: 0, range: null, follow: true, set: false });
@@ -95,6 +100,7 @@ const SimChart = forwardRef<SimChartHandle, Props>(function SimChart(props, ref)
     const font = useRef("sans-serif");
 
     const draw = useCallback(() => {
+        const say = (line: string) => (french.current ? introLine(line) : line);
         const canvas = canvasRef.current;
         const ctx = canvas?.getContext("2d");
         if (!canvas || !ctx) return;
@@ -297,7 +303,7 @@ const SimChart = forwardRef<SimChartHandle, Props>(function SimChart(props, ref)
             if (swing.label) {
                 ctx.fillStyle = "rgba(255,255,255,0.75)";
                 ctx.textAlign = "center";
-                ctx.fillText(swing.label, clamp(px, 44, plotW - 44), swing.kind === "high" ? py - 13 : py + 14);
+                ctx.fillText(say(swing.label), clamp(px, 44, plotW - 44), swing.kind === "high" ? py - 13 : py + 14);
             }
         }
         ctx.lineWidth = 1;
@@ -316,7 +322,7 @@ const SimChart = forwardRef<SimChartHandle, Props>(function SimChart(props, ref)
             ctx.setLineDash([]);
             ctx.globalAlpha = 1;
             ctx.textAlign = "left";
-            const wide = ctx.measureText(level.label).width + 12;
+            const wide = ctx.measureText(say(level.label)).width + 12;
             // A hint's name sits at the right, clear of the learner's own levels at the left.
             const left = level.tone === "hint" ? plotW - wide - 10 : 8;
             ctx.fillStyle = "#000000";
@@ -324,7 +330,7 @@ const SimChart = forwardRef<SimChartHandle, Props>(function SimChart(props, ref)
             ctx.strokeStyle = TONE[level.tone];
             ctx.strokeRect(left + 0.5, py - 8.5, wide, 17);
             ctx.fillStyle = TONE[level.tone];
-            ctx.fillText(level.label, left + 6, py + 0.5);
+            ctx.fillText(say(level.label), left + 6, py + 0.5);
         }
 
         // Where the order was filled and where the trade ended.
@@ -343,7 +349,7 @@ const SimChart = forwardRef<SimChartHandle, Props>(function SimChart(props, ref)
             ctx.lineWidth = 1;
             ctx.fillStyle = colour;
             ctx.textAlign = px > plotW - 110 ? "right" : "left";
-            ctx.fillText(mark.label, px > plotW - 110 ? px - 11 : px + 11, py < 48 ? py + 14 : py - 12);
+            ctx.fillText(say(mark.label), px > plotW - 110 ? px - 11 : px + 11, py < 48 ? py + 14 : py - 12);
         }
         ctx.restore();
 
@@ -371,7 +377,7 @@ const SimChart = forwardRef<SimChartHandle, Props>(function SimChart(props, ref)
         // Title, and the candle under the pointer.
         ctx.textAlign = "left";
         ctx.fillStyle = "rgba(255,255,255,0.55)";
-        ctx.fillText(ctx.measureText(title).width < plotW - 130 ? title : brief, 10, 14);
+        ctx.fillText(ctx.measureText(say(title)).width < plotW - 130 ? say(title) : say(brief), 10, 14);
         const point = hover.current;
         if (point && !drag.current && point.x < plotW && point.y < plotH) {
             const index = clamp(Math.round(state.right - (plotW - point.x) / state.bar), 0, list.length - 1);
@@ -404,6 +410,10 @@ const SimChart = forwardRef<SimChartHandle, Props>(function SimChart(props, ref)
         view.current = { bar: 10, right: 0, range: null, follow: true, set: false };
         draw();
     }, [first, draw]);
+    useEffect(() => {
+        french.current = language === "fr";
+        draw();
+    }, [language, draw]);
     useEffect(() => {
         draw();
     });

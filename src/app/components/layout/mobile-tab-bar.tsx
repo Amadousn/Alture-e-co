@@ -14,10 +14,10 @@ const MobileTabBar = () => {
     const session = useSession();
     const tabs = [
         { id: "home", href: "/", label: t.nav.home, active: !path.startsWith("/alturelock") && !path.startsWith("/education") && !path.startsWith("/indicators") && !path.startsWith("/journal"), icon: <path d="M4 11.5L12 5l8 6.5M6.5 10v9h11v-9" /> },
+        { id: "education", href: "/education", label: t.nav.education, active: path.startsWith("/education"), icon: <path d="M3.5 9.5L12 5.5l8.5 4-8.5 4-8.5-4zM7 11.5v4.2c1.4 1.2 3.1 1.8 5 1.8s3.6-.6 5-1.8v-4.2" /> },
         { id: "cockpit", href: session.signedIn ? "/alturelock/workspace" : "/alturelock", label: t.mobile.cockpit, active: path.startsWith("/alturelock"), icon: <><path d="M8.5 11V8.5a3.5 3.5 0 0 1 7 0V11" /><rect x="5.5" y="11" width="13" height="9" rx="2.2" /></> },
         { id: "journal", href: "/journal", label: t.nav.journal, active: path.startsWith("/journal"), icon: <><rect x="5.5" y="5" width="13" height="15" rx="2" /><path d="M5.5 9.5h13M9.5 5v4.5" /></> },
         { id: "indicators", href: "/indicators", label: t.nav.indicators, active: path.startsWith("/indicators"), icon: <path d="M4 19V5M4 19h16M8 15l3.5-4 3 2.5L19 8" /> },
-        { id: "education", href: "/education", label: t.nav.education, active: path.startsWith("/education"), icon: <path d="M3.5 9.5L12 5.5l8.5 4-8.5 4-8.5-4zM7 11.5v4.2c1.4 1.2 3.1 1.8 5 1.8s3.6-.6 5-1.8v-4.2" /> },
     ];
 
     return (

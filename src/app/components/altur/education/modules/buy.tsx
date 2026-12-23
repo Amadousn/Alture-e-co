@@ -1,5 +1,6 @@
 "use client";
 
+import { useEduTr } from "@/app/i18n/education-copy";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import TellMe from "./tell-me";
@@ -12,6 +13,7 @@ const DOWN = "#E955A8";
 // The waiver box is required by French and EU law for digital content that starts at once.
 // compact: inside an offer card that already shows the price and what is included.
 const BuyEducation = ({ back = "/education/programme#buy", compact = false }: { back?: string; compact?: boolean }) => {
+    const tr = useEduTr();
     const [status, setStatus] = useState<{ signedIn: boolean; member: boolean } | null>(null);
     const [waiver, setWaiver] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -42,26 +44,26 @@ const BuyEducation = ({ back = "/education/programme#buy", compact = false }: { 
     if (status?.member)
         return (
             <div>
-                <p className="text-[15px]" style={{ color: UP }}>You are in the programme.</p>
-                <Link href="/education/dashboard" className={`${button} mt-5`}>Open my dashboard →</Link>
+                <p className="text-[15px]" style={{ color: UP }}>{tr("You are in the programme.")}</p>
+                <Link href="/education/dashboard" className={`${button} mt-5`}>{tr("Open my dashboard →")}</Link>
             </div>
         );
     return (
         <div className="max-w-xl">
             {!compact && <>
-                <p className="font-logo text-4xl font-extralight text-white">$1,249 <span className="text-base text-white/50">one-time</span></p>
-                <p className="mt-2 text-[14px] text-white/55">Seven modules, two trade sessions a month, the private community and in-person events in Dubai, Paris and Nashville.</p>
+                <p className="font-logo text-4xl font-extralight text-white">$1,249 <span className="text-base text-white/50">{tr("one-time")}</span></p>
+                <p className="mt-2 text-[14px] text-white/55">{tr("Seven modules, two trade sessions a month, the private community and in-person events in Dubai, Paris and Nashville.")}</p>
             </>}
             {!SALES_OPEN ? (
                 <div className={compact ? "" : "mt-6"}>
                     {/* Written in full: 04.01 is read as April 1 in the United States. */}
-                    <p className="mb-5 text-[15px] text-white/80">Opens January 4, 2027</p>
+                    <p className="mb-5 text-[15px] text-white/80">{tr("Opens January 4, 2027")}</p>
                     <TellMe />
                 </div>
             ) : status && !status.signedIn ? (
                 <div className={compact ? "" : "mt-6"}>
-                    <Link href={`/alturelock/login?next=${encodeURIComponent(back)}`} className={button}>Sign in to join →</Link>
-                    <p className="mt-3 text-[12.5px] text-white/45">Your account keeps your access and your progress. No account yet? Create one on the same page.</p>
+                    <Link href={`/alturelock/login?next=${encodeURIComponent(back)}`} className={button}>{tr("Sign in to join →")}</Link>
+                    <p className="mt-3 text-[12.5px] text-white/45">{tr("Your account keeps your access and your progress. No account yet? Create one on the same page.")}</p>
                 </div>
             ) : (
                 <div className={compact ? "" : "mt-6"}>

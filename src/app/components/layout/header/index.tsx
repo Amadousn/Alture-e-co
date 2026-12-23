@@ -142,9 +142,7 @@ const Header: React.FC = () => {
 
         {/* Centered Desktop Navigation */}
         <nav className="hidden min-[960px]:flex mx-auto items-center space-x-4 lg:space-x-5 xl:absolute xl:left-1/2 xl:-translate-x-1/2 xl:space-x-8">
-          {menuItems.map((item, index) => (
-            <HeaderLink key={index} item={item} />
-          ))}
+          <HeaderLink item={menuItems[0]} />
           <Link
             href="/education"
             aria-current={pathUrl.startsWith("/education") ? "page" : undefined}
@@ -153,6 +151,9 @@ const Header: React.FC = () => {
             <PrivateLockIcon gradientId="lockGradientDesktop" className="w-4 h-4" />
             {t.nav.education}
           </Link>
+          {menuItems.slice(1).map((item, index) => (
+            <HeaderLink key={index} item={item} />
+          ))}
         </nav>
 
         {/* Right Actions (Language) */}
