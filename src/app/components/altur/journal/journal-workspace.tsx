@@ -37,9 +37,9 @@ export const AccountWorkspace = () => {
                 <span className="text-[11.5px] text-white/40">AltureLock · Journal</span>
                 <span className="text-[10.5px] uppercase tracking-[0.18em] text-white/30">Sample data</span>
             </div>
-            <div className="grid lg:grid-cols-[240px_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)]">
                 {/* Accounts */}
-                <nav aria-label="Accounts" className="border-b border-white/[0.07] lg:border-b-0 lg:border-r">
+                <nav aria-label="Accounts" className="min-w-0 border-b border-white/[0.07] lg:border-b-0 lg:border-r">
                     <p className="hidden px-4 pt-4 text-[10.5px] uppercase tracking-[0.18em] text-white/35 lg:block">Accounts</p>
                     <ul className="flex gap-1 overflow-x-auto p-2 [scrollbar-width:none] lg:block lg:space-y-1 lg:p-3">
                         {rows.map(([id, name, src]) => {
@@ -137,7 +137,7 @@ export const ImportDemo = () => {
     }, [rows, run, method, reduced]);
     const step = shown === 0 ? 0 : shown < rows.length ? 1 : 2;
     return (
-        <div className="grid gap-px overflow-hidden rounded-[14px] border border-white/10 bg-white/[0.07] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)]">
+        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-[14px] border border-white/10 bg-white/[0.07] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)]">
             <div className="bg-black p-5 md:p-7">
                 <div role="tablist" aria-label="How trades get in" className="flex flex-wrap gap-1 rounded-md border border-white/10 p-1">
                     {METHODS.map((x) => (

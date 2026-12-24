@@ -25,7 +25,7 @@ const MobileTabBar = () => {
             <ul className="mx-auto grid max-w-md grid-cols-5">
                 {tabs.map((tab) => (
                     <li key={tab.id}>
-                        <Link href={tab.href} aria-current={tab.active ? "page" : undefined} className={`relative flex h-[58px] flex-col items-center justify-center gap-1 text-[10px] font-medium uppercase tracking-[0.1em] transition-colors ${tab.active ? "text-accent" : "text-white/55"}`}>
+                        <Link href={tab.href} aria-current={tab.active ? "page" : undefined} className={`relative flex h-[58px] flex-col items-center justify-center gap-1 whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.02em] transition-colors ${tab.active ? "text-accent" : "text-white/55"}`}>
                             <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                 {tab.icon}
                             </svg>

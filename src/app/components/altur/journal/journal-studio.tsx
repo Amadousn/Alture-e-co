@@ -326,7 +326,7 @@ export const ScoreCard = ({ score, insights, count }: { score: Score; insights: 
     const weak = sorted[sorted.length - 1];
     return (
         <div className="px-5 py-5">
-            <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center">
+            <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center">
                 <div className="flex items-center gap-5">
                     <div className="relative h-[96px] w-[96px] flex-shrink-0">
                         <svg viewBox="0 0 36 36" className="h-full w-full -rotate-90" aria-hidden="true">
@@ -368,7 +368,7 @@ export const ScoreCard = ({ score, insights, count }: { score: Score; insights: 
             {score && strong && weak && (
                 <div className="mt-6 border-t border-[var(--j-line)] pt-5">
                     <p className="text-[12.5px] text-[var(--j-mu)]">What your score tells you</p>
-                    <dl className="mt-3 grid gap-x-10 gap-y-4 text-[13.5px] leading-relaxed md:grid-cols-[minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,1.4fr)]">
+                    <dl className="mt-3 grid grid-cols-1 gap-x-10 gap-y-4 text-[13.5px] leading-relaxed md:grid-cols-[minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,1.4fr)]">
                         <div>
                             <dt className="text-[10.5px] uppercase tracking-[0.12em] text-[var(--j-up)]">Strongest</dt>
                             <dd className="mt-1">
@@ -604,12 +604,12 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
     ];
 
     return (
-        <div style={vars} className={`bg-[var(--j-bg)] [background-image:var(--j-glow,none)] bg-fixed text-[var(--j-ink)] ${framed ? "-mx-4 px-3 pb-8 pt-4 md:mx-0 md:rounded-[var(--j-radius,12px)] md:px-6 md:pt-6" : "-mx-4 -mt-6 min-h-[calc(100dvh-49px)] px-4 pb-16 pt-6 md:-mx-8 md:px-8 xl:-mx-10 xl:px-10"}`}>
+        <div style={vars} className={`bg-[var(--j-bg)] [background-image:var(--j-glow,none)] bg-fixed text-[var(--j-ink)] ${framed ? "px-3 pb-8 pt-4 md:rounded-[var(--j-radius,12px)] md:px-6 md:pt-6" : "-mx-4 -mt-6 min-h-[calc(100dvh-49px)] px-4 pb-16 pt-6 md:-mx-8 md:px-8 xl:-mx-10 xl:px-10"}`}>
             {/* Period, theme and sharing */}
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 text-[13px]">
-                <span className="-mx-3 flex w-[calc(100%+1.5rem)] gap-1 overflow-x-auto whitespace-nowrap px-3 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:overflow-visible sm:px-0">
+                <span className="flex w-full justify-between overflow-x-auto whitespace-nowrap sm:justify-start sm:gap-1 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:overflow-visible sm:px-0">
                 {presets.map(([id, text]) => (
-                    <button key={id} type="button" aria-pressed={preset === id} onClick={() => setPreset(id)} className={`rounded-lg px-3 py-1.5 transition-colors ${preset === id ? "bg-[var(--j-active)] text-[var(--j-activeink)]" : quiet}`}>
+                    <button key={id} type="button" aria-pressed={preset === id} onClick={() => setPreset(id)} className={`rounded-lg px-2 py-1.5 text-[12px] transition-colors sm:px-3 sm:text-[13px] ${preset === id ? "bg-[var(--j-active)] text-[var(--j-activeink)]" : quiet}`}>
                         {text}
                     </button>
                 ))}
@@ -732,7 +732,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
             })()}
 
             {/* 3. Calendar and the chosen day */}
-            <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
+            <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
                 <Module label="Calendar" className="p-5">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                         <button type="button" aria-label="Previous month" onClick={() => shift(-1)} className={`h-8 w-8 rounded-lg text-lg ${quiet} hover:bg-[var(--j-s2)]`}>
@@ -963,7 +963,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
             )}
 
             {/* 2. Performance and months */}
-            <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
+            <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
                 <Module label="Performance" className="p-5">
                     <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
                         <h2 className="!text-[16px] !font-medium !text-[var(--j-ink)]">Performance</h2>
@@ -1016,7 +1016,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
             </div>
 
             {/* 4. History and 5. analysis */}
-            <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
+            <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
                 <Module label="Trades" className="p-5">
                     <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2 text-[13px]">
                         <h2 className="mr-2 !text-[16px] !font-medium !text-[var(--j-ink)]">Trades</h2>
@@ -1078,7 +1078,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                                         </button>
                                         {isOpen && (
                                             <div className="cockpit-rise rounded-xl bg-[var(--j-s2)] p-4">
-                                                <div className="grid gap-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+                                                <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
                                                     <div className="overflow-hidden rounded-lg bg-[#0f1113]">
                                                         <TradeRecap trade={t} sample={sample} bare />
                                                     </div>

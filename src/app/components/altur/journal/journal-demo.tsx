@@ -240,9 +240,9 @@ export async function anchorSample(data: { trades: ClosedTrade[]; positions: Ope
 
 
 // Each account lands near a set net result per month, uneven from month to month
-// (main about $9K, second about $1.2K, funded about $8K, so about $18K in all). Sizes are scaled, prices
+// (from about $11K to $23K in all, never two months alike). Sizes are scaled, prices
 // are kept, so every fee and result on a trade still agrees with its prices.
-const MONTH_TARGET: Record<SampleAccount, number[]> = { main: [9342, 8717, 9618, 8986], sub: [1183, 1461, 968, 1274], prop: [7861, 8293, 7538, 8147] };
+const MONTH_TARGET: Record<SampleAccount, number[]> = { main: [9842, 6317, 12618, 8186, 11240], sub: [1883, 961, 2368, 1274, 1540], prop: [6461, 4293, 8138, 5347, 7020] };
 const accountOfTrade = (t: ClosedTrade): SampleAccount => (t.id.startsWith("prop-") ? "prop" : accountOf(Number(t.id.slice(7))));
 export function toMonthTargets<T extends { trades: ClosedTrade[]; positions: OpenPosition[] }>(data: T): T {
     const groups = new Map<string, ClosedTrade[]>();
@@ -252,8 +252,13 @@ export function toMonthTargets<T extends { trades: ClosedTrade[]; positions: Ope
         groups.set(key, [...(groups.get(key) ?? []), t]);
     }
     const factor = new Map<string, number>();
+    // The demo trader sizes a trade by its risk: no loss is larger than an average win.
+    const trim = new Map<string, number>();
     for (const [key, list] of groups) {
-        const net = list.reduce((sum, t) => sum + t.profitLoss, 0);
+        const wins = list.filter((t) => t.profitLoss > 0);
+        const cap = wins.length ? wins.reduce((sum, t) => sum + t.profitLoss, 0) / wins.length : 0;
+        if (cap && !key.startsWith("prop")) for (const t of list) if (-t.profitLoss > cap) trim.set(t.id, cap / -t.profitLoss);
+        const net = list.reduce((sum, t) => sum + t.profitLoss * (trim.get(t.id) ?? 1), 0);
         const [acc, ym] = key.split("|");
         const [y, m] = ym.split("-").map(Number);
         const list4 = MONTH_TARGET[acc as SampleAccount];
@@ -262,7 +267,7 @@ export function toMonthTargets<T extends { trades: ClosedTrade[]; positions: Ope
     }
     const trades = data.trades.map((t) => {
         const d = new Date(t.closedAt);
-        const f = factor.get(`${accountOfTrade(t)}|${d.getUTCFullYear()}-${d.getUTCMonth()}`) ?? 1;
+        const f = (factor.get(`${accountOfTrade(t)}|${d.getUTCFullYear()}-${d.getUTCMonth()}`) ?? 1) * (trim.get(t.id) ?? 1);
         if (f === 1) return t;
         const prop = t.id.startsWith("prop-");
         const quantity = prop ? Math.max(1, Math.round(t.quantity * f)) : Number((t.quantity * f).toPrecision(4));
