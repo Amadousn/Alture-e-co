@@ -63,8 +63,8 @@ export type ImportedTrade = {
     profitLoss: number;
     openedAt?: number;
     closedAt: number;
-    source: "bybit" | "binance" | "okx" | "bitget" | "hyperliquid";
-    provider: "bybit" | "binance" | "okx" | "bitget" | "hyperliquid";
+    source: "bybit" | "binance" | "okx" | "bitget" | "hyperliquid" | "topstepx";
+    provider: "bybit" | "binance" | "okx" | "bitget" | "hyperliquid" | "topstepx";
     orderIds: string[];
     fills: number;
     exits: number;

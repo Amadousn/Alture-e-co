@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import JournalFrench from "@/app/i18n/journal-french";
 import type { ClosedTrade } from "@/utils/bybit";
 
 // Adds a closed trade to the journal by hand, or corrects one. The result is
@@ -110,8 +111,7 @@ const TradeForm = ({ trade, onSave, onClose, colours }: { trade?: ClosedTrade; o
     const dollars = (value: number) => `$${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
     const money = (value: number) => `${value < 0 ? "−" : "+"}$${Math.abs(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-    return createPortal(
-        <div style={colours} className="fixed inset-0 z-[130] flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={trade ? "Edit the trade" : "Add a trade"}>
+    return createPortal(<JournalFrench><div style={colours} className="fixed inset-0 z-[130] flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={trade ? "Edit the trade" : "Add a trade"}>
             <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 cursor-default bg-black/60" />
             <form
                 onSubmit={(e) => {
@@ -257,8 +257,7 @@ const TradeForm = ({ trade, onSave, onClose, colours }: { trade?: ClosedTrade; o
                 </button>
                 <p className="mt-3 text-center text-[12px] text-[var(--j-fa)]">Saved with the rest of your journal.</p>
             </form>
-        </div>,
-        document.body
+        </div></JournalFrench>, document.body
     );
 };
 

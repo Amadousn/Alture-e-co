@@ -25,19 +25,29 @@ export const TIMEZONES = [
 ];
 
 const MINUTE = 60000;
+const QUARTER = 15 * MINUTE;
 const resolve = (zone: string) => (zone === "local" ? Intl.DateTimeFormat().resolvedOptions().timeZone : zone);
+
+// Building a formatter is slow, so each timezone keeps its own.
+const formatters = new Map<string, Intl.DateTimeFormat>();
+const formatter = (zone: string) => {
+    let f = formatters.get(zone);
+    if (!f) formatters.set(zone, (f = new Intl.DateTimeFormat("en-GB", { timeZone: zone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })));
+    return f;
+};
 
 // Wall-clock parts of an instant in a timezone.
 function parts(time: number, zone: string) {
     const out: Record<string, string> = {};
-    for (const part of new Intl.DateTimeFormat("en-GB", { timeZone: zone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(time)) out[part.type] = part.value;
+    for (const part of formatter(zone).formatToParts(time)) out[part.type] = part.value;
     return { weekday: out.weekday, minutes: Number(out.hour) * 60 + Number(out.minute) };
 }
 
 type State = { open: boolean; changesAt: number; soon: boolean; intervals: [number, number][] };
 
-// Walks minute by minute through the window, so every opening and closing
-// lands on the right instant whatever the daylight-saving rules are.
+// Walks through the window by quarter hours, so every opening and closing lands on
+// the right instant whatever the daylight-saving rules are: sessions open and close
+// on a quarter hour, and so do all timezone offsets. Minute by minute froze the page.
 function schedule(session: (typeof SESSIONS)[number], from: number, to: number) {
     const openAt = session.open[0] * 60 + session.open[1];
     const closeAt = session.close[0] * 60 + session.close[1];
@@ -47,7 +57,7 @@ function schedule(session: (typeof SESSIONS)[number], from: number, to: number) 
     };
     const intervals: [number, number][] = [];
     let start: number | null = null;
-    for (let time = from; time <= to; time += MINUTE) {
+    for (let time = from; time <= to; time = (Math.floor(time / QUARTER) + 1) * QUARTER) {
         const open = isOpen(time);
         if (open && start === null) start = time;
         if (!open && start !== null) {
@@ -111,13 +121,13 @@ const MarketSessions = ({ compact = false }: { compact?: boolean }) => {
     return (
         <div>
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-                <p className="text-[11px] uppercase tracking-[0.14em] text-white/45">
+                <p className="text-[12px] text-white/45">
                     Market sessions
                     <span className="ml-3 normal-case tracking-normal text-white/70">{openNow.length === 0 ? "None of the four is open" : openNow.length === 1 ? `${openNow[0]} is open` : `Overlap: ${openNow.join(" and ")}`}</span>
                 </p>
-                <label className="flex items-center gap-2 text-[11px] text-white/45">
+                <label className="flex items-center gap-2 text-[12px] text-white/45">
                     Times in
-                    <select value={stored} onChange={(event) => setZone(event.target.value)} className="!w-auto !rounded-sm !border-white/25 !bg-black !py-1 !pl-2 !pr-7 !text-xs !text-white">
+                    <select value={stored} onChange={(event) => setZone(event.target.value)} className="!w-auto !rounded-lg !border-white/25 !bg-black !py-1 !pl-2 !pr-7 !text-xs !text-white">
                         {TIMEZONES.map((item) => (
                             <option key={item.id} value={item.id}>
                                 {item.label}
@@ -138,7 +148,7 @@ const MarketSessions = ({ compact = false }: { compact?: boolean }) => {
                             <li key={session.id}>
                                 <p className="flex items-baseline justify-between gap-3">
                                     <span className="text-lg font-medium tracking-tight text-white">{session.name}</span>
-                                    <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] ${tone}`}>
+                                    <span className={`inline-flex items-center gap-1.5 text-[12px] font-bold ${tone}`}>
                                         <span className={`h-1.5 w-1.5 rounded-full bg-current ${state.open ? "cockpit-pulse" : ""}`} aria-hidden="true" />
                                         {status}
                                     </span>
@@ -153,9 +163,9 @@ const MarketSessions = ({ compact = false }: { compact?: boolean }) => {
                             </li>
                         );
                     return (
-                        <li key={session.id} className="grid grid-cols-[6.5rem_1fr] md:grid-cols-[8rem_7.5rem_1fr_15rem] items-center gap-x-6 gap-y-2 border-t border-white/15 py-4">
+                        <li key={session.id} className="grid grid-cols-[6.5rem_1fr] md:grid-cols-[8rem_7.5rem_1fr_15rem] items-center gap-x-6 gap-y-2 border-t border-white/[0.06] py-4">
                             <span className="text-lg font-medium tracking-tight text-white">{session.name}</span>
-                            <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] ${tone}`}>
+                            <span className={`inline-flex items-center gap-1.5 text-[12px] font-bold ${tone}`}>
                                 <span className={`h-1.5 w-1.5 rounded-full bg-current ${state.open ? "cockpit-pulse" : ""}`} aria-hidden="true" />
                                 {status}
                             </span>
@@ -172,11 +182,11 @@ const MarketSessions = ({ compact = false }: { compact?: boolean }) => {
                         </li>
                     );
                 })}
-                {!compact && <li className="border-t border-white/15" aria-hidden="true" />}
+                {!compact && <li className="border-t border-white/[0.06]" aria-hidden="true" />}
             </ul>
 
             {!compact && (
-                <div className="mt-2 grid grid-cols-[6.5rem_1fr] md:grid-cols-[8rem_7.5rem_1fr_15rem] gap-x-6 text-[10px] tabular-nums text-white/35">
+                <div className="mt-2 grid grid-cols-[6.5rem_1fr] md:grid-cols-[8rem_7.5rem_1fr_15rem] gap-x-6 text-[12px] tabular-nums text-white/35">
                     <span className="hidden md:block" />
                     <span />
                     <div className="col-span-2 md:col-span-1 flex justify-between">

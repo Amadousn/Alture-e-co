@@ -64,16 +64,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
 }
 
-// Email to the mentor the market routes to. Configured by environment only:
-//   MENTOR_EMAIL_CELINE, MENTOR_EMAIL_ASTRA, MENTOR_EMAIL_TEAM (recipients)
+// Every request is emailed to one address, whatever the market. Configured by environment only:
+//   MENTOR_EMAIL_CELINE (the recipient)
 //   RESEND_API_KEY and MENTOR_EMAIL_FROM (a verified sender on Resend)
 // If any of these is missing, nothing is sent; the application is still stored.
 async function notify(row: Record<string, string | null>) {
-    const to = { celine: process.env.MENTOR_EMAIL_CELINE, astra: process.env.MENTOR_EMAIL_ASTRA, team: process.env.MENTOR_EMAIL_TEAM }[row.mentor as "celine" | "astra" | "team"];
+    const to = process.env.MENTOR_EMAIL_CELINE;
     const key = process.env.RESEND_API_KEY;
     const from = process.env.MENTOR_EMAIL_FROM;
     if (!to || !key || !from) return;
-    const lines = ["full_name", "email", "whatsapp", "market"]
+    const lines = ["full_name", "email", "whatsapp", "market", "mentor"]
         .filter((k) => row[k])
         .map((k) => `${k.replace(/_/g, " ")}: ${row[k]}`);
     const res = await fetch("https://api.resend.com/emails", {

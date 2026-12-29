@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { RuleTicks, type TickItem } from "./rule-ticks";
 import { describeCondition, severity, SOURCE_NAME, TIMEFRAME_NAME, type AlarmCandle, type AlarmHit, type AlarmTimeframe, type ConditionSource } from "@/utils/alarms";
 import {
     copyTemplate,
@@ -139,37 +140,34 @@ const clock = (at: number | null) => (at ? new Date(at).toLocaleTimeString([], {
 const field = "rounded-md border border-[var(--j-line)] bg-[var(--j-s2)] px-2 py-1.5 text-[12.5px] text-[var(--j-ink)] outline-none focus:border-[var(--j-mu)]";
 const chip = (on: boolean) => `rounded-md px-2.5 py-1 text-[12px] transition-colors ${on ? "bg-[var(--j-active)] text-[var(--j-activeink)]" : "text-[var(--j-mu)] hover:text-[var(--j-ink)]"}`;
 
-// The compact indicator kept in the terminal.
+// The rules of the next trade, by name, kept in the terminal. Opens the Rules workspace.
 export function ReadinessBar({ engine, critical, live, onOpen }: { engine: RulesEngine; critical: number; live: number; onOpen: () => void }) {
     const { status, evaluations, template } = engine;
+    const broken = status.failed + critical;
     return (
-        <button type="button" onClick={onOpen} className="cmd-panel group block w-full p-4 text-left">
-            <span className="flex items-center justify-between">
-                <span className="cmd-label">Next trade · {template.name}</span>
-                <span className="text-[11.5px] text-[var(--j-mu)] transition-colors group-hover:text-[var(--j-ink)]">Open →</span>
+        <button type="button" onClick={onOpen} className="group block w-full px-5 pb-6 pt-1 text-left">
+            <span className="flex items-baseline justify-between gap-3">
+                <span className="font-logo text-[19px] font-light text-[var(--j-ink)]">Next trade</span>
+                <span className="text-[13px] text-[var(--j-mu)] transition-colors group-hover:text-[var(--j-ink)]">{template.name} · Open →</span>
             </span>
-            <span className="mt-3 flex items-baseline gap-2">
-                <span className="text-[26px] font-light tabular-nums leading-none text-[var(--j-ink)]">
-                    {status.confirmed}/{status.total}
-                </span>
-                <span className="text-[13px] text-[var(--j-mu)]">confirmed</span>
-                <span className={`ml-auto rounded border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${status.failed || critical ? "border-[#E955A8]/60 text-[#E955A8]" : status.ready ? "border-[#4DD0E1]/50 text-[#4DD0E1]" : "border-[var(--j-line)] text-[var(--j-mu)]"}`}>
-                    {status.failed || critical ? "Violation" : status.ready ? "Ready" : "Not ready"}
-                </span>
-            </span>
-            <span className="mt-3 flex gap-1" aria-hidden="true">
+            <span className="mt-3 block space-y-[7px] text-[14px] leading-snug">
                 {evaluations
                     .filter((e) => e.rule.enabled)
-                    .map((e) => (
-                        <span key={e.rule.id} className={`h-1.5 flex-1 rounded-full ${e.result.state === "confirmed" ? "bg-[#4DD0E1]" : e.result.state === "failed" || e.result.state === "not" ? "bg-[#E955A8]" : "bg-[var(--j-line)]"}`} />
-                    ))}
+                    .map((e) => {
+                        const ok = e.result.state === "confirmed";
+                        const no = e.result.state === "failed" || e.result.state === "not";
+                        return (
+                            <span key={e.rule.id} className="flex items-baseline justify-between gap-3">
+                                <span className={ok ? "text-[var(--j-ink)]" : no ? "text-[#E955A8]" : "text-[var(--j-mu)]"}>{e.rule.title}</span>
+                                {ok && <span className="text-[#4DD0E1]" aria-label="confirmed">✓</span>}
+                                {no && <span className="text-[13px] text-[#E955A8]">not met</span>}
+                            </span>
+                        );
+                    })}
             </span>
-            <span className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-[var(--j-mu)]">
-                <span>{status.pending} pending</span>
-                <span className={status.failed + critical ? "text-[#E955A8]" : ""}>
-                    {status.failed + critical} critical {status.failed + critical === 1 ? "violation" : "violations"}
-                </span>
-                <span>{live ? `${live} live rules watching` : "No open position to watch"}</span>
+            <span className="mt-4 block text-[13px] leading-relaxed text-[var(--j-mu)]">
+                {broken ? <span className="text-[#E955A8]">{broken} critical {broken === 1 ? "violation" : "violations"}. </span> : status.ready ? <span className="text-[#4DD0E1]">Ready. </span> : `${status.confirmed} of ${status.total} confirmed. `}
+                {live ? `${live} rules watch the open trade.` : "No open position to watch."}
             </span>
         </button>
     );
@@ -234,18 +232,18 @@ export function RulesWorkspace({
                     <p className="mt-2 text-[12px] text-[var(--j-mu)]">
                         Market data: Bybit public, live · {simulated ? "Trade: simulated" : "Trade: yours"} · AltureLock never places or closes an order.
                     </p>
-                    <nav className="mt-4 grid grid-cols-4 gap-1 rounded-xl border border-[var(--j-line)] bg-[var(--j-s1)] p-1" role="tablist">
+                    <nav className="mt-5 flex flex-wrap gap-x-5 text-[15px]" role="tablist">
                         {(
                             [
-                                ["pre", "Pre-trade", `${engine.status.confirmed}/${engine.status.total}`, engine.status.ready],
-                                ["live", "Live", String(engine.alarmRules.filter((r) => r.on).length || template.live.filter((r) => r.on).length), engine.alarmRules.length > 0],
-                                ["alerts", "Alerts", String(history.length), false],
-                                ["templates", "Templates", String(book.templates.length), false],
-                            ] as [Tab, string, string, boolean][]
-                        ).map(([id, name, count, lit]) => (
-                            <button key={id} role="tab" aria-selected={tab === id} type="button" onClick={() => setTab(id)} className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[12px] font-medium transition-all duration-200 ${tab === id ? "bg-[var(--j-active)] text-[var(--j-activeink)] shadow-[0_4px_14px_-6px_rgba(0,0,0,0.6)]" : "text-[var(--j-mu)] hover:bg-[var(--j-s2)] hover:text-[var(--j-ink)]"}`}>
+                                ["pre", "Pre-trade", `${engine.status.confirmed}/${engine.status.total}`],
+                                ["live", "Live", String(engine.alarmRules.filter((r) => r.on).length || template.live.filter((r) => r.on).length)],
+                                ["alerts", "Alerts", String(history.length)],
+                                ["templates", "Templates", ""],
+                            ] as [Tab, string, string][]
+                        ).map(([id, name, count]) => (
+                            <button key={id} role="tab" aria-selected={tab === id} type="button" onClick={() => setTab(id)} className={`py-1 ${tab === id ? "text-[var(--j-ink)]" : "text-[var(--j-mu)] hover:text-[var(--j-ink)]"}`}>
                                 {name}
-                                <span className={`rounded-full px-1.5 text-[10.5px] tabular-nums ${tab === id ? "bg-black/15" : lit ? "bg-[#4DD0E1]/15 text-[#4DD0E1]" : "bg-[var(--j-s2)]"}`}>{count}</span>
+                                {count && <span className="ml-1.5 tabular-nums text-[var(--j-mu)]">{count}</span>}
                             </button>
                         ))}
                     </nav>
@@ -257,7 +255,7 @@ export function RulesWorkspace({
                     {tab === "alerts" && <AlertsTab engine={engine} history={history} sound={sound} setSound={setSound} onTest={onTest} onTestCritical={onTestCritical} />}
                     {tab === "templates" && <TemplatesTab engine={engine} />}
                 </div>
-                {tab === "pre" && <LaunchBar engine={engine} onLaunch={onLaunch} blocked={blocked} simulated={simulated} onDone={() => setTab("live")} />}
+                {tab === "pre" && <LaunchBar engine={engine} onLaunch={onLaunch} blocked={blocked} simulated={simulated} onDone={() => { setTab("live"); /* On a phone the panel covers the trade: step aside and show it. */ if (window.innerWidth < 1024) onClose(); }} />}
                 <style>{RK_CSS}</style>
             </aside>
         </div>
@@ -282,7 +280,8 @@ const RK_CSS = `
 function LaunchBar({ engine, onLaunch, blocked, simulated, onDone }: { engine: RulesEngine; onLaunch: (d: Draft, p: DraftPlan) => void; blocked: string | null; simulated: boolean; onDone: () => void }) {
     const { status, draft, draftPlan: p, reset, addLog, instrument } = engine;
     const can = status.ready && !!draft && !!p && !blocked;
-    const missing = status.total - status.confirmed;
+    // Only the mandatory rules hold the start back.
+    const missing = engine.evaluations.filter((e) => e.rule.enabled && e.rule.mandatory && e.result.state !== "confirmed").length;
     return (
         <footer className="flex-shrink-0 border-t border-[var(--j-line)] bg-[var(--j-bg)] px-6 py-4">
             <button
@@ -295,9 +294,9 @@ function LaunchBar({ engine, onLaunch, blocked, simulated, onDone }: { engine: R
                     reset();
                     onDone();
                 }}
-                className={`w-full rounded-xl py-3.5 text-[14px] font-semibold tracking-wide transition-all duration-300 ${can ? "rk-glow bg-[#4DD0E1] text-[#06181b] hover:brightness-110" : "cursor-not-allowed bg-[var(--j-s2)] text-[var(--j-mu)]"}`}
+                className={`w-full rounded-full py-3.5 text-[15px] font-medium transition-colors ${can ? "bg-[var(--j-active)] text-[var(--j-activeink)] hover:opacity-90" : "cursor-not-allowed bg-[var(--j-s2)] text-[var(--j-mu)]"}`}
             >
-                {can ? `Start the ${draft!.direction.toLowerCase()} on ${instrument.replace(/USDT$/, "")}` : blocked ? "A trade is already in progress" : `Start the trade · ${missing} pending`}
+                {can ? `Start the ${draft!.direction.toLowerCase()} on ${instrument.replace(/USDT$/, "")}` : blocked ? "A trade is already in progress" : `${missing} ${missing === 1 ? "rule" : "rules"} left to lock`}
             </button>
             <p className="mt-2 text-center text-[11.5px] text-[var(--j-mu)]">
                 {blocked ?? (simulated ? "Demo: the trade is simulated. Nothing is sent to an exchange." : "You place the order on your exchange. AltureLock records the trade and starts the live rules.")}
@@ -314,42 +313,12 @@ function move<T>(list: T[], i: number, by: number) {
     return next;
 }
 
-const money = (n: number | null) => (n === null ? "—" : `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`);
+const money = (n: number | null) => (n === null ? "—" : `$${n.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(Math.round(n * 100) / 100) ? 0 : 2, maximumFractionDigits: 2 })}`);
 const num = (n: number | null, digits = 2) => (n === null ? "—" : n.toLocaleString("en-US", { maximumFractionDigits: n < 10 ? 4 : digits }));
 const parse = (v: string) => {
     const n = Number(v.replace(/,/g, ""));
     return v.trim() === "" || !Number.isFinite(n) ? null : n;
 };
-
-// A checkbox drawn for the moment it is ticked: the ring fills, the tick draws itself, a pulse goes out.
-function CheckMark({ state, onClick, label, disabled }: { state: RuleState; onClick?: () => void; label: string; disabled?: boolean }) {
-    const on = state === "confirmed";
-    const bad = state === "not" || state === "failed";
-    return (
-        <button
-            type="button"
-            role="checkbox"
-            aria-checked={on}
-            aria-label={label}
-            disabled={disabled || !onClick}
-            onClick={(e) => {
-                e.stopPropagation();
-                onClick?.();
-            }}
-            className={`relative grid h-6 w-6 flex-shrink-0 place-items-center rounded-full border transition-all duration-300 ${on ? "rk-pulse border-[#4DD0E1] bg-[#4DD0E1]" : bad ? "border-[#E955A8] bg-[#E955A8]/10" : "border-[var(--j-mu)] hover:border-[var(--j-ink)] hover:bg-[var(--j-s2)]"} ${onClick ? "cursor-pointer" : "cursor-default"}`}
-        >
-            {on ? (
-                <svg key="on" viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true">
-                    <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="#06181b" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className="rk-draw" />
-                </svg>
-            ) : bad ? (
-                <span className="text-[12px] font-semibold leading-none text-[#E955A8]">!</span>
-            ) : state === "waiting" ? (
-                <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--j-mu)]" />
-            ) : null}
-        </button>
-    );
-}
 
 function Seg<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
     return (
@@ -371,7 +340,7 @@ function NumField({ label, value, onChange, suffix, placeholder }: { label: stri
     }, [value]);
     return (
         <label className="block">
-            <span className="mb-1 block text-[10.5px] uppercase tracking-[0.1em] text-[var(--j-mu)]">{label}</span>
+            <span className="mb-1 block text-[10.5px] text-[var(--j-mu)]">{label}</span>
             <span className="flex items-center rounded-md border border-[var(--j-line)] bg-[var(--j-s2)] focus-within:border-[var(--j-mu)]">
                 <input inputMode="decimal" value={text} placeholder={placeholder} onChange={(e) => { setText(e.target.value); onChange(parse(e.target.value)); }} className="w-full min-w-0 bg-transparent px-2.5 py-1.5 text-[13px] tabular-nums text-[var(--j-ink)] outline-none" />
                 {suffix && <span className="pr-2.5 text-[12px] text-[var(--j-mu)]">{suffix}</span>}
@@ -382,39 +351,14 @@ function NumField({ label, value, onChange, suffix, placeholder }: { label: stri
 
 function Readout({ items }: { items: [string, string, string?][] }) {
     return (
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-[var(--j-line)] bg-[var(--j-line)] sm:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
             {items.map(([term, value, tone]) => (
-                <div key={term} className="bg-[var(--j-s1)] px-3 py-2.5">
-                    <dt className="text-[10.5px] uppercase tracking-[0.1em] text-[var(--j-mu)]">{term}</dt>
+                <div key={term}>
+                    <dt className="text-[13px] text-[var(--j-mu)]">{term}</dt>
                     <dd className={`mt-1 text-[14px] tabular-nums ${tone ?? "text-[var(--j-ink)]"}`}>{value}</dd>
                 </div>
             ))}
         </dl>
-    );
-}
-
-// The next trade: what every automatic rule reads.
-function TradeCard({ engine }: { engine: RulesEngine }) {
-    const { draft, setDraft, draftPlan: p, price, instrument } = engine;
-    if (!draft || !p) return <p className="mb-5 rounded-xl border border-[var(--j-line)] p-4 text-[13px] text-[var(--j-mu)]">Waiting for the market price…</p>;
-    return (
-        <div className="mb-5 rounded-xl border border-[var(--j-line)] bg-[var(--j-s1)] p-4">
-            <div className="flex flex-wrap items-center gap-3">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--j-mu)]">Next trade</p>
-                <span className="text-[13px] font-medium">{instrument.replace(/USDT$/, "")}/USDT</span>
-                <span className="ml-auto">
-                    <Seg value={draft.direction} options={[["Long", "Long"], ["Short", "Short"]]} onChange={(direction) => setDraft({ direction })} />
-                </span>
-            </div>
-            <div className="mt-3 grid grid-cols-3 gap-2">
-                <div>
-                    <NumField label="Entry" value={draft.entry} onChange={(entry) => setDraft({ entry })} />
-                    {price !== null && <button type="button" onClick={() => setDraft({ entry: Number(price.toPrecision(6)) })} className="mt-1 text-[11px] text-[var(--j-mu)] hover:text-[var(--j-ink)]">Use market {num(price)}</button>}
-                </div>
-                <NumField label="Capital" value={draft.capital} onChange={(capital) => setDraft({ capital })} suffix="$" placeholder="Your account" />
-                <NumField label="Risk" value={draft.riskPct} onChange={(riskPct) => setDraft({ riskPct: riskPct ?? 0 })} suffix="%" />
-            </div>
-        </div>
     );
 }
 
@@ -427,8 +371,8 @@ function Decide({ ok, confirmed, onConfirm, onPending, error }: { ok: boolean; c
                 <p className={`text-[12.5px] ${confirmed ? "text-[#4DD0E1]" : "text-[var(--j-mu)]"}`}>{confirmed ? "Confirmed. Change a number and it goes back to pending." : ok ? "Valid. Confirm when you are sure." : "Not complete yet."}</p>
             )}
             <span className="ml-auto flex gap-2">
-                <button type="button" onClick={onPending} disabled={!confirmed} className="rounded-lg border border-[var(--j-line)] px-3 py-1.5 text-[12.5px] text-[var(--j-mu)] enabled:hover:text-[var(--j-ink)] disabled:opacity-40">Pending</button>
-                <button type="button" onClick={onConfirm} disabled={!ok || confirmed} className="rounded-lg bg-[#4DD0E1] px-3.5 py-1.5 text-[12.5px] font-medium text-[#06181b] transition-opacity disabled:opacity-30">Confirm</button>
+                <button type="button" onClick={onPending} disabled={!confirmed} className="px-2 py-2 text-[13px] text-[var(--j-mu)] enabled:hover:text-[var(--j-ink)] disabled:opacity-40">Pending</button>
+                <button type="button" onClick={onConfirm} disabled={!ok || confirmed} className="rounded-full bg-[var(--j-active)] px-4 py-2 text-[13px] font-medium text-[var(--j-activeink)] transition-opacity disabled:opacity-30">Confirm</button>
             </span>
         </div>
     );
@@ -440,9 +384,9 @@ function StopPanel({ engine, rule, state }: { engine: RulesEngine; rule: PreRule
     const pct = p.riskAmount !== null && d.capital ? (p.riskAmount / d.capital) * 100 : null;
     const valid = !!p.entry && !p.riskError && (d.stopType === "later" || (p.stop !== null && !p.stopError));
     return (
-        <div className="rk-in space-y-3 rounded-xl border border-[var(--j-line)] bg-[var(--j-s1)] p-4">
+        <div className="rk-in space-y-4 py-2">
             <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[10.5px] uppercase tracking-[0.1em] text-[var(--j-mu)]">Type</span>
+                <span className="text-[10.5px] text-[var(--j-mu)]">Type</span>
                 <Seg value={d.stopType} options={[["price", "Price"], ["percent", "Distance %"], ["later", "After entry"]]} onChange={(stopType) => setDraft({ stopType, stopValue: stopType === "price" ? (p.stop ? Number(p.stop.toPrecision(6)) : null) : stopType === "percent" ? (p.distancePct ? Number(p.distancePct.toFixed(2)) : 0.5) : d.stopValue })} />
             </div>
             {d.stopType === "later" ? (
@@ -474,9 +418,9 @@ function TargetPanel({ engine, rule, state }: { engine: RulesEngine; rule: PreRu
     if (!d || !p) return null;
     const pct = p.target !== null && p.entry ? (Math.abs(p.target - p.entry) / p.entry) * 100 : null;
     return (
-        <div className="rk-in space-y-3 rounded-xl border border-[var(--j-line)] bg-[var(--j-s1)] p-4">
+        <div className="rk-in space-y-4 py-2">
             <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[10.5px] uppercase tracking-[0.1em] text-[var(--j-mu)]">Type</span>
+                <span className="text-[10.5px] text-[var(--j-mu)]">Type</span>
                 <Seg value={d.targetType} options={[["price", "Price"], ["r", "R multiple"], ["percent", "Distance %"]]} onChange={(targetType) => setDraft({ targetType, targetValue: targetType === "price" ? (p.target ? Number(p.target.toPrecision(6)) : null) : targetType === "r" ? (p.rr ? Number(p.rr.toFixed(2)) : 2) : pct ? Number(pct.toFixed(2)) : 1 })} />
             </div>
             <div className="grid grid-cols-3 gap-2">
@@ -503,7 +447,7 @@ function RRPanel({ engine, rule, state }: { engine: RulesEngine; rule: PreRule; 
     const scale = Math.max(min * 1.5, (rr ?? 0) * 1.1, 3);
     const below = rr !== null && rr < min;
     return (
-        <div className="rk-in space-y-3 rounded-xl border border-[var(--j-line)] bg-[var(--j-s1)] p-4">
+        <div className="rk-in space-y-4 py-2">
             <div className="relative h-9">
                 <div className="absolute inset-x-0 top-3 h-2 overflow-hidden rounded-full bg-[var(--j-s2)]">
                     {rr !== null && <div className={`h-full rounded-full transition-all duration-500 ${below ? "bg-[#E955A8]" : "bg-[#4DD0E1]"}`} style={{ width: `${Math.min(100, (rr / scale) * 100)}%` }} />}
@@ -523,69 +467,120 @@ function RRPanel({ engine, rule, state }: { engine: RulesEngine; rule: PreRule; 
     );
 }
 
-// The readiness of the next trade, as a ring.
-function Ring({ done, total, ready }: { done: number; total: number; ready: boolean }) {
-    const r = 20;
-    const c = 2 * Math.PI * r;
+function PlainNumber({ label, value, onChange, unit }: { label: string; value: number | null; onChange: (v: number | null) => void; unit?: string }) {
+    const [text, setText] = useState(value === null ? "" : String(value));
+    useEffect(() => {
+        if (parse(text) !== value) setText(value === null ? "" : String(value));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [value]);
     return (
-        <svg viewBox="0 0 48 48" className="h-14 w-14 -rotate-90" aria-hidden="true">
-            <circle cx={24} cy={24} r={r} fill="none" stroke="var(--j-line)" strokeWidth={4} />
-            <circle cx={24} cy={24} r={r} fill="none" stroke={ready ? "#4DD0E1" : "var(--j-ink)"} strokeWidth={4} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - (total ? done / total : 0))} style={{ transition: "stroke-dashoffset 600ms cubic-bezier(.2,.8,.2,1), stroke 300ms" }} />
-        </svg>
+        <label className="block min-w-0">
+            <span className="block text-[13px] text-[var(--j-mu)]">{label}</span>
+            <span className="flex items-baseline font-logo text-[21px] font-light">
+                {unit === "$" && <span className="text-[var(--j-mu)]">$</span>}
+                <input inputMode="decimal" value={text} onChange={(e) => { setText(e.target.value); onChange(parse(e.target.value)); }} style={unit === "%" ? { width: `${Math.max(1, text.length) + 0.4}ch` } : undefined} className={`min-w-0 bg-transparent tabular-nums text-[var(--j-ink)] outline-none ${unit === "%" ? "" : "w-full"}`} />
+                {unit === "%" && <span className="text-[var(--j-mu)]">%</span>}
+            </span>
+        </label>
     );
 }
 
+// The plan to scale: what can be won on one side of the entry, what can be lost on the other. Drag either side to move
+// the take profit or the stop loss; a changed number goes back to pending, as everywhere in this panel.
+function PlanScale({ engine, open }: { engine: RulesEngine; open: (check: string) => void }) {
+    const { draftPlan: p, draft, setDraft } = engine;
+    const entry = p?.entry ?? null;
+    const risk = p && entry && p.stop !== null ? Math.abs(entry - p.stop) : 0;
+    const gain = p && entry && p.target !== null ? Math.abs(p.target - entry) : 0;
+    // Pixels for one unit of price. Kept while the levels move, so the drag follows the finger.
+    const [scale, setScale] = useState(0);
+    const drag = useRef<{ win: boolean; y: number; from: number; moved: boolean } | null>(null);
+    const held = drag.current !== null;
+    useEffect(() => {
+        if (!held && gain + risk > 0) setScale(165 / (gain + risk));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [entry, draft?.direction, gain > 0, risk > 0]);
+    if (!p || !draft || !entry) return null;
+    const long = draft.direction === "Long";
+    const tall = (distance: number) => Math.min(250, Math.max(48, distance * scale));
+    const set = (win: boolean, distance: number) => {
+        const price = Number((entry + (win === long ? 1 : -1) * distance).toPrecision(6));
+        setDraft(win ? { targetType: "price", targetValue: price } : { stopType: "price", stopValue: price });
+    };
+    const side = (win: boolean) => {
+        const distance = win ? gain : risk;
+        const up = win === long;
+        const known = distance > 0 && scale > 0;
+        return (
+            <div
+                key={win ? "target" : "stop"}
+                onClick={() => open(win ? "target" : "stop")}
+                style={{ height: tall(distance), background: win ? "rgba(77,208,225,0.2)" : "rgba(233,85,168,0.2)" }}
+                className={`relative flex cursor-pointer select-none justify-between gap-3 px-4 py-3 ${up ? "items-start" : "items-end"}`}
+            >
+                {/* Only the edge is dragged, so a finger can still scroll the page over the colour. */}
+                <div
+                    role="slider"
+                    tabIndex={0}
+                    aria-label={win ? "Take profit" : "Stop loss"}
+                    aria-valuenow={(win ? p.target : p.stop) ?? undefined}
+                    aria-valuetext={num(win ? p.target : p.stop)}
+                    onClick={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => {
+                        if (!known) return;
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        drag.current = { win, y: e.clientY, from: distance, moved: false };
+                    }}
+                    onPointerMove={(e) => {
+                        const d = drag.current;
+                        if (!d || d.win !== win) return;
+                        const px = (e.clientY - d.y) * (up ? -1 : 1);
+                        if (Math.abs(px) < 4 && !d.moved) return;
+                        d.moved = true;
+                        set(win, Math.min(250 / scale, Math.max(entry * 0.0002, d.from + px / scale)));
+                    }}
+                    onPointerUp={() => {
+                        const d = drag.current;
+                        drag.current = null;
+                        if (!d?.moved) open(win ? "target" : "stop");
+                    }}
+                    onPointerCancel={() => { drag.current = null; }}
+                    onKeyDown={(e) => {
+                        if (e.key === "Enter") open(win ? "target" : "stop");
+                        const by = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
+                        if (!by || !known) return;
+                        e.preventDefault();
+                        set(win, Math.max(entry * 0.0002, distance + (up ? by : -by) * entry * 0.0002));
+                    }}
+                    className={`absolute inset-x-0 h-11 touch-none ${known ? "cursor-ns-resize" : "cursor-pointer"} ${up ? "-top-3" : "-bottom-3"}`}
+                >
+                    <span aria-hidden="true" className={`absolute inset-x-0 h-[3px] ${up ? "top-3" : "bottom-3"} ${win ? "bg-[#4DD0E1]" : "bg-[#E955A8]"}`} />
+                    <span aria-hidden="true" className={`absolute left-1/2 h-[9px] w-10 -translate-x-1/2 rounded-full ${up ? "top-[9px]" : "bottom-[9px]"} ${win ? "bg-[#4DD0E1]" : "bg-[#E955A8]"}`} />
+                </div>
+                <span className="text-[14px] text-[var(--j-ink)]">{win ? "Take profit" : "Stop loss"} <span className="tabular-nums">{!win && draft.stopType === "later" ? "after entry" : num(win ? p.target : p.stop)}</span></span>
+                <span className={`font-logo text-[19px] font-light tabular-nums ${win ? "text-[#4DD0E1]" : "text-[#E955A8]"}`}>{win ? (p.reward !== null ? `+${money(p.reward)}` : "") : p.riskAmount !== null ? `\u2212${money(p.riskAmount)}` : ""}</span>
+            </div>
+        );
+    };
+    return (
+        <div className="mt-6">
+            {side(long)}
+            <div className="flex justify-between bg-[var(--j-s3)] px-4 py-1 text-[13px] text-[var(--j-ink)]"><span>Entry <span className="tabular-nums">{num(entry)}</span></span><span className="tabular-nums">{p.rr !== null ? `1 : ${p.rr.toFixed(2)}` : ""}</span></div>
+            {side(!long)}
+            <p className="mt-2 text-[13px] text-[var(--j-mu)]">Drag either edge to move your take profit or stop loss.</p>
+        </div>
+    );
+}
+
+// The square to tick. Empty, it asks for a click; a rule the terminal checks by itself has no square.
 function PreTab({ engine }: { engine: RulesEngine }) {
-    const { evaluations, editTemplate, notes, confirm, note, status } = engine;
+    const { evaluations, editTemplate, notes, confirm, note, status, draft, setDraft, draftPlan: p, price, instrument } = engine;
     const [openId, setOpenId] = useState<string | null>(null);
     const [editing, setEditing] = useState<string | null>(null);
     const save = (rule: PreRule) => editTemplate((t) => ({ ...t, pre: t.pre.map((r) => (r.id === rule.id ? rule : r)) }));
-    return (
-        <div>
-            <div className="mb-5 flex items-center gap-4">
-                <div className="relative">
-                    <Ring done={status.confirmed} total={status.total} ready={status.ready} />
-                    <span className="absolute inset-0 grid place-items-center text-[13px] font-medium tabular-nums">
-                        {status.confirmed}/{status.total}
-                    </span>
-                </div>
-                <div>
-                    <p className={`text-[15px] font-medium ${status.ready ? "text-[#4DD0E1]" : ""}`}>{status.ready ? "Every mandatory rule is confirmed." : `${status.total - status.confirmed} to go before this trade is ready.`}</p>
-                    <p className="mt-0.5 text-[12.5px] text-[var(--j-mu)]">Tick what you checked yourself. Open stop, target and ratio to set and confirm them.</p>
-                </div>
-            </div>
-            <TradeCard engine={engine} />
-            <ul className="space-y-1.5">
-                {evaluations.map(({ rule, result }, i) => {
-                    const expanded = openId === rule.id;
-                    const confirmed = result.state === "confirmed";
-                    const manual = rule.check === "manual";
-                    return (
-                        <li key={rule.id} className={`relative overflow-hidden rounded-xl border transition-colors duration-300 ${confirmed ? "border-[#4DD0E1]/35 bg-[#4DD0E1]/[0.04]" : expanded ? "border-[var(--j-mu)]/50 bg-[var(--j-s1)]" : "border-[var(--j-line)]"} ${rule.enabled ? "" : "opacity-50"}`}>
-                            {confirmed && <span key={`${rule.id}-${result.at}`} aria-hidden="true" className="rk-sweep pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-[#4DD0E1]/15 to-transparent" />}
-                            <div className="relative flex items-center gap-3 px-3 py-2.5">
-                                <CheckMark state={result.state} label={rule.title} onClick={manual && rule.enabled ? () => confirm(rule, !confirmed) : rule.enabled ? () => setOpenId(expanded ? null : rule.id) : undefined} />
-                                <button type="button" onClick={manual && rule.enabled ? () => confirm(rule, !confirmed) : () => setOpenId(expanded ? null : rule.id)} aria-expanded={manual ? undefined : expanded} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                                    <span className="min-w-0 flex-1">
-                                        <span className={`block truncate text-[14px] transition-colors ${confirmed ? "text-[var(--j-ink)]" : ""}`}>{rule.title}</span>
-                                        <span className="mt-0.5 block truncate text-[11.5px] text-[var(--j-mu)]">
-                                            <span className={TEXT[result.state]}>{STATE_NAME[result.state]}</span>
-                                            {!manual && result.detail ? ` · ${result.detail}` : ` · ${rule.mandatory ? "Mandatory" : "Optional"}`}
-                                        </span>
-                                    </span>
-                                    {!manual && rule.check !== "condition" && <span className="rounded-md border border-[var(--j-line)] px-2 py-0.5 text-[11px] text-[var(--j-mu)]">{expanded ? "Close" : "Set"}</span>}
-                                    <span className="text-[11px] tabular-nums text-[var(--j-mu)]">{clock(result.at)}</span>
-                                    {!manual && <span className={`text-[var(--j-mu)] transition-transform duration-200 ${expanded ? "rotate-90" : ""}`} aria-hidden="true">›</span>}
-                                </button>
-                                {manual && (
-                                    <button type="button" onClick={() => setOpenId(expanded ? null : rule.id)} aria-expanded={expanded} aria-label={`Details of ${rule.title}`} className={`-mr-1 px-1.5 text-[var(--j-mu)] transition-transform duration-200 hover:text-[var(--j-ink)] ${expanded ? "rotate-90" : ""}`}>
-                                        ›
-                                    </button>
-                                )}
-                            </div>
-                            {expanded && (
-                                <div className="relative px-3 pb-3">
-                                    {editing === rule.id ? (
+    const details = (rule: PreRule, result: Evaluation, i: number) => {
+        const manual = rule.check === "manual";
+        return editing === rule.id ? (
                                         <PreEditor rule={rule} onSave={(r) => { save(r); setEditing(null); }} onCancel={() => setEditing(null)} />
                                     ) : (
                                         <>
@@ -611,25 +606,55 @@ function PreTab({ engine }: { engine: RulesEngine }) {
                                                 </div>
                                             </div>
                                         </>
-                                    )}
-                                </div>
-                            )}
-                        </li>
-                    );
-                })}
-            </ul>
-            <button
-                type="button"
-                onClick={() => {
-                    const r = newPreRule();
-                    editTemplate((t) => ({ ...t, pre: [...t.pre, r] }));
-                    setOpenId(r.id);
-                    setEditing(r.id);
-                }}
-                className="mt-4 border-b border-current text-[13px]"
-            >
-                + Add a pre-trade rule
-            </button>
+                                    );
+    };
+    const add = () => {
+        const r = newPreRule();
+        editTemplate((t) => ({ ...t, pre: [...t.pre, r] }));
+        setOpenId(r.id);
+        setEditing(r.id);
+    };
+    const value = (check: string) => (check === "stop" ? (draft?.stopType === "later" ? "after entry" : num(p?.stop ?? null)) : check === "target" ? num(p?.target ?? null) : check === "rr" && p?.rr != null ? `1 : ${p.rr.toFixed(2)}` : "");
+    // The same tests as the Confirm button inside each rule: a level that is not valid opens the rule instead.
+    const valid = (rule: PreRule) => {
+        if (rule.check === "manual") return true;
+        if (!draft || !p) return false;
+        if (rule.check === "stop") return !!p.entry && !p.riskError && (draft.stopType === "later" || (p.stop !== null && !p.stopError));
+        if (rule.check === "target") return p.target !== null && !p.targetError;
+        if (rule.check === "rr") return draft.stopType === "later" || (p.rr !== null && p.rr >= (rule.rr ?? 2));
+        return false;
+    };
+    const ticks: TickItem[] = evaluations.map(({ rule, result }, i) => {
+        const ok = result.state === "confirmed";
+        const auto = rule.check === "condition";
+        const open = () => setOpenId(openId === rule.id ? null : rule.id);
+        return { id: rule.id, title: rule.title, value: value(rule.check), ok, bad: result.state === "not" || result.state === "failed", auto, off: !rule.enabled, expanded: openId === rule.id, open, tick: () => (!rule.enabled || auto || (!ok && !valid(rule)) ? open() : confirm(rule, !ok)), details: openId === rule.id ? <div className="[&_.pl-9]:pl-0">{details(rule, result, i)}</div> : null };
+    });
+    return (
+        <div>
+            <div className="flex items-baseline justify-between">
+                <p className="font-logo text-[30px] font-extralight leading-none">{instrument.replace(/USDT$/, "")}</p>
+                {draft && (
+                    <div className="flex gap-4 font-logo text-[19px] font-light" role="group" aria-label="Direction">
+                        {(["Long", "Short"] as const).map((d) => <button key={d} type="button" aria-pressed={draft.direction === d} onClick={() => setDraft({ direction: d })} className={draft.direction === d ? (d === "Long" ? "text-[#4DD0E1]" : "text-[#E955A8]") : "text-[var(--j-mu)] hover:text-[var(--j-ink)]"}>{d}</button>)}
+                    </div>
+                )}
+            </div>
+            {draft ? (
+                <div className="mt-5 grid grid-cols-[1.2fr_1.2fr_0.6fr] gap-4">
+                    <div>
+                        <PlainNumber label="Entry" value={draft.entry} onChange={(entry) => setDraft({ entry })} />
+                        {price !== null && <button type="button" onClick={() => setDraft({ entry: Number(price.toPrecision(6)) })} className="text-[13px] text-[var(--j-mu)] hover:text-[var(--j-ink)]">Use market price</button>}
+                    </div>
+                    <PlainNumber label="Capital" unit="$" value={draft.capital} onChange={(capital) => setDraft({ capital })} />
+                    <PlainNumber label="Risk" unit="%" value={draft.riskPct} onChange={(riskPct) => setDraft({ riskPct: riskPct ?? 0 })} />
+                </div>
+            ) : (
+                <p className="mt-5 text-[14px] text-[var(--j-mu)]">Waiting for the market price…</p>
+            )}
+            <PlanScale engine={engine} open={(check) => setOpenId(evaluations.find((e) => e.rule.check === check)?.rule.id ?? null)} />
+            <RuleTicks items={ticks} ready={status.ready} />
+            <button type="button" onClick={add} className="mt-4 text-[15px] text-[var(--j-mu)] hover:text-[var(--j-ink)]">Add a rule</button>
         </div>
     );
 }
@@ -730,7 +755,7 @@ function LiveTab({ engine }: { engine: RulesEngine }) {
                                     <span className="block truncate text-[14px]">{rule.label || liveText(rule)}</span>
                                     <span className="block truncate text-[11.5px] text-[var(--j-mu)]">
                                         {rule.label ? `${liveText(rule)} · ` : ""}
-                                        <span className={level === "check" ? "text-[#4DD0E1]" : "text-[#E955A8]"}>{level === "critical" ? "Critical (V2)" : level === "exit" ? "Exit signal (V1)" : "Check (V1)"}</span>
+                                        <span className={level === "check" ? "text-[#4DD0E1]" : "text-[#E955A8]"}>{level === "critical" ? "Critical" : level === "exit" ? "Exit signal" : "Check"}</span>
                                     </span>
                                 </button>
                             </div>
@@ -803,18 +828,18 @@ function AlertsTab({ engine, history, sound, setSound, onTest, onTestCritical }:
         if (typeof Notification !== "undefined") setPermission(Notification.permission);
     }, []);
     const levels = [
-        ["Check", "V1", "A condition worth a look. Banner and short sound.", "text-[#4DD0E1]"],
-        ["Exit signal", "V1", "An obvious break your rule calls an exit. Banner and lower sound.", "text-[#E955A8]"],
-        ["Critical", "V2", "Risk event. Covers the screen, deeper sound, stays until you confirm.", "text-[#E955A8]"],
+        ["Check", "A condition worth a look. Banner and short sound.", "text-[#4DD0E1]"],
+        ["Exit signal", "An obvious break your rule calls an exit. Banner and lower sound.", "text-[#E955A8]"],
+        ["Critical", "Risk event. Covers the screen, deeper sound, stays until you confirm.", "text-[#E955A8]"],
     ];
     const events = [...history.map((h) => ({ at: h.at, text: `${h.title}`, tone: h.level })), ...engine.log.map((e) => ({ at: e.at, text: `${e.what}: ${e.rule}`, tone: "log" as const }))].sort((a, b) => b.at - a.at).slice(0, 40);
     return (
         <div className="space-y-6">
             <dl className="divide-y divide-[var(--j-line)] border-y border-[var(--j-line)]">
-                {levels.map(([name, v, text, tone]) => (
+                {levels.map(([name, text, tone]) => (
                     <div key={name} className="flex gap-4 py-3">
                         <dt className={`w-28 flex-shrink-0 text-[13px] font-medium ${tone}`}>
-                            {name} <span className="text-[11px] font-normal text-[var(--j-mu)]">{v}</span>
+                            {name}
                         </dt>
                         <dd className="text-[13px] text-[var(--j-mu)]">{text}</dd>
                     </div>
@@ -828,7 +853,7 @@ function AlertsTab({ engine, history, sound, setSound, onTest, onTestCritical }:
                 <button type="button" onClick={onTestCritical} className={chip(false)}>Test critical</button>
             </div>
             <div>
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--j-mu)]">History</p>
+                <p className="mb-2 text-[12px] font-semibold text-[var(--j-mu)]">History</p>
                 {events.length === 0 ? (
                     <p className="text-[13px] text-[var(--j-mu)]">Nothing yet. Alerts and confirmations are recorded here.</p>
                 ) : (

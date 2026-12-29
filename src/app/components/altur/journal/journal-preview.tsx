@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ClosedTrade } from "@/utils/bybit";
 import { THEMES } from "@/app/components/altur/workspace/os/design";
-import { useSample } from "./journal-demo";
+import { SampleAccount, useSample } from "./journal-demo";
 import TradeRecap from "./trade-recap";
 import TradeDetails, { TradeDetail } from "./trade-details";
 import { sampleReview } from "./journal-showcase";
@@ -25,9 +25,9 @@ const utcDay = (t: ClosedTrade) => new Date(t.closedAt).getUTCDate();
 
 export const DemoLabel = () => <span className="whitespace-nowrap text-[10.5px] uppercase tracking-[0.18em] text-white/35">Sample data</span>;
 
-// The latest month of the main sample account.
-export function useMonth() {
-    const data = useSample("main");
+// The latest month of one sample account, or of all of them together.
+export function useMonth(account: SampleAccount | "all" = "main") {
+    const data = useSample(account === "all" ? undefined : account);
     return useMemo(() => {
         if (!data?.trades.length) return null;
         const last = new Date(Math.max(...data.trades.map((t) => t.closedAt)));

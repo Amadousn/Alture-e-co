@@ -34,7 +34,9 @@ const LiveTV = () => {
   }, []);
   useEffect(() => {
     try {
-      if (window.localStorage.getItem(KEY) === "off") setOn(false);
+      // On a phone it starts folded: the trade comes first, and mobile data is spared.
+      const saved = window.localStorage.getItem(KEY);
+      if (saved === "off" || (saved === null && window.matchMedia("(max-width: 1023px)").matches)) setOn(false);
     } catch {
       // storage refused: the panel simply starts shown
     }
@@ -50,9 +52,9 @@ const LiveTV = () => {
     }
   };
   return (
-    <div className="flex-shrink-0 border-b border-white/10 px-4 pb-4 pt-3">
+    <div className="flex-shrink-0 border-b border-white/[0.06] px-4 pb-4 pt-3 max-lg:order-last max-lg:border-b-0 max-lg:border-t">
       <div className="flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-[11px] uppercase tracking-[0.12em] text-white/45">
+        <p className="flex items-center gap-2 text-[12px] text-white/45">
           {on && (
             <span
               className="h-1.5 w-1.5 rounded-full bg-[#E955A8]"
@@ -83,7 +85,7 @@ const LiveTV = () => {
         </span>
       </div>
       {on && (
-        <div className="mt-2.5 aspect-video w-full overflow-hidden rounded-sm border border-white/10 bg-[#0a0a0a]">
+        <div className="mt-2.5 aspect-video w-full overflow-hidden rounded-lg border border-white/[0.06] bg-[#0a0a0a]">
           {ready && (
             <iframe
               ref={player}

@@ -7,7 +7,7 @@ import { useTr } from "@/app/i18n/page-copy";
 // read-only, alarms only, no orders, no promised results.
 // Text in [brackets] is a placeholder waiting for confirmation: it is highlighted on the page
 // and must be replaced before this is published.
-const GROUPS: { title: string; items: [string, string][] }[] = [
+export const GROUPS: { title: string; items: [string, string][] }[] = [
     {
         title: "AltureLock",
         items: [
@@ -22,7 +22,7 @@ const GROUPS: { title: string; items: [string, string][] }[] = [
         title: "Accounts and data",
         items: [
             ["Which exchanges can I connect, and is it safe?", "Bybit, Binance and OKX with a read-only API key, and Hyperliquid with your wallet address. A read-only key cannot place an order, move funds or withdraw: it only lets AltureLock read your trades and positions. You can also use the journal without connecting an exchange, by entering your trades by hand."],
-            ["Does AltureLock work with prop firm accounts?", "Prop firm accounts have not been tested with AltureLock yet, so we cannot confirm compatibility today. If you trade a prop firm account, tell us which platform you use before you request access."],
+            ["Does AltureLock work with prop firm accounts?", "In the Journal, yes, by importing your history file: a CSV from Tradovate or an HTML report from MetaTrader 5. Live connection and alarms have not been tested with prop firm accounts yet, so tell us which platform you use before you subscribe."],
             ["What happens to my data?", "Your trades, notes and screenshots are saved with your account, so you find them on any device. Database rules let only your signed-in account read them. Exchange keys are stored encrypted. We do not sell your data."],
             ["Does AltureLock work on a phone?", "The journal and your results work on a phone. The terminal is built as a desktop workspace and is best used on a computer."],
         ],
@@ -39,7 +39,7 @@ const GROUPS: { title: string; items: [string, string][] }[] = [
         items: [
             ["How can I pay?", "Card and crypto payments are coming soon. Until then, AltureLock is offered by request: send a request from the contact form and we will come back to you."],
             ["Can I cancel at any time?", "Yes. You can cancel at any time, and you keep full access until the end of the period you have already paid for."],
-            ["Do you offer refunds?", "On a yearly plan, if you cancel within the first month, we refund the yearly payment minus one month charged at the monthly price, not the discounted yearly rate."],
+            ["Do you offer refunds?", "No. You can cancel at any time: your access runs until the end of the period you have paid for, and nothing more is charged. The Free plan is there to try the product first. If the law where you live gives you a right to a refund, that right stays."],
             ["How do I contact support?", "Write to contact@altureandco.com. We reply within 24 hours. Since we cannot see your journal, a screenshot of the problem helps us answer faster."],
         ],
     },

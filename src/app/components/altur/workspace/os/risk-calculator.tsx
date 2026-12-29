@@ -60,33 +60,33 @@ const RiskCalculator = ({ asset, price }: { asset: string; price: number | null 
 
     const row = (term: string, value: string, color = "text-white") => (
         <div className="min-w-0">
-            <dt className="text-[11px] text-white/40">{term}</dt>
+            <dt className="text-[12px] text-white/40">{term}</dt>
             <dd className={`truncate ${color}`}>{value}</dd>
         </div>
     );
 
     return (
         <div>
-            <p className="mb-3 text-[11px] uppercase tracking-[0.14em] text-white/45">Position size · {asset}</p>
+            <p className="mb-3 text-[12px] text-white/45">Position size · {asset}</p>
             <div className="grid grid-cols-2 gap-x-3 gap-y-3">
                 <label className="block">
-                    <span className="text-[11px] text-white/40">Account ($)</span>
+                    <span className="text-[12px] text-white/40">Account ($)</span>
                     <input className={field} inputMode="decimal" value={account} onChange={(event) => setAccount(event.target.value)} placeholder="10,000" />
                 </label>
                 <label className="block">
-                    <span className="text-[11px] text-white/40">Risk per trade (%)</span>
+                    <span className="text-[12px] text-white/40">Risk per trade (%)</span>
                     <input className={field} inputMode="decimal" value={percent} onChange={(event) => setPercent(event.target.value)} placeholder="1" />
                 </label>
                 <label className="block">
-                    <span className="text-[11px] text-white/40">Entry</span>
+                    <span className="text-[12px] text-white/40">Entry</span>
                     <input className={field} inputMode="decimal" value={entry} onChange={(event) => setEntry(event.target.value)} placeholder={price !== null ? fmtPrice(price) : "Price"} />
                 </label>
                 <label className="block">
-                    <span className="text-[11px] text-white/40">Stop loss</span>
+                    <span className="text-[12px] text-white/40">Stop loss</span>
                     <input className={field} inputMode="decimal" value={stop} onChange={(event) => setStop(event.target.value)} placeholder="Price" />
                 </label>
                 <label className="col-span-2 block">
-                    <span className="text-[11px] text-white/40">Take profit (optional)</span>
+                    <span className="text-[12px] text-white/40">Take profit (optional)</span>
                     <input className={field} inputMode="decimal" value={target} onChange={(event) => setTarget(event.target.value)} placeholder="Price" />
                 </label>
             </div>

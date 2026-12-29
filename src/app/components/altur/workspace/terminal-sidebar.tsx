@@ -87,7 +87,7 @@ const TerminalSidebar = ({ demo }: { demo: boolean }) => {
         <aside className={`fixed inset-y-0 left-0 z-50 hidden flex-col border-r border-white/[0.06] bg-[#080a0c] py-3 transition-[width] duration-200 lg:flex ${narrow ? "w-16 items-center" : "w-56 px-3"}`} aria-label="AltureLock">
             <div className={`mb-5 flex items-center ${narrow ? "flex-col gap-3" : "justify-between px-1"}`}>
                 <Link href={groups[0].items[0].href} className="flex items-center gap-2.5" aria-label="AltureLock home">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-md border border-white/15 font-logo text-[15px] text-white">A</span>
+                    <span className="flex h-9 w-9 items-center justify-center rounded-md border border-white/[0.06] font-logo text-[15px] text-white">A</span>
                     {!narrow && <span className="font-logo text-[15px] text-white">Alture<span className="font-semibold">Lock</span></span>}
                 </Link>
                 <button type="button" onClick={fold} aria-label={narrow ? "Show labels" : "Hide labels"} title={narrow ? "Show labels" : "Hide labels"} className={`flex h-7 w-7 items-center justify-center rounded-md text-white/40 transition-colors hover:bg-white/[0.05] hover:text-white ${narrow ? "rotate-180" : ""}`}>
@@ -97,7 +97,7 @@ const TerminalSidebar = ({ demo }: { demo: boolean }) => {
             <nav className="flex flex-1 flex-col gap-5 overflow-y-auto">
                 {groups.map((group) => (
                     <div key={group.title} className={narrow ? "flex flex-col items-center gap-1.5" : ""}>
-                        {narrow ? <span className="mb-1 h-px w-6 bg-white/10" aria-hidden="true" /> : <p className="mb-1.5 px-2.5 text-[10.5px] font-medium uppercase tracking-[0.08em] text-white/35">{group.title}</p>}
+                        {narrow ? <span className="mb-1 h-px w-6 bg-white/10" aria-hidden="true" /> : <p className="mb-1.5 px-2.5 text-[10.5px] font-medium text-white/35">{group.title}</p>}
                         {group.items.map((item) => {
                             const active = path === item.href;
                             return (

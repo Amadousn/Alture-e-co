@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { ClosedTrade, OpenPosition } from "@/utils/bybit";
 import JournalStudio from "./journal-studio";
+import { INDEX_CLOSES } from "./index-levels";
 
 // Invented trades for the public demo. Each row is
 // [months ago, day of month, instrument, direction, entry, exit, quantity, setup].
@@ -77,13 +78,14 @@ const sized = (instrument: string, quantity: number) => {
 export const SAMPLE_ACCOUNTS = [
     { id: "main", name: "Bybit · Main" },
     { id: "sub", name: "Bybit · Account 02" },
-    { id: "prop", name: "Prop firm · 150K · Tradovate" },
+    { id: "prop", name: "Prop firm · 150K" },
 ] as const;
 export type SampleAccount = (typeof SAMPLE_ACCOUNTS)[number]["id"];
 export const accountOf = (i: number): SampleAccount => (i % 3 === 2 ? "sub" : "main");
 
 // A funded futures account, as it arrives from a Tradovate Performance file.
-// Invented trades: [months ago, day, contract, direction, entry, stop, target, exit, contracts, setup].
+// Invented trades, moved onto a real session at the real index level when built.
+// [months ago, day, contract, direction, entry, stop, target, exit, contracts, setup].
 // Micro E-mini Nasdaq-100 is $2 a point, Micro E-mini S&P 500 $5 a point; fees are a flat round-trip per contract.
 const POINT: Record<string, number> = { MNQ: 2, MES: 5 };
 const PROP_FEE = 1.5;
@@ -105,21 +107,56 @@ const PROP: [number, number, "MNQ" | "MES", "Long" | "Short", number, number, nu
     [2, 14, "MNQ", "Short", 20610.75, 20635.75, 20560.75, 20635.75, 4, "Reversal"],
     [2, 21, "MNQ", "Long", 20705.0, 20680.0, 20755.0, 20755.0, 4, "Continuation"],
 ];
-const buildProp = (now: Date): ClosedTrade[] =>
-    PROP.map(([monthsAgo, day, contract, direction, entryPrice, stopLoss, takeProfit, exitPrice, quantity, setup], i) => {
+const CLOSE_DAYS = Object.keys(INDEX_CLOSES).sort();
+const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+// Futures do not trade on Saturday, and these trades are taken in the US session,
+// so only weekdays count; inside the known history, only real sessions.
+const isSession = (ms: number) => {
+    const d = isoDay(ms);
+    if (d >= CLOSE_DAYS[0] && d <= CLOSE_DAYS[CLOSE_DAYS.length - 1]) return d in INDEX_CLOSES;
+    const w = new Date(ms).getUTCDay();
+    return w !== 0 && w !== 6 && !/-(12-25|01-01)$/.test(d);
+};
+// The index before that session and the way it moved during it.
+const levelOn = (ms: number, contract: "MNQ" | "MES") => {
+    const i = contract === "MNQ" ? 0 : 1;
+    const before = CLOSE_DAYS.filter((d) => d < isoDay(ms));
+    const prev = INDEX_CLOSES[before[before.length - 1] ?? CLOSE_DAYS[0]][i];
+    const close = INDEX_CLOSES[isoDay(ms)]?.[i] ?? prev;
+    return { prev, move: close - prev };
+};
+// Stops wide enough for today's index levels: 75 points on MNQ, 16 on MES.
+const WIDEN = { MNQ: 3, MES: 2 };
+const tick = (v: number) => Math.round(v * 4) / 4;
+const buildProp = (now: Date): ClosedTrade[] => {
+    const DAY = 86_400_000;
+    const used = new Set<string>();
+    return PROP.flatMap(([monthsAgo, written, contract, direction, entry, stop, target, exit, quantity, setup], i) => {
         const dir = direction === "Long" ? 1 : -1;
+        const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - monthsAgo, 1)).getUTCMonth();
+        const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - monthsAgo, written);
+        // The nearest free session of that month; first choice, one that moved the way the trade did.
+        const near = [0, -1, 1, -2, 2, -3, 3, -4, 4].map((k) => start + k * DAY).filter((ms) => new Date(ms).getUTCMonth() === month && isSession(ms) && !used.has(isoDay(ms)));
+        const way = Math.sign(exit - entry);
+        const day = near.find((ms) => Math.sign(levelOn(ms, contract).move) === way) ?? near[0];
+        if (day === undefined) return [];
+        used.add(isoDay(day));
+        const level = levelOn(day, contract);
+        const entryPrice = tick(level.prev + level.move * 0.35);
+        const at = (price: number) => tick(entryPrice + (price - entry) * WIDEN[contract]);
+        const exitPrice = at(exit);
         const fee = cents(PROP_FEE * quantity);
-        // US session, 15:30 to 20:00 UTC.
-        const openedAt = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - monthsAgo, day, 15, 35 + ((i * 11) % 50));
-        return {
+        // US session, from 15:35 UTC.
+        const openedAt = day + (15 * 60 + 35 + ((i * 11) % 50)) * 60_000;
+        return [{
             id: `prop-${i}`,
             instrument: contract,
             direction,
             setup,
             entryPrice,
             exitPrice,
-            stopLoss,
-            takeProfit,
+            stopLoss: at(stop),
+            takeProfit: at(target),
             quantity,
             leverage: 1,
             positionSize: cents(entryPrice * POINT[contract] * quantity),
@@ -127,8 +164,9 @@ const buildProp = (now: Date): ClosedTrade[] =>
             profitLoss: cents((exitPrice - entryPrice) * dir * POINT[contract] * quantity - fee),
             openedAt,
             closedAt: openedAt + (20 + ((i * 37) % 140)) * 60 * 1000,
-        } as ClosedTrade;
+        } as ClosedTrade];
     });
+};
 
 export function buildSample(only?: SampleAccount): { trades: ClosedTrade[]; positions: OpenPosition[] } {
     const now = new Date();
@@ -187,44 +225,63 @@ export async function anchorSample(data: { trades: ClosedTrade[]; positions: Ope
     const symbols = [...new Set([...data.trades.filter((t) => !t.id.startsWith("prop-")).map((t) => t.instrument), ...data.positions.map((p) => p.instrument)])];
     const series = Object.fromEntries(await Promise.all(symbols.map(async (s) => [s, { h1: await candles(s, "60"), h4: await candles(s, "240") }] as const)));
     const round = (value: number, like: number) => Number(value.toPrecision(like >= 1000 ? 7 : like >= 1 ? 6 : 5));
-    // On the trade's day, the entry hour whose real move over the same holding time
-    // best matches the trade's direction and size. Entry is that candle's open, exit
-    // the close of the candle where the hold ends: both are real prices.
+    // On the trade's day, an entry whose stop and target hold on the real candles: a winner
+    // reaches its 2R target before its stop, a loser is stopped before its target. The exit
+    // is a price the market touched for the first time in the closing candle.
+    const DAY = 86_400_000;
     const trades = data.trades.map((t) => {
         if (t.id.startsWith("prop-")) return t;
         const opened = t.openedAt ?? t.closedAt;
-        const recent = Date.now() - opened < 40 * 86_400_000;
+        const recent = Date.now() - opened < 40 * DAY;
         const rows = recent ? series[t.instrument].h1 : series[t.instrument].h4;
         const size = recent ? 3_600_000 : 14_400_000;
-        const steps = Math.max(1, Math.round((t.closedAt - opened) / size));
-        const day = Math.floor(opened / 86_400_000) * 86_400_000;
-        const dir = t.direction === "Long" ? 1 : -1;
-        const want = ((t.exitPrice - t.entryPrice) / t.entryPrice) * dir;
-        let best: { i: number; score: number } | null = null;
-        rows.forEach((row, i) => {
-            if (row.t < day || row.t >= day + 86_400_000) return;
-            const end = rows[i + steps - 1];
-            if (!end || end.t + size > Date.now()) return;
-            const move = ((end.c - row.o) / row.o) * dir;
-            const score = (Math.sign(move) === Math.sign(want) ? 0 : 1) * 10 + Math.abs(move - want) / Math.max(Math.abs(want), 0.0005);
-            if (!best || score < best.score) best = { i, score };
-        });
-        if (!best) return t;
-        const start = rows[(best as { i: number }).i];
-        const end = rows[(best as { i: number }).i + steps - 1];
+        const day = Math.floor(t.closedAt / DAY) * DAY;
+        const wanted = t.direction === "Long" ? 1 : -1;
+        const won = (t.exitPrice - t.entryPrice) * wanted > 0;
+        const want = Math.max(Math.abs(t.exitPrice - t.entryPrice) / t.entryPrice, 0.002);
+        const search = (dir: number) => {
+            let best: { i: number; j: number; reach: number; score: number } | null = null;
+            for (let i = 0; i < rows.length; i++) {
+                if (rows[i].t < day || rows[i].t >= day + DAY) continue;
+                const entry = rows[i].o;
+                let up = 0;
+                let down = 0;
+                for (let j = i; j < rows.length && rows[j].t + size <= Math.min(day + DAY, Date.now()); j++) {
+                    const row = rows[j];
+                    const nowUp = Math.max(up, dir > 0 ? row.h - entry : entry - row.l);
+                    const nowDown = Math.max(down, dir > 0 ? entry - row.l : row.h - entry);
+                    // Just inside the candle's extreme, so the level is really traded.
+                    const reach = (won ? nowUp : nowDown) * 0.97;
+                    const fresh = reach > (won ? up : down);
+                    const holds = won ? nowDown < reach / 2 : nowUp < reach * 2;
+                    if (fresh && holds && reach / entry > 0.0015) {
+                        const level = entry + (won ? dir : -dir) * reach;
+                        const score = Math.abs(reach / entry - want) / want + (2 * Math.abs(row.c - level)) / reach;
+                        if (!best || score < best.score) best = { i, j, reach, score };
+                    }
+                    up = nowUp;
+                    down = nowDown;
+                }
+            }
+            return best as { i: number; j: number; reach: number; score: number } | null;
+        };
+        const same = search(wanted);
+        const found = same ?? search(-wanted);
+        if (!found) return t;
+        const dir = same ? wanted : -wanted;
+        const start = rows[found.i];
+        const end = rows[found.j];
+        const tick = start.o >= 1000 ? 10 : start.o >= 1 ? 1000 : 10000;
+        const at = (value: number) => Math.round(value * tick) / tick;
         const entryPrice = start.o;
-        const exitPrice = end.c;
+        const risk = won ? found.reach / 2 : found.reach;
+        const stopLoss = at(entryPrice - dir * risk);
+        const takeProfit = at(entryPrice + dir * risk * 2);
+        const exitPrice = won ? takeProfit : stopLoss;
         const quantity = Number((t.positionSize / entryPrice).toPrecision(4));
         const fee = cents(entryPrice * quantity * MAKER_FEE + exitPrice * quantity * TAKER_FEE);
         const gross = (exitPrice - entryPrice) * quantity * dir;
-        const openedAt = start.t + 60_000;
-        // The plan the trade was taken with: a winner reached its target at 2R; a loser was stopped out.
-        const move = Math.abs(exitPrice - entryPrice);
-        const won = (exitPrice - entryPrice) * dir > 0;
-        const takeProfit = won ? exitPrice : entryPrice + dir * move * 2;
-        const stopLoss = won ? entryPrice - (dir * move) / 2 : exitPrice;
-        const tick = entryPrice >= 1000 ? 10 : entryPrice >= 1 ? 1000 : 10000;
-        return { ...t, entryPrice, exitPrice, quantity, positionSize: cents(entryPrice * quantity), fee, profitLoss: cents(gross - fee), openedAt, closedAt: end.t + size - 60_000, takeProfit: Math.round(takeProfit * tick) / tick, stopLoss: Math.round(stopLoss * tick) / tick };
+        return { ...t, direction: (dir > 0 ? "Long" : "Short") as ClosedTrade["direction"], entryPrice, exitPrice, quantity, positionSize: cents(entryPrice * quantity), fee, profitLoss: cents(gross - fee), openedAt: start.t + 60_000, closedAt: end.t + size - 60_000, takeProfit, stopLoss };
     });
     const now = Date.now();
     const positions = data.positions.map((p) => {
@@ -283,14 +340,15 @@ export function useSample(account?: SampleAccount) {
         let cancelled = false;
         const base = buildSample(account);
         // Market prices make the sample match real candles. If they take longer than
-        // 2.5 seconds, the sample shows as built, so the page is never left empty.
+        // 10 seconds, the sample shows as built, so the page is never left empty.
         let settled = false;
         const settle = (value: typeof base) => {
-            if (cancelled || settled) return;
+            if (cancelled || (settled && value === base)) return;
+            // Real prices that arrive late still replace the stand-in: a trade never sits off its own chart.
             settled = true;
             setData(toMonthTargets(value));
         };
-        const timer = setTimeout(() => settle(base), 2500);
+        const timer = setTimeout(() => settle(base), 10000);
         anchorSample(base).then(settle).catch(() => settle(base));
         return () => {
             cancelled = true;
@@ -302,25 +360,15 @@ export function useSample(account?: SampleAccount) {
 
 // Built after mount: the dates depend on the visitor's clock, so rendering
 // them on the server would not match what the browser draws.
-const JournalDemo = ({ look, account, framed }: { look?: Record<string, string>; account?: SampleAccount; framed?: boolean }) => {
+const JournalDemo = ({ look, account, framed, lead }: { look?: Record<string, string>; account?: SampleAccount; framed?: boolean; lead?: React.ReactNode }) => {
     const data = useSample(account);
 
     if (!data)
         return (
-            <div className="mx-auto max-w-6xl" role="status" aria-label="Loading the sample journal">
-                <div className="grid h-[86px] grid-cols-4 gap-px overflow-hidden rounded-[10px] border border-white/10 bg-white/[0.06]">
-                    {Array.from({ length: 4 }, (_, i) => (
-                        <span key={i} className="animate-pulse bg-[#0b090e]" />
-                    ))}
-                </div>
-                <div className="mt-4 grid gap-4 lg:grid-cols-[2.1fr_1fr]">
-                    <span className="h-[480px] animate-pulse rounded-[10px] border border-white/10 bg-[#0b090e]" />
-                    <span className="h-[480px] animate-pulse rounded-[10px] border border-white/10 bg-[#0b090e]" />
-                </div>
-            </div>
+            <p className="min-h-[70vh] px-1 pt-10 text-[15px] text-white/45" role="status">Opening the journal…</p>
         );
 
-    return <JournalStudio sample trades={data.trades} positions={data.positions} look={look} framed={framed} />;
+    return <JournalStudio sample trades={data.trades} positions={data.positions} look={look} framed={framed} lead={lead} />;
 };
 
 export default JournalDemo;

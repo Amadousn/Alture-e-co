@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import JournalFrench from "@/app/i18n/journal-french";
 import { ArrayBufferTarget, Muxer } from "mp4-muxer";
 import type { ClosedTrade } from "@/utils/bybit";
 import { computeJournalStats } from "@/utils/journal-stats";
@@ -516,12 +517,10 @@ const ShareMonth = ({ monthLabel, monthShort, year, month, trades, initialDay = 
             </div>
     );
     if (inline) return panel;
-    return createPortal(
-        <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-label="Share your results">
+    return createPortal(<JournalFrench><div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-label="Share your results">
             <button type="button" aria-label="Close share" onClick={() => !recording && onClose()} className="absolute inset-0 bg-black/85 cursor-default" />
             {panel}
-        </div>,
-        document.body
+        </div></JournalFrench>, document.body
     );
 };
 

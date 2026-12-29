@@ -13,7 +13,7 @@ const tone = (value: number | null) => (value === null ? "text-white/45" : value
 const base = (symbol: string) => symbol.replace(/USDT$/, "");
 export const stamp = (time: number) => new Date(time).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
-const label = "text-[11px] uppercase tracking-[0.14em] text-white/45";
+const label = "text-[12px] text-white/45";
 
 // The trader's instruments with live figures. Each row opens that instrument's chart.
 const Watchlist = ({ tickers, compact = false, selected, onSelect }: { tickers: Tickers; compact?: boolean; selected?: string; onSelect?: (symbol: string) => void }) => {
@@ -56,7 +56,7 @@ const Watchlist = ({ tickers, compact = false, selected, onSelect }: { tickers: 
             </div>
 
             {!compact && (
-                <div className={`hidden md:grid ${columns} gap-x-5 border-t border-white/15 py-2 ${label} !tracking-[0.08em]`}>
+                <div className={`hidden md:grid ${columns} gap-x-5 border-t border-white/[0.06] py-2 ${label} !tracking-[0.08em]`}>
                     <span>Instrument</span>
                     <span className="text-right">Price</span>
                     <span className="text-right">1h</span>
@@ -76,7 +76,7 @@ const Watchlist = ({ tickers, compact = false, selected, onSelect }: { tickers: 
                             <>
                                 <span className="min-w-0">
                                     <span className={`block truncate font-medium tracking-tight text-white ${compact ? "text-sm" : "text-[15px]"}`}>{name}</span>
-                                    <span className="block truncate text-[11px] text-white/40">{compact ? symbol : `${symbol} · Perpetual`}</span>
+                                    <span className="block truncate text-[12px] text-white/40">{compact ? symbol : `${symbol} · Perpetual`}</span>
                                 </span>
                                 <span className={`text-right tabular-nums text-white ${compact ? "text-sm" : "text-[15px]"}`}>{ticker ? fmtPrice(ticker.price) : tickers.status === "loading" ? "…" : "Unavailable"}</span>
                                 {!compact && <span className={`hidden md:block text-right text-sm tabular-nums ${tone(ticker?.change1h ?? null)}`}>{fmtPct(ticker?.change1h ?? null)}</span>}
@@ -86,7 +86,7 @@ const Watchlist = ({ tickers, compact = false, selected, onSelect }: { tickers: 
                             </>
                         );
                         return (
-                            <li key={symbol} className={compact ? "" : "border-t border-white/15"}>
+                            <li key={symbol} className={compact ? "" : "border-t border-white/[0.06]"}>
                                 {editing ? (
                                     <div className={`grid ${columns} items-center gap-x-3 py-3 ${compact ? "px-4" : ""}`}>
                                         {row}
@@ -116,8 +116,8 @@ const Watchlist = ({ tickers, compact = false, selected, onSelect }: { tickers: 
                             </li>
                         );
                     })}
-                {store.ready && list.length === 0 && <li className={`py-4 text-sm text-white/55 ${compact ? "px-4" : "border-t border-white/15"}`}>Your watchlist is empty. Use Edit to add instruments.</li>}
-                {!compact && <li className="border-t border-white/15" aria-hidden="true" />}
+                {store.ready && list.length === 0 && <li className={`py-4 text-sm text-white/55 ${compact ? "px-4" : "border-t border-white/[0.06]"}`}>Your watchlist is empty. Use Edit to add instruments.</li>}
+                {!compact && <li className="border-t border-white/[0.06]" aria-hidden="true" />}
             </ul>
 
             {editing && (
@@ -125,7 +125,7 @@ const Watchlist = ({ tickers, compact = false, selected, onSelect }: { tickers: 
                     <label htmlFor="watchlist-add" className={`${label} mb-1.5 block`}>
                         Add an instrument
                     </label>
-                    <input id="watchlist-add" type="text" autoComplete="off" placeholder="Type a symbol, for example DOGE" value={query} onChange={(event) => setQuery(event.target.value)} className="!rounded-sm !bg-[#0c0c0c] !border-white/25 !text-sm !text-white px-3 py-2.5 focus:!border-white" />
+                    <input id="watchlist-add" type="text" autoComplete="off" placeholder="Type a symbol, for example DOGE" value={query} onChange={(event) => setQuery(event.target.value)} className="!rounded-lg !bg-[#0c0c0c] !border-white/25 !text-sm !text-white px-3 py-2.5 focus:!border-white" />
                     {!live && <p className="mt-2 text-xs text-white/45">The instrument list is unavailable right now.</p>}
                     <ul className="mt-1">
                         {matches.map((item) => (
@@ -136,7 +136,7 @@ const Watchlist = ({ tickers, compact = false, selected, onSelect }: { tickers: 
                                         setList((current) => [...current, item.symbol]);
                                         setQuery("");
                                     }}
-                                    className="flex w-full items-baseline justify-between gap-4 border-b border-white/10 py-2.5 text-left text-sm hover:bg-white/[0.04]"
+                                    className="flex w-full items-baseline justify-between gap-4 border-b border-white/[0.06] py-2.5 text-left text-sm hover:bg-white/[0.04]"
                                 >
                                     <span className="text-white">{item.symbol}</span>
                                     <span className="tabular-nums text-white/55">
@@ -150,7 +150,7 @@ const Watchlist = ({ tickers, compact = false, selected, onSelect }: { tickers: 
                 </div>
             )}
 
-            <p className={`mt-3 text-[11px] leading-relaxed text-white/35 ${compact ? "hidden" : ""}`}>{live ? `${live.source}. Updated ${stamp(live.fetchedAt)}, refreshed every 15 seconds.` : tickers.status === "loading" ? "Loading prices…" : "Prices are unavailable right now: the market data source could not be reached."}</p>
+            <p className={`mt-3 text-[12px] leading-relaxed text-white/35 ${compact ? "hidden" : ""}`}>{live ? `${live.source}. Updated ${stamp(live.fetchedAt)}, refreshed every 15 seconds.` : tickers.status === "loading" ? "Loading prices…" : "Prices are unavailable right now: the market data source could not be reached."}</p>
         </div>
     );
 };

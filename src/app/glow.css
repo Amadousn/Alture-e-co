@@ -58,12 +58,14 @@
     border: 0 !important;
     border-radius: 24px !important;
     background-color: #07080b;
-    box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.05), -60px 10px 150px -20px rgba(77, 208, 225, 0.4), 60px 40px 150px -20px rgba(233, 85, 168, 0.34);
+    box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.05), -40px 10px 140px -30px rgba(77, 208, 225, 0.14), 40px 40px 140px -30px rgba(233, 85, 168, 0.11);
 }
 @media (max-width: 767px) {
     .glow-panel {
         border-radius: 20px !important;
-        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.05), -14px 4px 60px -14px rgba(77, 208, 225, 0.36), 14px 18px 60px -14px rgba(233, 85, 168, 0.3);
+        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.05), -14px 4px 60px -14px rgba(77, 208, 225, 0.13), 14px 18px 60px -14px rgba(233, 85, 168, 0.1);
     }
 }
+/* The Journal: the numbers carry the page, so almost no light behind it. */
+.glow-panel.glow-soft { border-radius: 12px !important; box-shadow: 0 30px 90px -40px rgba(255, 255, 255, 0.1); }
 :where(body:has(#site)) button:where(.rounded-lg, .rounded-md)[class*="bg-[var(--j-active)]"] { border-radius: 999px; }

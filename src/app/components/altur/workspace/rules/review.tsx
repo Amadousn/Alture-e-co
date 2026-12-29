@@ -44,7 +44,7 @@ const Review = ({ trade, market, now, onBack, onSave, prefill }: Props) => {
                 <span className="text-lg font-semibold tracking-tight text-white">{asset ? asset.name : plan.instrument}</span>
                 <Chip tone={plan.direction === "Long" ? "long" : "short"}>{plan.direction}</Chip>
                 {plan.setup && <Chip>{plan.setup}</Chip>}
-                <span className="min-w-[200px] flex-1 text-sm text-[#c8c8d0]">Record how it ended. Everything else is already filled in.</span>
+                <span className="min-w-[200px] flex-1 text-sm text-white/75">Record how it ended. Everything else is already filled in.</span>
             </div>
 
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
@@ -60,21 +60,21 @@ const Review = ({ trade, market, now, onBack, onSave, prefill }: Props) => {
                             <label htmlFor="review-exit" className="mb-1 block text-sm font-semibold text-white">
                                 What price did you get out at?
                             </label>
-                            <p className="mb-3 text-[13px] text-[#9a9aa5]">The price your broker closed the trade at.</p>
+                            <p className="mb-3 text-[13px] text-white/55">The price your broker closed the trade at.</p>
                             <input id="review-exit" type="number" inputMode="decimal" step="any" min="0" value={exitPrice} onChange={(event) => setExitPrice(event.target.value)} className={fieldClass} />
                             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
                                 {derived.target !== null && (
-                                    <button type="button" onClick={() => setExitPrice(String(derived.target))} className="text-[#c8c8d0] border-b border-[#55555e] hover:text-white hover:border-white">
+                                    <button type="button" onClick={() => setExitPrice(String(derived.target))} className="text-white/75 border-b border-[#55555e] hover:text-white hover:border-white">
                                         Hit take profit
                                     </button>
                                 )}
                                 {derived.stop !== null && (
-                                    <button type="button" onClick={() => setExitPrice(String(derived.stop))} className="text-[#c8c8d0] border-b border-[#55555e] hover:text-white hover:border-white">
+                                    <button type="button" onClick={() => setExitPrice(String(derived.stop))} className="text-white/75 border-b border-[#55555e] hover:text-white hover:border-white">
                                         Hit stop loss
                                     </button>
                                 )}
                                 {live && (
-                                    <button type="button" onClick={() => setExitPrice(String(live.price))} className="text-[#c8c8d0] border-b border-[#55555e] hover:text-white hover:border-white">
+                                    <button type="button" onClick={() => setExitPrice(String(live.price))} className="text-white/75 border-b border-[#55555e] hover:text-white hover:border-white">
                                         {feedName(live)} price now, {priceText(live.price, tick)}
                                     </button>
                                 )}
@@ -90,7 +90,7 @@ const Review = ({ trade, market, now, onBack, onSave, prefill }: Props) => {
                                 Fees, optional
                                 <Explain term="fees">What your broker charged for the trade, in US dollars: commissions and any funding. AltureLock cannot see them, so leave this blank if you do not know and the result is shown before fees.</Explain>
                             </label>
-                            <p className="mb-3 text-[13px] text-[#9a9aa5]">Total charged by your broker, in US dollars.</p>
+                            <p className="mb-3 text-[13px] text-white/55">Total charged by your broker, in US dollars.</p>
                             <input id="review-fees" type="number" inputMode="decimal" step="any" min="0" placeholder="0.00" value={fees} onChange={(event) => setFees(event.target.value)} className={fieldClass} />
                             {fee < 0 && (
                                 <p role="alert" className="mt-2 text-xs text-[#E955A8]">
@@ -101,9 +101,9 @@ const Review = ({ trade, market, now, onBack, onSave, prefill }: Props) => {
 
                         <div className="sm:col-span-2">
                             <span className="mb-2 block text-sm font-semibold text-white">Did you follow your rules?</span>
-                            <div className="grid max-w-sm grid-cols-2 gap-px overflow-hidden rounded-sm border border-white/15 bg-white/15">
+                            <div className="grid max-w-sm grid-cols-2 gap-1 overflow-hidden rounded-full bg-white/[0.04] p-1">
                                 {[true, false].map((value) => (
-                                    <button key={String(value)} type="button" aria-pressed={followed === value} onClick={() => setFollowed(value)} className={`h-11 text-sm font-semibold transition-colors ${followed === value ? "bg-white text-black lit" : "bg-black text-[#c8c8d0] hover:bg-[#131313] hover:text-white"}`}>
+                                    <button key={String(value)} type="button" aria-pressed={followed === value} onClick={() => setFollowed(value)} className={`h-11 text-sm font-semibold transition-colors ${followed === value ? "bg-white text-black lit" : "bg-black text-white/75 hover:bg-[#131313] hover:text-white"}`}>
                                         {value ? "Yes, I did" : "No, I did not"}
                                     </button>
                                 ))}
@@ -112,23 +112,23 @@ const Review = ({ trade, market, now, onBack, onSave, prefill }: Props) => {
 
                         <div className="sm:col-span-2">
                             <label htmlFor="review-lesson" className="mb-2 block text-sm font-semibold text-white">
-                                What did you learn? <span className="font-normal text-[#7d7d87]">Optional</span>
+                                What did you learn? <span className="font-normal text-white/45">Optional</span>
                             </label>
                             <textarea id="review-lesson" rows={3} value={reflection} onChange={(event) => setReflection(event.target.value)} className={`${fieldClass} resize-y`} />
                         </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/15 bg-[#080808] px-5 md:px-6 py-5">
+                    <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.06] bg-white/[0.02] px-5 md:px-6 py-5">
                         <div>
                             <p className={`${labelClass} mb-1`}>Trade result</p>
-                            <p className={`text-3xl font-semibold tabular-nums ${result === null ? "text-[#55555e]" : result >= 0 ? "text-[#4DD0E1]" : "text-[#E955A8]"}`}>{result === null ? "—" : signed(result)}</p>
-                            <p className="mt-1 text-xs tabular-nums text-[#7d7d87]">
+                            <p className={`text-3xl font-semibold tabular-nums ${result === null ? "text-white/30" : result >= 0 ? "text-[#4DD0E1]" : "text-[#E955A8]"}`}>{result === null ? "—" : signed(result)}</p>
+                            <p className="mt-1 text-xs tabular-nums text-white/45">
                                 {gross === null ? "Enter your exit price to see the result." : fee > 0 ? `${signed(gross)} before ${money(fee)} in fees` : "Before fees"}
                                 {multiple !== null && ` · ${multiple >= 0 ? "+" : ""}${multiple.toFixed(2)} times your planned risk`}
                             </p>
                         </div>
                         <div className="flex items-center gap-4">
-                            <button type="button" onClick={onBack} className="text-xs text-[#7d7d87] hover:text-white transition-colors">
+                            <button type="button" onClick={onBack} className="text-xs text-white/45 hover:text-white transition-colors">
                                 ← Trade is still open
                             </button>
                             <button type="submit" disabled={!ready} className={primaryButton}>
@@ -136,11 +136,11 @@ const Review = ({ trade, market, now, onBack, onSave, prefill }: Props) => {
                             </button>
                         </div>
                     </div>
-                    {!ready && gross !== null && followed === null && <p className="border-t border-white/15 px-5 md:px-6 py-3 text-xs text-[#9a9aa5]">One answer left: did you follow your rules?</p>}
+                    {!ready && gross !== null && followed === null && <p className="border-t border-white/[0.06] px-5 md:px-6 py-3 text-xs text-white/55">One answer left: did you follow your rules?</p>}
                 </form>
 
                 <div className={`${panelClass} overflow-hidden self-start`}>
-                    <p className={`${labelClass} border-b border-white/15 px-4 py-3`}>Carried over from your plan</p>
+                    <p className={`${labelClass} border-b border-white/[0.06] px-4 py-3`}>Carried over from your plan</p>
                     <Cells
                         cells={[
                             ["Asset", asset ? `${asset.name} · ${asset.ticker}` : plan.instrument],

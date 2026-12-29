@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import JournalFrench from "@/app/i18n/journal-french";
 import type { ClosedTrade, OpenPosition } from "@/utils/bybit";
 import TradeRecap from "./trade-recap";
 import TradeReview from "./trade-review";
@@ -145,8 +146,7 @@ const TradeDetails = ({ detail, onClose, onPrevious, onNext, position, reviewabl
     const up = pnl >= 0;
     const accent = up ? "#4DD0E1" : "#E955A8";
 
-    return createPortal(
-        <div style={colours} className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-label={`${source.instrument} trade details`}>
+    return createPortal(<JournalFrench><div style={colours} className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-label={`${source.instrument} trade details`}>
             <button type="button" aria-label="Close trade details" onClick={onClose} className="absolute inset-0 bg-black/80 cursor-default" />
 
             <div key={detail.kind === "closed" ? detail.trade.id : `open-${source.instrument}`} className="trade-details-panel relative w-full sm:max-w-[460px] max-h-[100dvh] sm:max-h-[88dvh] overflow-y-auto bg-[var(--j-s1,#000)] border border-[var(--j-line,rgba(255,255,255,0.15))] sm:rounded-sm shadow-[0_24px_80px_rgba(0,0,0,0.8)]">
@@ -323,8 +323,7 @@ const TradeDetails = ({ detail, onClose, onPrevious, onNext, position, reviewabl
                     animation: tradeDetailsLive 1.4s ease-in-out infinite;
                 }
             `}</style>
-        </div>,
-        document.body
+        </div></JournalFrench>, document.body
     );
 };
 

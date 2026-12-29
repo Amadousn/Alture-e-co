@@ -2,9 +2,13 @@
 
 import FileImport from "./file-import";
 import { insightsOf, Insight, MIN_SCORE_TRADES, Score, scoreOf } from "@/utils/journal-insights";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
+import { WeekBrace, WeekTotal } from "./week-brace";
+import TradeDesk from "./trade-desk";
+import { DayCurve, PlanTrack } from "./day-visuals";
 import type { ClosedTrade, OpenPosition } from "@/utils/bybit";
 import { computeJournalStats } from "@/utils/journal-stats";
+import JournalFrench from "@/app/i18n/journal-french";
 import { useTradeReviews, TradeReviews, usePrivacy } from "@/utils/workspace-store";
 import { THEMES, Module } from "@/app/components/altur/workspace/os/design";
 import PrivacyToggle from "@/app/components/altur/workspace/os/privacy-toggle";
@@ -44,8 +48,12 @@ const axisMoney = (value: number) => {
     return `${value < 0 ? "−" : ""}$${a >= 1000 ? `${(a / 1000).toFixed(a >= 10000 ? 0 : 1)}K` : a.toFixed(0)}`;
 };
 const tone = (value: number) => (value > 0 ? "text-[var(--j-up)]" : value < 0 ? "text-[var(--j-dn)]" : "text-[var(--j-mu)]");
+// In the calendar a gain is plain ink and only a loss takes a colour, so the eye
+// goes to the days that need a look. Figures are set in the typeface of the logo.
+const calTone = (value: number) => (value < 0 ? "text-[var(--j-dn)]" : "text-[var(--j-ink)]");
+const FIGURE = { fontFamily: "var(--font-logo), var(--font-sans), sans-serif", fontVariantNumeric: "normal", fontFeatureSettings: "normal" } as const;
 const asset = (symbol: string) => symbol.replace(/USDT$/, "");
-const price = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: value >= 100 ? 1 : 4 });
+const price = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: value >= 100 ? 2 : 4 });
 const dayKey = (at: number) => new Date(at).toISOString().slice(0, 10);
 const startOfDay = (key: string) => Date.parse(`${key}T00:00:00Z`);
 const longDay = (key: string) => new Date(startOfDay(key)).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
@@ -135,8 +143,12 @@ const smoothPath = (pts: [number, number][]) => {
     return d;
 };
 
-export const Chart = ({ trades, mode, fill = true }: { trades: ClosedTrade[]; mode: Mode; fill?: boolean }) => {
+export const Chart = ({ trades, mode, fill = true, height = 240 }: { trades: ClosedTrade[]; mode: Mode; fill?: boolean; height?: number }) => {
+    // The chart also stands alone on Home, so it reads the Hide amounts choice itself.
+    const [hidden] = usePrivacy();
+    HIDDEN = hidden;
     const { ref, width } = useWidth<HTMLDivElement>();
+    const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
     const [hover, setHover] = useState<number | null>(null);
     const [drawn, setDrawn] = useState(false);
     useEffect(() => {
@@ -144,7 +156,6 @@ export const Chart = ({ trades, mode, fill = true }: { trades: ClosedTrade[]; mo
         const t = setTimeout(() => setDrawn(true), 40);
         return () => clearTimeout(t);
     }, [mode, trades.length]);
-    const height = 240;
     const plotW = Math.max(0, width - 60);
     const plotH = height - 28;
     // Per trade for equity, drawdown and outcomes; per UTC day for daily and cumulative P&L.
@@ -193,7 +204,14 @@ export const Chart = ({ trades, mode, fill = true }: { trades: ClosedTrade[]; mo
         const text = n > 20 ? MONTHS[d.getUTCMonth()].slice(0, 3) : shortDay(p.at);
         if (!labels.length || labels[labels.length - 1].text !== text) labels.push({ i, text });
     });
-    const shown = labels.filter((_, k) => k % Math.ceil(labels.length / 7) === 0);
+    // Two dates never touch: one closer than its own width to the one before is left out.
+    let free = -Infinity;
+    const shown = labels.filter((_, k) => k % Math.ceil(labels.length / 7) === 0).filter((l) => {
+        const at = Math.min(plotW - 30, bars ? bx(l.i) : x(l.i));
+        if (at < free) return false;
+        free = at + 48;
+        return true;
+    });
     const line = smoothPath(series.map((v, i) => [x(i), y(v)]));
     const base = y(0);
     const zero = y(0);
@@ -209,25 +227,25 @@ export const Chart = ({ trades, mode, fill = true }: { trades: ClosedTrade[]; mo
             {width > 0 && n > 0 && (
                 <svg width={width} height={height} className="block overflow-visible">
                     <defs>
-                        <linearGradient id="jr-up-fill" x1="0" x2="0" y1="0" y2="1">
+                        <linearGradient id={`jr-up-fill-${uid}`} x1="0" x2="0" y1="0" y2="1">
                             <stop offset="0" style={{ stopColor: "var(--j-up)" }} stopOpacity="0.18" />
                             <stop offset="1" style={{ stopColor: "var(--j-up)" }} stopOpacity="0" />
                         </linearGradient>
-                        <linearGradient id="jr-dn-fill" x1="0" x2="0" y1="1" y2="0">
+                        <linearGradient id={`jr-dn-fill-${uid}`} x1="0" x2="0" y1="1" y2="0">
                             <stop offset="0" style={{ stopColor: "var(--j-dn)" }} stopOpacity="0.16" />
                             <stop offset="1" style={{ stopColor: "var(--j-dn)" }} stopOpacity="0" />
                         </linearGradient>
-                        <filter id="jr-glow" x="-5%" y="-30%" width="110%" height="160%">
+                        <filter id={`jr-glow-${uid}`} x="-5%" y="-30%" width="110%" height="160%">
                             <feGaussianBlur stdDeviation="3.5" />
                         </filter>
-                        <clipPath id="jr-reveal">
+                        <clipPath id={`jr-reveal-${uid}`}>
                             <rect x="-4" y="-10" height={height + 20} width={drawn ? width + 8 : 0} style={{ transition: "width 0.9s cubic-bezier(0.2,0.7,0.2,1)" }} />
                         </clipPath>
                     </defs>
                     {ticks.map((v) => (
                         <g key={v}>
                             <line x1="0" x2={plotW} y1={y(v)} y2={y(v)} style={{ stroke: v === 0 ? "var(--j-fa)" : "var(--j-line)" }} strokeOpacity={v === 0 ? 0.6 : 1} />
-                            <text x={plotW + 10} y={y(v) + 4} style={{ fill: "var(--j-fa)" }} fontSize="11.5" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">
+                            <text x={plotW + 10} y={y(v) + 4} style={{ fill: "var(--j-fa)" }} fontSize="11.5">
                                 {axisMoney(v)}
                             </text>
                         </g>
@@ -237,7 +255,7 @@ export const Chart = ({ trades, mode, fill = true }: { trades: ClosedTrade[]; mo
                             {l.text}
                         </text>
                     ))}
-                    <g clipPath="url(#jr-reveal)">
+                    <g clipPath={`url(#jr-reveal-${uid})`}>
                         {bars ? (
                             points.map((p, i) => {
                                 const v = p.pnl;
@@ -246,20 +264,20 @@ export const Chart = ({ trades, mode, fill = true }: { trades: ClosedTrade[]; mo
                         ) : (
                             <>
                                 {/* Above zero in cyan, below zero in pink: the same line, clipped at the zero line. */}
-                                <clipPath id="jr-above">
+                                <clipPath id={`jr-above-${uid}`}>
                                     <rect x="-10" y="-10" width={width + 20} height={Math.max(0, zero + 10)} />
                                 </clipPath>
-                                <clipPath id="jr-below">
+                                <clipPath id={`jr-below-${uid}`}>
                                     <rect x="-10" y={zero} width={width + 20} height={Math.max(0, height - zero + 10)} />
                                 </clipPath>
                                 {fill && (
                                     <>
-                                        <path d={`${line} L${x(n - 1)},${base} L${x(0)},${base} Z`} fill="url(#jr-up-fill)" clipPath="url(#jr-above)" />
-                                        <path d={`${line} L${x(n - 1)},${base} L${x(0)},${base} Z`} fill="url(#jr-dn-fill)" clipPath="url(#jr-below)" />
+                                        <path d={`${line} L${x(n - 1)},${base} L${x(0)},${base} Z`} fill={`url(#jr-up-fill-${uid})`} clipPath={`url(#jr-above-${uid})`} />
+                                        <path d={`${line} L${x(n - 1)},${base} L${x(0)},${base} Z`} fill={`url(#jr-dn-fill-${uid})`} clipPath={`url(#jr-below-${uid})`} />
                                     </>
                                 )}
-                                <path d={line} fill="none" style={{ stroke: "var(--j-up)" }} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" clipPath="url(#jr-above)" />
-                                <path d={line} fill="none" style={{ stroke: "var(--j-dn)" }} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" clipPath="url(#jr-below)" />
+                                <path d={line} fill="none" style={{ stroke: "var(--j-up)" }} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" clipPath={`url(#jr-above-${uid})`} />
+                                <path d={line} fill="none" style={{ stroke: "var(--j-dn)" }} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" clipPath={`url(#jr-below-${uid})`} />
                                 <circle cx={x(n - 1)} cy={y(series[n - 1])} r="3.5" style={{ fill: series[n - 1] >= 0 ? "var(--j-up)" : "var(--j-dn)" }} />
                             </>
                         )}
@@ -312,13 +330,8 @@ export const IMPROVE: Record<string, (detail: string) => string> = {
     Discipline: (d) => `${d}. Confirm every rule before the entry, not after.`,
 };
 
-// Short names so every factor fits its column; the full name shows on hover.
-const SHORT: Record<string, string> = { "Win / loss size": "Win / loss", "Drawdown control": "Drawdown" };
-
-// The Alture Score: the ring, each factor as a figure out of 100, and what it means.
+// The Alture Score: the total, each factor as a row, and what to work on first.
 export const ScoreCard = ({ score, insights, count }: { score: Score; insights: Insight[]; count: number }) => {
-    const r = 15.5;
-    const c = 2 * Math.PI * r;
     const color = (v: number) => (v >= 70 ? "var(--j-up)" : v >= 45 ? "var(--j-ink)" : "var(--j-dn)");
     const parts = score?.parts ?? [];
     const sorted = [...parts].sort((x, y) => y.value - x.value);
@@ -326,69 +339,31 @@ export const ScoreCard = ({ score, insights, count }: { score: Score; insights: 
     const weak = sorted[sorted.length - 1];
     return (
         <div className="px-5 py-5">
-            <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center">
-                <div className="flex items-center gap-5">
-                    <div className="relative h-[96px] w-[96px] flex-shrink-0">
-                        <svg viewBox="0 0 36 36" className="h-full w-full -rotate-90" aria-hidden="true">
-                            <circle cx="18" cy="18" r={r} fill="none" stroke="var(--j-s3)" strokeWidth="2" />
-                            {score && <circle cx="18" cy="18" r={r} fill="none" stroke={color(score.total)} strokeWidth="2" strokeLinecap="round" strokeDasharray={`${(score.total / 100) * c} ${c}`} className="transition-[stroke-dasharray] duration-700" />}
-                        </svg>
-                        <span className="absolute inset-0 flex flex-col items-center justify-center">
-                            <span className="font-logo text-[32px] font-extralight leading-none">{score ? score.total : "–"}</span>
-                            <span className="mt-1 text-[10.5px] text-[var(--j-fa)]">of 100</span>
-                        </span>
-                    </div>
-                    <div>
-                        <p className="text-[16px] font-medium">Alture Score</p>
-                        <p className="mt-1 max-w-[13rem] text-[12px] leading-relaxed text-[var(--j-mu)]">{score ? "From your own trades in this period." : `Shows from ${MIN_SCORE_TRADES} closed trades. ${count} so far.`}</p>
-                        {score && (
-                            <p className="mt-2 flex gap-2.5 text-[10.5px] text-[var(--j-fa)]">
-                                <span><span className="text-[var(--j-up)]">●</span> 70+</span>
-                                <span><span className="text-[var(--j-ink)]">●</span> 45–69</span>
-                                <span><span className="text-[var(--j-dn)]">●</span> under 45</span>
-                            </p>
-                        )}
-                    </div>
-                </div>
-                {parts.length > 0 && (
-                    <dl className={`grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 ${parts.length > 5 ? "xl:grid-cols-6" : "xl:grid-cols-5"}`}>
-                        {parts.map((p) => (
-                            <div key={p.label} className="min-w-0 lg:border-l lg:border-[var(--j-line)] lg:pl-5">
-                                <dt className="truncate text-[10.5px] uppercase tracking-[0.12em] text-[var(--j-mu)]" title={p.label}>{SHORT[p.label] ?? p.label}</dt>
-                                <dd className="mt-2 leading-none">
-                                    <span className="font-logo text-[30px] font-extralight" style={{ color: color(p.value) }}>{Math.round(p.value)}</span>
-                                    <span className="ml-1 font-mono text-[11px] text-[var(--j-fa)]">/100</span>
-                                </dd>
-                                <dd className="mt-2 text-[11.5px] leading-snug text-[var(--j-fa)]">{p.detail}</dd>
-                            </div>
-                        ))}
-                    </dl>
-                )}
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                <h2 className="!text-[16px] !font-medium !text-[var(--j-ink)]">Alture Score</h2>
+                <p className="text-[12.5px] text-[var(--j-fa)]">{score ? "From your own trades in this period" : `Shows from ${MIN_SCORE_TRADES} closed trades. ${count} so far.`}</p>
             </div>
-            {score && strong && weak && (
-                <div className="mt-6 border-t border-[var(--j-line)] pt-5">
-                    <p className="text-[12.5px] text-[var(--j-mu)]">What your score tells you</p>
-                    <dl className="mt-3 grid grid-cols-1 gap-x-10 gap-y-4 text-[13.5px] leading-relaxed md:grid-cols-[minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,1.4fr)]">
-                        <div>
-                            <dt className="text-[10.5px] uppercase tracking-[0.12em] text-[var(--j-up)]">Strongest</dt>
-                            <dd className="mt-1">
-                                {strong.label} <span className="font-mono text-[var(--j-mu)]">{Math.round(strong.value)}</span>
-                                <span className="block text-[12.5px] text-[var(--j-mu)]">{strong.detail}</span>
-                            </dd>
-                        </div>
-                        <div>
-                            <dt className="text-[10.5px] uppercase tracking-[0.12em] text-[var(--j-dn)]">Weakest</dt>
-                            <dd className="mt-1">
-                                {weak.label} <span className="font-mono text-[var(--j-mu)]">{Math.round(weak.value)}</span>
-                                <span className="block text-[12.5px] text-[var(--j-mu)]">{weak.detail}</span>
-                            </dd>
-                        </div>
-                        <div>
-                            <dt className="text-[10.5px] uppercase tracking-[0.12em] text-[var(--j-mu)]">To improve</dt>
-                            <dd className="mt-1">{(IMPROVE[weak.label] ?? ((d: string) => d))(weak.detail)}</dd>
-                        </div>
-                    </dl>
+            {score && (
+                <div className="mt-4 grid grid-cols-1 gap-x-10 gap-y-5 md:grid-cols-[150px_minmax(0,1fr)]">
+                    <div>
+                        <p className="text-[44px] font-medium leading-none tabular-nums" style={{ color: color(score.total) }}>{score.total}</p>
+                        <p className="mt-2 text-[12.5px] text-[var(--j-mu)]">out of 100</p>
+                    </div>
+                    <table className="w-full border-collapse text-left text-[13.5px]">
+                        <tbody>
+                            {parts.map((p) => (
+                                <tr key={p.label} className="border-t border-[var(--j-line)] first:border-t-0">
+                                    <th scope="row" className="w-[38%] py-2 pr-3 font-normal">{p.label}</th>
+                                    <td className="py-2 pr-3 text-[var(--j-mu)]">{p.detail}</td>
+                                    <td className="w-10 py-2 text-right tabular-nums" style={{ color: color(p.value) }}>{Math.round(p.value)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
                 </div>
+            )}
+            {score && strong && weak && (
+                <p className="mt-4 text-[13.5px] leading-relaxed"><span className="text-[var(--j-mu)]">To improve first: {weak.label.toLowerCase()}.</span> {(IMPROVE[weak.label] ?? ((d: string) => d))(weak.detail)}</p>
             )}
             <div className="mt-5 border-t border-[var(--j-line)] pt-4">
                 <p className="text-[12.5px] text-[var(--j-mu)]">What your trades say</p>
@@ -398,7 +373,6 @@ export const ScoreCard = ({ score, insights, count }: { score: Score; insights: 
                     <ul className="mt-2 grid gap-x-10 gap-y-2 md:grid-cols-2">
                         {insights.map((i) => (
                             <li key={i.text} className="flex gap-3 text-[13.5px] leading-relaxed">
-                                <span className="mt-[8px] h-1.5 w-1.5 flex-shrink-0 rounded-full" style={{ background: i.tone === "up" ? "var(--j-up)" : i.tone === "down" ? "var(--j-dn)" : "var(--j-mu)" }} />
                                 {i.text}
                             </li>
                         ))}
@@ -443,6 +417,8 @@ type Props = {
     look?: Record<string, string>;
     // Shown inside a page (the product page) rather than filling the workspace.
     framed?: boolean;
+    // The account picker, first in the toolbar.
+    lead?: React.ReactNode;
 };
 type Filter = "all" | "wins" | "losses" | "long" | "short";
 
@@ -465,7 +441,7 @@ function rangeOf(preset: Preset, custom: { from: string; to: string }, first: nu
     return { from: first, to: Infinity, label: "All time" };
 }
 
-const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, reviewable = false, status, look, framed = false }: Props) => {
+const Studio = ({ trades, positions, notes, onSaveNote, sample = false, reviewable = false, status, look, framed = false, lead: picker }: Props) => {
     // The demo on the public site always opens in black; the member's saved choice applies only to their own journal.
     const [savedTheme, saveTheme] = useTheme();
     const [demoTheme, setDemoTheme] = useState<"light" | "dark">("dark");
@@ -481,6 +457,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
     const [filter, setFilter] = useState<Filter>("all");
     const [strategy, setStrategy] = useState<string | null>(null);
     const [day, setDay] = useState<string | null>(null);
+    const [week, setWeek] = useState<string | null>(null);
     const [open, setOpen] = useState<string | null>(null);
     const [shown, setShown] = useState(8);
     const [lens, setLens] = useState<string>("Strategy");
@@ -532,6 +509,11 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
         const d = new Date(t.closedAt);
         return d.getUTCFullYear() === cal.y && d.getUTCMonth() === cal.m;
     });
+    const [deskId, setDeskId] = useState<string | null>(null);
+    const charted = (t: ClosedTrade) => t.instrument.endsWith("USDT");
+    const monthDesc = [...calTrades].reverse();
+    const deskPool = day && byDay.has(day) ? byDay.get(day)! : monthDesc;
+    const desk = deskPool.find((t) => t.id === deskId) ?? deskPool.find(charted) ?? deskPool[0] ?? null;
     const calTotal = calTrades.reduce((s, t) => s + t.profitLoss, 0);
     const lead = (new Date(Date.UTC(cal.y, cal.m, 1)).getUTCDay() + 6) % 7;
     const daysIn = new Date(Date.UTC(cal.y, cal.m + 1, 0)).getUTCDate();
@@ -585,15 +567,32 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
     const rated = scope.filter((t) => reviews[t.id]?.rating);
     const byRating = [5, 4, 3, 2, 1].map((r) => group("★".repeat(r), rated.filter((t) => reviews[t.id]?.rating === r))).filter((g) => g.count);
 
+    const dayRef = useRef<HTMLSpanElement>(null);
     const selectDay = (k: string) => {
         const next = day === k ? null : k;
         setDay(next);
         setDraft(next ? notes?.[next] ?? "" : "");
         setShown(8);
+        // On a phone the day opens under the calendar, off screen: bring it up.
+        if (next && window.innerWidth < 1024) setTimeout(() => dayRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    };
+    // A trade chosen anywhere: its day opens on the right, its chart plays below.
+    const pickTrade = (t: ClosedTrade) => {
+        const k = dayKey(t.closedAt);
+        if (k !== day) {
+            setDay(k);
+            setDraft(notes?.[k] ?? "");
+            setShown(8);
+        }
+        setDeskId(t.id);
     };
     const dayTrades = day ? byDay.get(day) ?? [] : [];
     const dayTotal = dayTrades.reduce((s, t) => s + t.profitLoss, 0);
-    const vars = { ...THEMES[look ? "dark" : theme], ...look } as unknown as React.CSSProperties;
+    const vars = { ...THEMES[look ? "dark" : theme], "--j-radius": framed ? "8px" : "3px", "--j-glow": "none", "--font-mono": "var(--font-logo)", ...FIGURE, fontFeatureSettings: '"tnum" 0', ...look } as unknown as React.CSSProperties;
+    // The two dates always show the period on screen: an empty date field reads as "today" in Safari.
+    const iso = (ms: number) => (Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString().slice(0, 10) : "");
+    const dates = preset === "custom" ? custom : { from: iso(range.from), to: iso(Math.min(range.to, preset === "all" ? Date.now() + DAY : range.to) - DAY) };
+    const pick = (next: { from: string; to: string }) => { setCustom(next); if (next.from && next.to && next.from <= next.to) setPreset("custom"); };
     const quiet = "text-[var(--j-mu)] transition-colors hover:text-[var(--j-ink)]";
     const presets: [Preset, string][] = [
         ["month", "This month"],
@@ -604,20 +603,23 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
     ];
 
     return (
-        <div style={vars} className={`bg-[var(--j-bg)] [background-image:var(--j-glow,none)] bg-fixed text-[var(--j-ink)] ${framed ? "px-3 pb-8 pt-4 md:rounded-[var(--j-radius,12px)] md:px-6 md:pt-6" : "-mx-4 -mt-6 min-h-[calc(100dvh-49px)] px-4 pb-16 pt-6 md:-mx-8 md:px-8 xl:-mx-10 xl:px-10"}`}>
+        <div style={vars} className={`bg-[var(--j-bg)] text-[var(--j-ink)] ${framed ? "px-3 pb-8 pt-4 md:rounded-[var(--j-radius,12px)] md:px-6 md:pt-6" : "[background-image:var(--j-glow,none)] bg-fixed -mx-4 -mt-6 min-h-[calc(100dvh-49px)] px-4 pb-16 pt-6 md:-mx-8 md:px-8 xl:-mx-10 xl:px-10"}`}>
             {/* Period, theme and sharing */}
-            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 text-[13px]">
-                <span className="flex w-full justify-between overflow-x-auto whitespace-nowrap sm:justify-start sm:gap-1 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:overflow-visible sm:px-0">
-                {presets.map(([id, text]) => (
-                    <button key={id} type="button" aria-pressed={preset === id} onClick={() => setPreset(id)} className={`rounded-lg px-2 py-1.5 text-[12px] transition-colors sm:px-3 sm:text-[13px] ${preset === id ? "bg-[var(--j-active)] text-[var(--j-activeink)]" : quiet}`}>
-                        {text}
-                    </button>
-                ))}
-                </span>
-                <span className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 sm:ml-1 ${preset === "custom" ? "bg-[var(--j-active)] text-[var(--j-activeink)]" : "bg-[var(--j-s1)] shadow-[var(--j-shadow)]"}`}>
-                    <input type="date" aria-label="From" value={custom.from} onChange={(e) => { setCustom({ ...custom, from: e.target.value }); if (custom.to) setPreset("custom"); }} className="!w-[8.6rem] !border-0 !bg-transparent !p-0 !text-[13px] !text-inherit [color-scheme:inherit]" />
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-[13px]">
+                {picker}
+                <select aria-label="Period" value={preset} onChange={(e) => (e.target.value === "custom" ? pick({ from: dates.from, to: dates.to }) : setPreset(e.target.value as Preset))} className="!w-auto [field-sizing:content] !border-0 !bg-transparent !p-0 !text-[17px] !text-[var(--j-mu)]">
+                    {presets.map(([id, text]) => (
+                        <option key={id} value={id}>
+                            {text}
+                        </option>
+                    ))}
+                    <option value="custom">Chosen dates</option>
+                </select>
+                {/* On a phone the period menu is enough; the two dates come with "Chosen dates". */}
+                <span className={`items-center gap-2 text-[var(--j-mu)] ${preset === "custom" ? "flex" : "hidden sm:flex"}`}>
+                    <input type="date" aria-label="From" value={dates.from} onChange={(e) => pick({ ...dates, from: e.target.value })} className="!w-[7.4rem] !border-0 !bg-transparent !p-0 !text-[13px] !text-inherit [color-scheme:inherit] [&::-webkit-date-and-time-value]:text-left" />
                     <span className="opacity-50">–</span>
-                    <input type="date" aria-label="To" value={custom.to} onChange={(e) => { setCustom({ ...custom, to: e.target.value }); if (custom.from) setPreset("custom"); }} className="!w-[8.6rem] !border-0 !bg-transparent !p-0 !text-[13px] !text-inherit" />
+                    <input type="date" aria-label="To" value={dates.to} onChange={(e) => pick({ ...dates, to: e.target.value })} className="!w-[7.4rem] !border-0 !bg-transparent !p-0 !text-[13px] !text-inherit [&::-webkit-date-and-time-value]:text-left" />
                 </span>
                 <span className="flex w-full flex-wrap items-center gap-x-4 gap-y-2.5 whitespace-nowrap sm:ml-auto sm:w-auto">
                     {status && <span className="hidden text-[12.5px] text-[var(--j-mu)] 2xl:inline">{status}</span>}
@@ -633,13 +635,13 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                     )}
                     {ordered.length > 0 && (
                         <button type="button" onClick={() => setSharing(true)} className={quiet}>
-                            Share ↗
+                            Share ↗︎
                         </button>
                     )}
                     <PrivacyToggle className={quiet} />
-                    <span className="flex rounded-lg bg-[var(--j-s2)] p-0.5 text-[12px]" role="group" aria-label="Theme">
+                    <span className="flex gap-3" role="group" aria-label="Theme">
                         {(["light", "dark"] as const).map((t) => (
-                            <button key={t} type="button" aria-pressed={theme === t} onClick={() => setTheme(t)} className={`rounded-md px-2.5 py-1 capitalize transition-colors ${theme === t ? "bg-[var(--j-active)] text-[var(--j-activeink)]" : "text-[var(--j-mu)] hover:text-[var(--j-ink)]"}`}>
+                            <button key={t} type="button" aria-pressed={theme === t} onClick={() => setTheme(t)} className={`capitalize ${theme === t ? "text-[var(--j-ink)]" : "text-[var(--j-fa)] hover:text-[var(--j-ink)]"}`}>
                                 {t}
                             </button>
                         ))}
@@ -672,67 +674,63 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                 const redDays = days.filter((v) => v < 0).length;
                 const avgW = stats.wins ? stats.averageWin : 0;
                 const avgL = stats.losses ? Math.abs(stats.averageLoss) : 0;
-                const cell = "min-w-0 rounded-[18px] bg-[var(--j-s1)] px-4 py-4";
-                const head = (k: string, text = k) => <p className="truncate text-[11px] uppercase tracking-[0.1em] text-[var(--j-mu)]" title={DEFINE[k]}>{text}</p>;
-                const big = "mt-1.5 font-mono text-[20px] leading-none";
-                const small = "mt-1.5 truncate text-[11px] text-[var(--j-fa)]";
+                const share = (n: number, of: number) => `${Math.round((n / Math.max(1, of)) * 100)}%`;
+                const rows: { k: string; v: React.ReactNode; more?: React.ReactNode; color?: string }[] = [
+                    { k: "Win rate", v: inRange.length ? `${Math.round(stats.winRate)}%` : empty, more: inRange.length ? <><span>{stats.wins} won</span> · <span>{stats.losses} lost</span></> : null },
+                    { k: "Profit factor", v: stats.profitFactor === null ? empty : stats.profitFactor.toFixed(2), more: stats.profitFactor === null ? (stats.losses === 0 && stats.wins ? "No losing trade" : null) : "Above 1 is profitable" },
+                    { k: "Average RR", v: avgW && avgL ? `1 : ${(avgW / avgL).toFixed(2)}` : empty, more: plannedRR !== null ? <span title="Take profit against stop loss, on trades where both were set">plan 1 : {plannedRR.toFixed(1)}</span> : null },
+                    { k: "Day win rate", v: days.length ? share(greenDays, greenDays + redDays) : empty, more: days.length ? `${greenDays} green · ${redDays} red days` : null },
+                    { k: "Max drawdown", v: inRange.length ? (stats.maxDrawdown < 0.005 ? "–" : hidden ? `−${MASK}` : `−$${stats.maxDrawdown.toLocaleString("en-US", { maximumFractionDigits: 0 })}`) : empty, color: inRange.length && stats.maxDrawdown >= 0.005 ? "text-[var(--j-dn)]" : "" },
+                    { k: "Trades", v: inRange.length ? stats.totalTrades : empty, more: inRange.length ? `${days.length} trading ${days.length === 1 ? "day" : "days"}` : null },
+                ];
                 return (
-                    <section aria-label="Overview" className="!bg-transparent !py-0 mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-[1.5fr_repeat(6,minmax(0,1fr))]">
-                        <div className="col-span-2 rounded-[18px] bg-[var(--j-s1)] px-5 py-4 sm:col-span-3 xl:col-span-1">
-                            <p className="text-[11px] uppercase tracking-[0.1em] text-[var(--j-mu)]" title="Realised result of closed trades, after fees. Open positions count once closed.">Net P&amp;L · {range.label}</p>
-                            <p className={`mt-1.5 leading-none tracking-tight ${inRange.length ? `font-logo text-[30px] font-extralight ${tone(stats.totalPnl)}` : "text-[22px] text-[var(--j-fa)]"}`}>{inRange.length ? money(stats.totalPnl) : "No trades yet"}</p>
+                    <section aria-label="Overview" className="!bg-transparent !p-0 mt-5 grid grid-cols-1 gap-x-10 gap-y-5 lg:grid-cols-[368px_minmax(0,1fr)]">
+                        <div>
+                            <p title="Realised result of closed trades, after fees. Open positions count once closed." className={`leading-none tracking-[-0.03em] ${inRange.length ? "text-[50px] font-light" : "text-[24px] text-[var(--j-fa)]"}`}>{inRange.length ? money(stats.totalPnl) : "No trades yet"}</p>
                             {inRange.length ? (
-                                <p className="mt-2 flex flex-wrap gap-x-3 font-mono text-[11px] text-[var(--j-fa)]">
+                                <p className="mt-2.5 flex flex-wrap gap-x-4 text-[12.5px] text-[var(--j-mu)]">
                                     <span title="Trading fees paid on these trades, already taken off">Fees {hidden ? plain(fees) : `−${plain(fees)}`}</span>
-                                    <span title="Open positions right now, not counted in the result">
-                                        Open <span className={positions.length ? tone(unrealised) : ""}>{positions.length ? money(unrealised, 0) : "–"}</span>
-                                    </span>
+                                    {positions.length > 0 && (
+                                        <span title="Open positions right now, not counted in the result">
+                                            Open <span className={tone(unrealised)}>{money(unrealised, 0)}</span>
+                                        </span>
+                                    )}
                                 </p>
                             ) : (
                                 <p className="mt-2 text-[12px] text-[var(--j-fa)]">{ordered.length ? "Choose another period" : ""}</p>
                             )}
+                            <dl className="mt-5 text-[13.5px]">
+                                {rows.map((row) => (
+                                    <div key={row.k} className="flex items-baseline py-[4.5px]">
+                                        <dt className="w-[116px] shrink-0 text-[var(--j-mu)]" title={DEFINE[row.k]}>{row.k}</dt>
+                                        <dd className={`w-[78px] shrink-0 ${row.color ?? ""}`}>{row.v}</dd>
+                                        <dd className="min-w-0 text-[12px] text-[var(--j-fa)]">{row.more}</dd>
+                                    </div>
+                                ))}
+                            </dl>
                         </div>
-                        <div className={cell}>
-                            {head("Win rate")}
-                            <p className={big}>{inRange.length ? `${Math.round(stats.winRate)}%` : empty}</p>
-                            <p className={small}>{inRange.length ? <><span className="text-[var(--j-up)]">{stats.wins} won</span> · <span className="text-[var(--j-dn)]">{stats.losses} lost</span></> : ""}</p>
-                        </div>
-                        <div className={cell}>
-                            {head("Profit factor")}
-                            <p className={`${big} ${stats.profitFactor === null ? "" : stats.profitFactor >= 1 ? "text-[var(--j-up)]" : "text-[var(--j-dn)]"}`}>{stats.profitFactor === null ? empty : stats.profitFactor.toFixed(2)}</p>
-                            <p className={small}>{stats.profitFactor === null ? (stats.losses === 0 && stats.wins ? "No losing trade" : "") : "Above 1 earns"}</p>
-                        </div>
-                        <div className={cell}>
-                            {head("Day win rate")}
-                            <p className={big}>{days.length ? `${Math.round((greenDays / Math.max(1, greenDays + redDays)) * 100)}%` : empty}</p>
-                            <p className={small}>{days.length ? `${greenDays} green · ${redDays} red days` : ""}</p>
-                        </div>
-                        <div className={cell}>
-                            {head("Average RR")}
-                            <p className={big}>{avgW && avgL ? `1 : ${(avgW / avgL).toFixed(2)}` : empty}</p>
-                            <p className={`${small} font-mono`}>
-                                <span className="text-[var(--j-up)]">{avgW ? money(avgW, 0) : ""}</span>
-                                {avgW && avgL ? " / " : ""}
-                                <span className="text-[var(--j-dn)]">{avgL ? money(-avgL, 0) : ""}</span>
-                                {plannedRR !== null && <span title="Take profit against stop loss, on trades where both were set"> · plan 1 : {plannedRR.toFixed(1)}</span>}
-                            </p>
-                        </div>
-                        <div className={cell}>
-                            {head("Trades")}
-                            <p className={big}>{inRange.length ? stats.totalTrades : empty}</p>
-                            <p className={small}>{inRange.length ? `${days.length} trading ${days.length === 1 ? "day" : "days"}` : ""}</p>
-                        </div>
-                        <div className={cell}>
-                            {head("Max drawdown")}
-                            <p className={`${big} ${inRange.length && stats.maxDrawdown >= 0.005 ? "text-[var(--j-dn)]" : ""}`}>{inRange.length ? (stats.maxDrawdown < 0.005 ? "–" : hidden ? `−${MASK}` : `−$${stats.maxDrawdown.toLocaleString("en-US", { maximumFractionDigits: 0 })}`) : empty}</p>
-                            <p className={small}>{inRange.length ? (stats.maxDrawdown < 0.005 ? "No drawdown yet" : "Deepest fall from a high") : ""}</p>
+                        <div className="min-w-0">{inRange.length ? <Chart trades={inRange} mode={mode} height={272} /> : <p className="flex h-[200px] items-center justify-center text-sm text-[var(--j-mu)]">{ordered.length ? "No trade closed in this period." : "Your curve appears with your first recorded trade."}</p>}
+                            <span className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px]" role="tablist" aria-label="Chart">
+                                {(
+                                    [
+                                        ["equity", "Equity"],
+                                        ["drawdown", "Drawdown"],
+                                        ["daily", "Daily P&L"],
+                                        ["outcomes", "Trade outcomes"],
+                                    ] as const
+                                ).map(([id, text]) => (
+                                    <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => setMode(id)} className={mode === id ? "text-[var(--j-ink)]" : quiet}>
+                                        {text}
+                                    </button>
+                                ))}
+                            </span>
                         </div>
                     </section>
                 );
             })()}
 
             {/* 3. Calendar and the chosen day */}
-            <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
+            <div className="mt-6 grid grid-cols-1 gap-1 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
                 <Module label="Calendar" className="p-5">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                         <button type="button" aria-label="Previous month" onClick={() => shift(-1)} className={`h-8 w-8 rounded-lg text-lg ${quiet} hover:bg-[var(--j-s2)]`}>
@@ -772,10 +770,22 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                             const list = keys.flatMap((k) => byDay.get(k) ?? []);
                             return { r, list, total: list.reduce((sum, t) => sum + t.profitLoss, 0), days: keys.filter((k) => byDay.has(k)).length, ...winLine(list), crosses: keys.length < 7 };
                         });
+                        // A traded day takes our cyan or our pink; the bigger the result, the more of it shows. The pink is
+                        // stronger to the eye than the cyan, so it is kept lower.
+                        const heaviest = Math.max(1, ...[...new Set(calTrades.map((t) => dayKey(t.closedAt)))].map((k) => Math.abs((byDay.get(k) ?? []).reduce((sum, t) => sum + t.profitLoss, 0))));
+                        const shade = (total: number) => {
+                            const size = Math.sqrt(Math.abs(total) / heaviest);
+                            const part = total < 0 ? 12 + 26 * size : 12 + 40 * size;
+                            return `color-mix(in srgb, ${total < 0 ? "var(--j-dn)" : "var(--j-up)"} ${part.toFixed(1)}%, var(--j-s1))`;
+                        };
+                        const weekKey = (r: number) => `${cal.y}-${cal.m}-${r}`;
+                        const chosen = weeks.some((wk) => weekKey(wk.r) === week && wk.list.length > 0);
+                        const signed = (n: number) => HIDDEN && n ? `${n < 0 ? "−" : "+"}$••` : axisMoney(n).replace(/^(?![−•])/, "+");
+                        const pickWeek = (r: number) => setWeek((w) => (w === weekKey(r) ? null : weekKey(r)));
                         const weekText = (wk: (typeof weeks)[number]) => `${wk.days} ${wk.days === 1 ? "day" : "days"} · ${wk.list.length} ${wk.list.length === 1 ? "trade" : "trades"}`;
                         return (
                             <>
-                                <div className="mt-4 grid grid-cols-7 gap-1 sm:grid-cols-[repeat(7,minmax(0,1fr))_minmax(0,1.2fr)] sm:gap-1.5">
+                                <div className="mt-4 grid grid-cols-7 gap-0.5 sm:grid-cols-[repeat(7,minmax(0,1fr))_minmax(0,1.55fr)]">
                                     {WEEK.map((w) => (
                                         <span key={w} className="px-1 pb-1 text-[11px] sm:px-2 sm:text-[12px] text-[var(--j-mu)]">
                                             {w}
@@ -799,52 +809,66 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                                                         aria-pressed={day === k}
                                                         aria-label={`${longDay(k)}${list.length ? `, ${list.length} ${list.length === 1 ? "trade" : "trades"}, ${money(total)}${wl.rate !== null ? `, ${wl.rate}% won` : ""}` : ", no trade"}${notes?.[k] ? ", has a note" : ""}`}
                                                         onClick={() => selectDay(k)}
-                                                        className={`flex h-[58px] min-w-0 flex-col justify-between overflow-hidden rounded-[14px] p-1 text-left transition-[transform,box-shadow] hover:shadow-[inset_0_0_0_99px_rgba(127,130,145,0.12)] sm:h-[86px] sm:p-2 ${day === k ? "ring-1 ring-[var(--j-ink)]" : ""} ${outside ? "opacity-45" : ""}`}
-                                                        style={{ background: list.length ? (total >= 0 ? "var(--j-upbg)" : "var(--j-dnbg)") : k === today ? "var(--j-s3)" : "transparent" }}
+                                                        className={`flex h-[58px] min-w-0 flex-col justify-start gap-1 sm:justify-between sm:gap-0 relative overflow-hidden rounded-[2px] p-1 text-left transition-[transform,box-shadow,opacity] duration-300 hover:shadow-[inset_0_0_0_99px_rgba(127,130,145,0.12)] sm:h-[108px] sm:p-2 ${outside || (chosen && week !== weekKey(wk.r)) ? "opacity-45" : ""}`}
+                                                        style={{ filter: day === k ? "brightness(1.35)" : undefined, background: list.length ? shade(total) : day === k ? "var(--j-s3)" : "color-mix(in srgb, var(--j-s2) 32%, transparent)" }}
                                                     >
-                                                        <span className="flex items-center justify-between">
-                                                            <span className={`text-[12px] ${k === today ? "font-semibold text-[var(--j-ink)]" : "text-[var(--j-mu)]"}`}>{i + 1}</span>
-                                                            {notes?.[k] && <span className="h-1.5 w-1.5 rounded-full bg-[var(--j-mu)]" aria-hidden="true" />}
+                                                        <span className="flex items-baseline gap-1.5">
+                                                            <span className={`text-[12px] ${k === today ? "font-semibold text-[var(--j-ink)]" : list.length ? "text-[var(--j-ink)] opacity-75" : "text-[var(--j-fa)]"}`}>{i + 1}</span>
+                                                            {list.length > 0 && <span className="hidden truncate text-[10.5px] text-[var(--j-ink)] opacity-75 sm:block">{((names) => (names.length > 1 && names.join(" ").length > (framed ? 4 : i > 8 ? 6 : 7) ? `${names[0]} +${names.length - 1}` : names.join(" ")))([...new Set(list.map((t) => asset(t.instrument)))])}</span>}
+                                                            {notes?.[k] && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--j-mu)]" aria-hidden="true" />}
                                                         </span>
                                                         {list.length > 0 && (
                                                             <span className="block leading-tight">
-                                                                <span className={`hidden font-mono text-[13.5px] sm:block ${tone(total)}`}>{axisMoney(total).replace(/^(?!−)/, "+")}</span>
-                                                                <span className={`block text-[10px] font-medium tracking-tight sm:hidden ${tone(total)}`}>{axisMoney(total).replace("$", "").replace(/^(?![−•])/, "+")}</span>
-                                                                <span className="hidden truncate text-[11px] text-[var(--j-mu)] sm:block">
+                                                                <span className={`hidden font-normal tracking-[-0.02em] sm:block ${framed ? "text-[15px]" : "text-[18px]"}`} style={FIGURE}>{signed(total)}</span>
+                                                                <span className="block text-[11px] tracking-tight sm:hidden" style={FIGURE}>{signed(total).replace("$", "")}</span>
+                                                                <span className="mt-0.5 hidden truncate text-[11px] text-[var(--j-ink)] opacity-75 sm:block" title={`${wl.w} won, ${wl.l} lost`}>
                                                                     {list.length} {list.length === 1 ? "trade" : "trades"}
                                                                 </span>
-                                                                {wl.rate !== null && (
-                                                                    <span className="hidden truncate text-[11px] text-[var(--j-fa)] sm:block" title={`${wl.w} won, ${wl.l} lost`}>
-                                                                        {wl.rate}% <span className="hidden lg:inline">· {wl.w}W {wl.l}L</span>
-                                                                    </span>
-                                                                )}
                                                             </span>
                                                         )}
                                                     </button>
                                                 );
                                             })}
-                                            <div className={`hidden min-w-0 flex-col justify-between py-1.5 pl-3 pr-1 sm:flex`} title={wk.crosses ? "Only the days of this month are counted, so the weeks add up to the month." : undefined}>
-                                                <span className="text-[11px] text-[var(--j-mu)]">Week {wk.r + 1}</span>
-                                                {wk.list.length ? (
-                                                    <span className="block leading-tight">
-                                                        <span className={`block font-mono text-[13.5px] ${tone(wk.total)}`}>{axisMoney(wk.total).replace(/^(?![−•])/, "+")}</span>
-                                                        <span className="block truncate text-[11px] text-[var(--j-mu)]">{weekText(wk)}</span>
-                                                        {wk.rate !== null && <span className="block truncate text-[11px] text-[var(--j-fa)]">{wk.rate}% won</span>}
+                                            {wk.list.length ? (
+                                                <button
+                                                    type="button"
+                                                    aria-pressed={week === weekKey(wk.r)}
+                                                    onClick={() => pickWeek(wk.r)}
+                                                    title={wk.crosses ? "Only the days of this month are counted, so the weeks add up to the month." : undefined}
+                                                    className={`hidden h-[108px] min-w-0 items-center gap-2 text-left transition-opacity duration-300 sm:flex ${calTone(wk.total)} ${chosen && week !== weekKey(wk.r) ? "opacity-45" : ""}`}
+                                                >
+                                                    <WeekBrace play={week === weekKey(wk.r)} className="h-[108px] w-[30px] shrink-0" />
+                                                    <span className="block min-w-0 leading-tight">
+                                                        <span className="sr-only">Week {wk.r + 1}</span>
+                                                        <span className="block text-[23px] font-light tracking-[-0.02em]" style={FIGURE}>
+                                                            <WeekTotal value={wk.total} play={week === weekKey(wk.r)} format={signed} />
+                                                        </span>
+                                                        <span className="mt-1 block truncate text-[11px] text-[var(--j-mu)]">{weekText(wk)}</span>
+                                                        {wk.rate !== null && <span className="block truncate text-[11px] text-[var(--j-mu)]">{wk.rate}% won</span>}
                                                     </span>
-                                                ) : (
-                                                    <span className="text-[11px] text-[var(--j-fa)]">No trade</span>
-                                                )}
-                                            </div>
+                                                </button>
+                                            ) : (
+                                                <span className="hidden h-[108px] items-center pl-8 text-[11px] text-[var(--j-fa)] sm:flex">No trade</span>
+                                            )}
                                         </Fragment>
                                     ))}
                                 </div>
                                 <ul className="mt-4 divide-y divide-[var(--j-line)] border-t border-[var(--j-line)] text-[12.5px] sm:hidden">
                                     {weeks.map((wk) => (
-                                        <li key={wk.r} className="flex items-baseline justify-between gap-3 py-2">
-                                            <span>
-                                                Week {wk.r + 1} <span className="text-[var(--j-fa)]">{wk.list.length ? `${weekText(wk)}${wk.rate !== null ? ` · ${wk.rate}% won` : ""}` : "No trade"}</span>
-                                            </span>
-                                            {wk.list.length > 0 && <span className={`font-mono ${tone(wk.total)}`}>{axisMoney(wk.total).replace(/^(?![−•])/, "+")}</span>}
+                                        <li key={wk.r}>
+                                            <button type="button" disabled={!wk.list.length} aria-pressed={week === weekKey(wk.r)} onClick={() => pickWeek(wk.r)} className={`flex min-h-[52px] w-full items-center justify-between gap-3 py-2 text-left transition-opacity duration-300 ${chosen && week !== weekKey(wk.r) ? "opacity-45" : ""}`}>
+                                                <span>
+                                                    Week {wk.r + 1} <span className="text-[var(--j-mu)]">{wk.list.length ? `${weekText(wk)}${wk.rate !== null ? ` · ${wk.rate}% won` : ""}` : "No trade"}</span>
+                                                </span>
+                                                {wk.list.length > 0 && (
+                                                    <span className={`flex shrink-0 items-center gap-2 ${calTone(wk.total)}`}>
+                                                        <WeekBrace play={week === weekKey(wk.r)} className="h-9 w-2.5" />
+                                                        <span className="min-w-[60px] text-[17px] font-light tracking-[-0.02em]" style={FIGURE}>
+                                                            <WeekTotal value={wk.total} play={week === weekKey(wk.r)} format={signed} />
+                                                        </span>
+                                                    </span>
+                                                )}
+                                            </button>
                                         </li>
                                     ))}
                                 </ul>
@@ -854,6 +878,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                 </Module>
 
                 <Module label="Day" className="flex flex-col p-5">
+                    <span ref={dayRef} aria-hidden="true" className="-mt-5 h-0 scroll-mt-20 pb-5" />
                     {day ? (
                         <>
                             <div className="flex items-baseline justify-between gap-3">
@@ -868,28 +893,21 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                                     <p className="mt-2 text-[12.5px] text-[var(--j-mu)]">
                                         {dayTrades.length} {dayTrades.length === 1 ? "trade" : "trades"} · fees {plain(dayTrades.reduce((s, t) => s + t.fee, 0))}
                                     </p>
-                                    {(() => {
-                                        const won = dayTrades.filter((t) => t.profitLoss > 0);
-                                        const lost = dayTrades.filter((t) => t.profitLoss < 0);
-                                        const best = Math.max(...dayTrades.map((t) => t.profitLoss));
-                                        const worst = Math.min(...dayTrades.map((t) => t.profitLoss));
-                                        return (
-                                            <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-[var(--j-line)] pt-3.5 text-[12.5px]">
-                                                <div><dt className="text-[var(--j-fa)]">Won · lost</dt><dd className="mt-0.5 font-mono"><span className="text-[var(--j-up)]">{won.length}</span> · <span className="text-[var(--j-dn)]">{lost.length}</span></dd></div>
-                                                <div><dt className="text-[var(--j-fa)]">Win rate</dt><dd className="mt-0.5 font-mono">{Math.round((won.length / dayTrades.length) * 100)}%</dd></div>
-                                                <div><dt className="text-[var(--j-fa)]">Best trade</dt><dd className={`mt-0.5 font-mono ${tone(best)}`}>{money(best, 0)}</dd></div>
-                                                <div><dt className="text-[var(--j-fa)]">Worst trade</dt><dd className={`mt-0.5 font-mono ${tone(worst)}`}>{money(worst, 0)}</dd></div>
-                                            </dl>
-                                        );
-                                    })()}
-                                    <p className="mt-4 text-[12px] text-[var(--j-fa)]">The trades list below shows this day only.</p>
-                                    <ul className="mt-4 divide-y divide-[var(--j-line)] text-[13.5px]">
+                                    <div className="mt-5" key={day}>
+                                        <DayCurve trades={dayTrades} current={desk?.id ?? null} onPick={pickTrade} label={(n) => money(n)} />
+                                    </div>
+                                    <ul className="mt-5 text-[13.5px]">
                                         {dayTrades.map((t) => (
-                                            <li key={t.id} className="flex justify-between gap-3 py-2">
-                                                <button type="button" onClick={() => setOpen(t.id)} className="text-left">
-                                                    {asset(t.instrument)} <span className="text-[var(--j-mu)]">{t.direction.toLowerCase()}{strategyOf(t) ? ` · ${strategyOf(t)}` : ""}</span>
+                                            <li key={t.id}>
+                                                <button type="button" aria-pressed={desk?.id === t.id} onClick={() => pickTrade(t)} className={`block w-full py-2.5 text-left transition-opacity ${desk?.id === t.id ? "" : "opacity-55 hover:opacity-100"}`}>
+                                                    <span className="flex justify-between gap-3">
+                                                        <span>
+                                                            {asset(t.instrument)} <span className="text-[var(--j-mu)]">{t.direction.toLowerCase()}{strategyOf(t) ? ` · ${strategyOf(t)}` : ""}</span>
+                                                        </span>
+                                                        <span className={tone(t.profitLoss)}>{money(t.profitLoss)}</span>
+                                                    </span>
+                                                    <PlanTrack trade={t} />
                                                 </button>
-                                                <span className={`font-mono ${tone(t.profitLoss)}`}>{money(t.profitLoss)}</span>
                                             </li>
                                         ))}
                                     </ul>
@@ -908,10 +926,10 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                         </>
                     ) : (
                         <>
-                            <h2 className="!text-[16px] !font-medium !text-[var(--j-ink)]">Choose a day</h2>
-                            <p className="mt-1 text-[12.5px] text-[var(--j-mu)]">Click a day in the calendar to see its result and its trades here.</p>
+                            <h2 className="!text-[16px] !font-medium !text-[var(--j-ink)]">Cumulative P&amp;L</h2>
+                            <div className="mt-3">{calTrades.length ? <Chart trades={calTrades} mode="cumulative" /> : <p className="py-10 text-[12.5px] text-[var(--j-mu)]">No trade closed this month.</p>}</div>
                             {positions.length > 0 && (
-                                <div className="mt-6 border-t border-[var(--j-line)] pt-4">
+                                <div className="mt-3 pb-4">
                                     <p className="text-[13px] font-medium">Open now · not counted above</p>
                                     {positions.map((p) => (
                                         <p key={p.instrument + p.openedAt} className="mt-2 flex justify-between text-[13.5px]">
@@ -925,7 +943,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                             )}
                         </>
                     )}
-                    <div className="mt-auto border-t border-[var(--j-line)] pt-4">
+                    {!day && <div className="mt-auto pt-4">
                         {(() => {
                             const keys = [...new Set(calTrades.map((t) => dayKey(t.closedAt)))];
                             const totals = keys.map((k) => ({ k, total: (byDay.get(k) ?? []).reduce((sum, t) => sum + t.profitLoss, 0) })).sort((x, y) => y.total - x.total);
@@ -951,41 +969,26 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                                 </>
                             );
                         })()}
-                    </div>
+                    </div>}
                 </Module>
             </div>
 
+            {/* 3b. The trade on its chart, beside the trades of the month */}
+            {!framed && desk && (
+                <TradeDesk trades={monthDesc} current={desk} sample={sample} money={(n) => money(n)} tone={tone} strategyOf={strategyOf} onOpen={(t) => setDetail({ kind: "closed", trade: t })} onPick={pickTrade} />
+            )}
+
+            {/* On a phone the public page stops at the calendar and the day; the whole journal is one tap away. */}
+            <div className={framed ? "max-lg:hidden" : ""}>
             {/* 1b. Score and findings */}
             {inRange.length > 0 && (
-                <Module label="Alture Score" className="!py-0 mt-4">
+                <Module label="Alture Score" className="!py-0 mt-1">
                     <ScoreCard score={score} insights={insights} count={inRange.length} />
                 </Module>
             )}
 
-            {/* 2. Performance and months */}
-            <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
-                <Module label="Performance" className="p-5">
-                    <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
-                        <h2 className="!text-[16px] !font-medium !text-[var(--j-ink)]">Performance</h2>
-                        <span className="ml-auto flex gap-4 text-[13px]" role="tablist" aria-label="Chart">
-                            {(
-                                [
-                                    ["equity", "Equity"],
-                                    ["drawdown", "Drawdown"],
-                                    ["daily", "Daily P&L"],
-                                    ["cumulative", "Cumulative P&L"],
-                                    ["outcomes", "Trade outcomes"],
-                                ] as const
-                            ).map(([id, text]) => (
-                                <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => setMode(id)} className={mode === id ? "border-b-[1.5px] border-[var(--j-ink)] pb-1 text-[var(--j-ink)]" : `pb-1 ${quiet}`}>
-                                    {text}
-                                </button>
-                            ))}
-                        </span>
-                    </div>
-                    <div className="mt-4">{inRange.length ? <Chart trades={inRange} mode={mode} /> : <p className="flex h-[260px] items-center justify-center text-sm text-[var(--j-mu)]">{ordered.length ? "No trade closed in this period." : "Your curve appears with your first recorded trade."}</p>}</div>
-                </Module>
-
+            {/* 2. Months */}
+            <div className="mt-1">
                 <Module label="By month" className="flex flex-col p-5">
                     <div className="flex items-baseline justify-between">
                         <h2 className="!text-[16px] !font-medium !text-[var(--j-ink)]">By month</h2>
@@ -1000,7 +1003,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                                     <button key={`${mo.y}-${mo.m}`} type="button" onClick={() => pickMonth(mo.y, mo.m)} title={`${MONTHS[mo.m]} ${mo.y}: ${money(mo.total)} over ${mo.list.length} trades`} className="group flex min-w-0 flex-1 flex-col items-center">
                                         <span className={`font-mono text-[11.5px] ${tone(mo.total)}`}>{axisMoney(mo.total)}</span>
                                         <span className="relative mt-1.5 flex w-full flex-1 items-end justify-center">
-                                            <span className="w-full max-w-[64px] rounded-md transition-all group-hover:opacity-80" style={{ height: `${Math.max(3, h)}%`, background: mo.total >= 0 ? (inside ? "var(--j-up)" : "var(--j-upsoft)") : inside ? "var(--j-dn)" : "var(--j-dnbg)" }} />
+                                            <span className="w-full max-w-[64px] rounded-[2px] transition-all group-hover:opacity-80" style={{ height: `${Math.max(3, h)}%`, background: mo.total >= 0 ? (inside ? "var(--j-up)" : "var(--j-upsoft)") : inside ? "var(--j-dn)" : "var(--j-dnbg)" }} />
                                         </span>
                                         <span className={`mt-2 text-[12px] ${inside ? "text-[var(--j-ink)]" : "text-[var(--j-mu)]"}`}>{MONTHS[mo.m].slice(0, 3)}</span>
                                         <span className="text-[11px] text-[var(--j-fa)]">{mo.list.length} trades</span>
@@ -1016,7 +1019,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
             </div>
 
             {/* 4. History and 5. analysis */}
-            <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
+            <div className="mt-1 grid grid-cols-1 gap-1 xl:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
                 <Module label="Trades" className="p-5">
                     <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2 text-[13px]">
                         <h2 className="mr-2 !text-[16px] !font-medium !text-[var(--j-ink)]">Trades</h2>
@@ -1029,7 +1032,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                                 ["short", "Short"],
                             ] as const
                         ).map(([id, text]) => (
-                            <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)} className={filter === id ? "border-b-[1.5px] border-[var(--j-ink)] pb-0.5" : `pb-0.5 ${quiet}`}>
+                            <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)} className={filter === id ? "pb-0.5 text-[var(--j-ink)]" : `pb-0.5 ${quiet}`}>
                                 {text}
                             </button>
                         ))}
@@ -1060,7 +1063,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                                 const isOpen = open === t.id;
                                 const facts: [string, string, string?][] = [
                                     ["Entry → exit", `${price(t.entryPrice)} → ${price(t.exitPrice)}`, "mono"],
-                                    ["Size", `${t.quantity} ${asset(t.instrument)} · ${t.leverage}x`],
+                                    ["Size", `${t.quantity} ${asset(t.instrument)}${t.leverage > 1 ? ` · ${t.leverage}x` : ""}`],
                                     ["Net · fees", `${money(t.profitLoss)} · ${plain(t.fee)}`, "mono"],
                                 ];
                                 if (held(t)) facts.push(["Held", held(t)!]);
@@ -1079,7 +1082,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
                                         {isOpen && (
                                             <div className="cockpit-rise rounded-xl bg-[var(--j-s2)] p-4">
                                                 <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-                                                    <div className="overflow-hidden rounded-lg bg-[#0f1113]">
+                                                    <div className="self-start overflow-hidden rounded-[4px] bg-[#0f1113]">
                                                         <TradeRecap trade={t} sample={sample} bare />
                                                     </div>
                                                     <dl className="text-[13px]">
@@ -1212,10 +1215,11 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
             </div>
 
             {reviewable && (
-                <Module className="mt-4 max-w-3xl p-1">
+                <Module className="mt-4 p-1">
                     <Strategies />
                 </Module>
             )}
+            </div>
 
             {sharing && <ShareMonth monthLabel={`${MONTHS[cal.m]} ${cal.y}`} monthShort={MONTHS[cal.m].slice(0, 3)} year={cal.y} month={cal.m} trades={calTrades} initialDay={day ? Number(day.slice(8)) : null} sample={sample} onClose={() => setSharing(false)} />}
             {editing && <TradeForm colours={vars} trade={editing === "new" ? undefined : editing} onSave={saveTrade} onClose={() => setEditing(null)} />}
@@ -1224,5 +1228,7 @@ const JournalStudio = ({ trades, positions, notes, onSaveNote, sample = false, r
         </div>
     );
 };
+
+const JournalStudio = (props: Props) => <JournalFrench><Studio {...props} /></JournalFrench>;
 
 export default JournalStudio;

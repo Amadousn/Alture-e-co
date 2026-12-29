@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePlan } from "@/utils/use-plan";
 
-const NAMES: Record<string, string> = { free: "Free", journal: "Journal", terminal: "Terminal", alturelock: "AltureLock" };
+const NAMES: Record<string, string> = { free: "Free", journal: "Journal", terminal: "Terminal", "journal+terminal": "Journal and Terminal", alturelock: "AltureLock" };
 
 // The customer's plan, and Stripe's own page to change card, change plan or cancel.
 const BillingPanel = () => {

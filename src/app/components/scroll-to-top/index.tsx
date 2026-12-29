@@ -31,7 +31,8 @@ export default function ScrollToTop() {
   if (path === "/alturelock/workspace" || path === "/alturelock/demo" || path === "/education/dashboard" || path === "/education/introduction") return null;
 
   return (
-    <div className="fixed bottom-20 right-4 lg:bottom-8 lg:right-8 z-50">
+    // Not on a phone: it covered the text and the figures, and tapping the top of the screen does the same.
+    <div className="fixed bottom-20 right-4 z-50 hidden min-[960px]:block lg:bottom-8 lg:right-8">
       {isVisible && (
         <button
           onClick={scrollToTop}

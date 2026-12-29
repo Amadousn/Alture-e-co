@@ -6,6 +6,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTr } from "@/app/i18n/page-copy";
+import { useLanguage } from "@/app/i18n/language-context";
 import { scoreOf } from "@/utils/journal-insights";
 import { useSample } from "./journal-demo";
 import { useMonth } from "./journal-preview";
@@ -68,9 +69,29 @@ function useCount(target: number, run: boolean, ms = 1400) {
 
 // ---------- Alture Score ----------
 
+// The score's own lines, in French.
+const detailFr = (d: string) =>
+    d
+        .replace(/^(\d+%) of trades won$/, "$1 de trades gagnants")
+        .replace(/^([\d.]+) earned per 1 lost$/, "$1 gagné pour 1 perdu")
+        .replace("No losing trade", "Aucun trade perdant")
+        .replace(/^A win is ([\d.]+)× a loss$/, "Un gain vaut $1 fois une perte")
+        .replace(/^(\d+) of (\d+) days green$/, "$1 jours gagnants sur $2")
+        .replace("Net result below zero", "Résultat sous zéro")
+        .replace(/^Deepest fall /, "Plus forte baisse : ");
+const ADVICE_FR: Record<string, string> = {
+    "Win rate": "Comparez vos stratégies et gardez celles qui gagnent le plus souvent.",
+    "Profit factor": "Vos pertes reprennent trop : regardez où vous placez vos stops.",
+    "Win / loss size": "Laissez vos gains aller jusqu'à l'objectif, ou coupez vos pertes plus tôt.",
+    Consistency: "Une perte maximale par jour évite qu'une mauvaise journée s'étende.",
+    "Drawdown control": "Réduisez votre taille après deux pertes de suite.",
+};
+
 export const ScoreReveal = () => {
     const tr = useTr();
-    const data = useSample("main");
+    const { language } = useLanguage();
+    const say = (d: string) => (language === "fr" ? detailFr(d) : d);
+    const data = useSample();
     const score = useMemo(() => (data ? scoreOf(data.trades, {}) : null), [data]);
     const [ref, seen] = useInView<HTMLDivElement>(0.35);
     // The five measured factors; Discipline needs the trader's own ratings.
@@ -79,70 +100,35 @@ export const ScoreReveal = () => {
     const shown = useCount(total, seen && !!score, 1800);
     const best = [...parts].sort((a, b) => b.value - a.value)[0];
     const worst = [...parts].sort((a, b) => a.value - b.value)[0];
-    const R = 120;
-    const C = 2 * Math.PI * R;
-    const gap = 10;
-    const seg = (C - gap * 5) / 5;
     return (
-        <div ref={ref}>
-            <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-                <div className="relative mx-auto aspect-square w-full max-w-[340px]">
-                    <svg viewBox="0 0 300 300" className="h-full w-full -rotate-90">
-                        {parts.map((p, i) => (
-                            <g key={p.label}>
-                                <circle cx="150" cy="150" r={R} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="12" strokeDasharray={`${seg} ${C - seg}`} strokeDashoffset={-i * (seg + gap)} />
-                                <circle cx="150" cy="150" r={R} fill="none" stroke={p === worst ? DN : p === best ? UP : "rgba(255,255,255,0.55)"} strokeWidth="12" strokeDasharray={`${seen ? (seg * p.value) / 100 : 0} ${C}`} strokeDashoffset={-i * (seg + gap)} style={{ transition: `stroke-dasharray 1.4s cubic-bezier(.2,.7,.2,1) ${0.15 * i}s` }} />
-                            </g>
-                        ))}
-                    </svg>
-                    <div className="absolute inset-0 grid place-items-center text-center">
-                        <div>
-                            <p className="font-logo text-[84px] font-extralight leading-none tabular-nums text-white">{Math.round(shown)}</p>
-                            <p className="mt-2 text-[10.5px] uppercase tracking-[0.3em] text-white/45">Alture Score</p>
-                        </div>
-                    </div>
-                </div>
-                <div>
-                    <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-[12px] border border-white/[0.08] bg-white/[0.08] sm:grid-cols-3">
-                        {parts.map((p, i) => {
-                            const tone = p === best ? UP : p === worst ? DN : undefined;
-                            return (
-                                <li key={p.label} className="bg-[#050607] p-4 md:p-5">
-                                    <p className="text-[10.5px] uppercase tracking-[0.16em]" style={{ color: tone ?? "rgba(255,255,255,0.45)" }}>{p === best ? "Strongest · " : p === worst ? "Weakest · " : ""}{p.label}</p>
-                                    <p className="mt-2 font-logo text-[38px] font-extralight leading-none tabular-nums" style={{ color: tone ?? "#fff" }}><Count v={p.value} run={seen} delay={i} /></p>
-                                    <p className="mt-2 text-[12px] text-white/45">{p.detail}</p>
-                                </li>
-                            );
-                        })}
-                        {worst && (
-                            <li className="bg-[#050607] p-4 md:p-5">
-                                <p className="text-[10.5px] uppercase tracking-[0.16em] text-white/45">Next step</p>
-                                <p className="mt-2 text-[13px] leading-relaxed text-white/85">{IMPROVE[worst.label]?.(worst.detail) ?? worst.detail}</p>
-                            </li>
-                        )}
-                    </ul>
-                    <p className="mt-3 text-[11.5px] text-white/35">{tr("Computed by the Journal from the sample trades of Bybit · Main.")}</p>
-                </div>
+        <div ref={ref} className="grid gap-x-16 gap-y-12 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-5">
+                <p className="font-logo text-[128px] font-extralight leading-[0.9] tracking-[-0.03em] tabular-nums text-white md:text-[190px]">{Math.round(shown)}</p>
+                {worst && <p className="mt-6 max-w-sm text-[16px] leading-relaxed text-white/65">{language === "fr" ? `${say(worst.detail)}. ${ADVICE_FR[worst.label] ?? ""}` : IMPROVE[worst.label]?.(worst.detail) ?? worst.detail}</p>}
+            </div>
+            <div className="lg:col-span-7">
+                <ul className="space-y-6">
+                    {parts.map((p) => (
+                        <li key={p.label} className="flex items-baseline justify-between gap-6">
+                            <span>
+                                <span className="block font-logo text-[22px] font-light text-white md:text-[26px]">{tr(p.label)}</span>
+                                <span className="mt-0.5 block text-[14px] text-white/50">{say(p.detail)}</span>
+                            </span>
+                            <span className="font-logo text-[28px] font-light tabular-nums md:text-[34px]" style={{ color: p === best ? UP : p === worst ? DN : "#fff" }}>{Math.round(p.value)}</span>
+                        </li>
+                    ))}
+                </ul>
+                <p className="mt-8 text-[12px] text-white/40">{tr("Computed by the Journal from the sample trades above.")}</p>
             </div>
         </div>
     );
-};
-
-const Count = ({ v, run, delay }: { v: number; run: boolean; delay: number }) => {
-    const [go, setGo] = useState(false);
-    useEffect(() => {
-        if (!run) return;
-        const id = setTimeout(() => setGo(true), delay * 120);
-        return () => clearTimeout(id);
-    }, [run, delay]);
-    return <>{Math.round(useCount(v, go, 1300))}</>;
 };
 
 // ---------- Share Studio stage ----------
 
 export const ShareStage = () => {
     const tr = useTr();
-    const m = useMonth();
+    const m = useMonth("all");
     const reduced = useReducedMotion();
     const [period, setPeriod] = useState<SharePeriod>("month");
     const [template, setTemplate] = useState<ShareTemplate>("editorial");
@@ -184,21 +170,23 @@ export const ShareStage = () => {
     const opt = (on: boolean) => `rounded-sm px-3 py-1.5 text-[12px] transition-colors ${on ? "bg-white text-black" : "text-white/55 hover:text-white"}`;
     const H = format === "story" ? 520 : format === "post" ? 440 : 400;
     return (
-        <div ref={wrap} className="glow-panel grid overflow-hidden md:grid-cols-[minmax(0,1fr)_300px]">
+        <div ref={wrap} className="glow-panel glow-soft grid overflow-hidden md:grid-cols-[minmax(0,1fr)_300px]">
             <div className="flex items-center justify-center bg-[radial-gradient(70%_60%_at_50%_40%,#10141a,#050506)] p-5 md:p-8">
                 <canvas ref={ref} onContextMenu={(e) => e.preventDefault()} className="max-w-full rounded-[10px] shadow-[0_30px_80px_rgba(0,0,0,0.7)]" style={{ aspectRatio: `${width} / ${height}`, height: H, maxHeight: "68vh", width: "auto" }} />
             </div>
             <div className="space-y-5 border-t border-white/[0.07] p-5 md:border-l md:border-t-0">
                 <div>
-                    <p className="mb-2 text-[10.5px] uppercase tracking-[0.18em] text-white/40">Period</p>
+                    <p className="mb-2 text-[13px] text-white/50">Period</p>
                     <div className="flex gap-1 rounded-md border border-white/10 p-1">{(["day", "week", "month"] as SharePeriod[]).map((p) => <button key={p} type="button" aria-pressed={period === p} onClick={() => setPeriod(p)} className={`flex-1 capitalize ${opt(period === p)}`}>{p}</button>)}</div>
                 </div>
+                {SHARE_TEMPLATES.length > 1 && (
                 <div>
-                    <p className="mb-2 text-[10.5px] uppercase tracking-[0.18em] text-white/40">Template</p>
+                    <p className="mb-2 text-[13px] text-white/50">Template</p>
                     <div className="grid grid-cols-2 gap-1 rounded-md border border-white/10 p-1">{SHARE_TEMPLATES.map((x) => <button key={x.id} type="button" aria-pressed={template === x.id} onClick={() => setTemplate(x.id)} className={`text-left ${opt(template === x.id)}`}>{x.label}</button>)}</div>
                 </div>
+                )}
                 <div>
-                    <p className="mb-2 text-[10.5px] uppercase tracking-[0.18em] text-white/40">Format</p>
+                    <p className="mb-2 text-[13px] text-white/50">Format</p>
                     <div className="flex gap-1 rounded-md border border-white/10 p-1">{([["story", "9:16"], ["post", "4:5"], ["square", "1:1"]] as [ShareFormat, string][]).map(([f, l]) => <button key={f} type="button" aria-pressed={format === f} onClick={() => setFormat(f)} className={`flex-1 ${opt(format === f)}`}>{l}</button>)}</div>
                 </div>
                 <p className="border-t border-white/[0.07] pt-4 text-[12px] leading-relaxed text-white/45">{tr("In your Journal, each card exports as an image or a video, from your own trades. Sample cards here cannot be downloaded.")}</p>
@@ -219,46 +207,18 @@ const RIVALS: { name: string; url: string; free: string; plans: string; restrict
 
 export const Compare = ({ journal, full }: { journal: number; full: number }) => {
     const tr = useTr();
-    const cols = [
-        { name: "AltureLock", ours: true, plans: `Free $0 · Journal $${journal} · AltureLock $${full}`, free: "Yes: the Journal, trades by hand", tiers: ["Read-only exchange sync and trade review from Journal", "Unlimited exchange connections on AltureLock"], url: "" },
-        ...RIVALS.map((r) => ({ name: r.name, ours: false, plans: r.plans, free: r.free, tiers: r.restricted, url: r.url })),
-    ];
+    const rows = [{ name: "Alture Journal", plans: `Free $0 · Journal $${journal} · AltureLock $${full}`, url: "" }, ...RIVALS];
     return (
         <div>
-            <div className="space-y-px overflow-hidden rounded-[12px] border border-white/[0.08] bg-white/[0.08] md:hidden">
-                {cols.map((c) => (
-                    <div key={c.name} className={c.ours ? "bg-[#06191c] p-4" : "bg-black p-4"}>
-                        <p className={`text-[11px] uppercase tracking-[0.2em] ${c.ours ? "text-[#4DD0E1]" : "text-white/50"}`}>{c.name}</p>
-                        <p className="mt-2 text-[14px] text-white">{tr(c.plans)}</p>
-                        <p className="mt-1 text-[12px] text-white/45">{tr("Free plan")}: {tr(c.free)}</p>
-                        <ul className="mt-2 space-y-1 text-[12px] text-white/60">{c.tiers.map((x) => <li key={x}>{tr(x)}</li>)}</ul>
-                        {c.url && <a href={c.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-[11.5px] text-white/40 underline-offset-2 hover:underline">{tr("Pricing page ↗")}</a>}
-                    </div>
+            <ul className="space-y-6">
+                {rows.map((r) => (
+                    <li key={r.name} className="flex flex-col gap-x-8 gap-y-1 md:flex-row md:items-baseline md:justify-between">
+                        <span className={`font-logo text-[24px] md:text-[28px] ${r.url ? "font-extralight text-white/60" : "font-normal text-white"}`}>{r.name}</span>
+                        <span className={`text-[16px] tabular-nums ${r.url ? "text-white/60" : "text-white"}`}>{r.url ? <a href={r.url} target="_blank" rel="noopener noreferrer" className="hover:text-white">{tr(r.plans)}</a> : tr(r.plans)}</span>
+                    </li>
                 ))}
-            </div>
-            <div className="hidden md:block">
-                <table className="w-full min-w-[760px] border-collapse text-left text-[13px]">
-                    <thead>
-                        <tr>
-                            <th className="w-[150px] pb-4" />
-                            {cols.map((c) => <th key={c.name} className={`px-4 pb-4 text-[11px] font-normal uppercase tracking-[0.2em] ${c.ours ? "text-[#4DD0E1]" : "text-white/50"}`}>{c.name}</th>)}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {([["Plans, per month", "plans"], ["Free plan", "free"], ["Held for higher plans", "tiers"], ["Source", "url"]] as [string, "plans" | "free" | "tiers" | "url"][]).map(([label, k]) => (
-                            <tr key={k} className="border-t border-white/[0.08] align-top">
-                                <th className="py-4 pr-4 text-[11px] font-normal uppercase tracking-[0.14em] text-white/35">{tr(label)}</th>
-                                {cols.map((c) => (
-                                    <td key={c.name} className={`px-4 py-4 ${c.ours ? "bg-[#4DD0E1]/[0.05] text-white" : "text-white/65"}`}>
-                                        {k === "tiers" ? <ul className="space-y-1.5">{c.tiers.map((x) => <li key={x}>{tr(x)}</li>)}</ul> : k === "url" ? (c.url ? <a href={c.url} target="_blank" rel="noopener noreferrer" className="text-white/40 underline-offset-2 hover:text-white hover:underline">{tr("Pricing page ↗")}</a> : <span className="text-white/40">{tr("This site")}</span>) : tr(c[k])}
-                                    </td>
-                                ))}
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-            <p className="mt-4 text-[11.5px] text-white/35">{tr("From each provider's pricing page, list prices billed monthly, checked on 14 November 2026. Promotions excluded. Prices can change.")}</p>
+            </ul>
+            <p className="mt-8 text-[12px] text-white/35">{tr("From each provider's pricing page, list prices billed monthly, checked on 14 November 2026. Promotions excluded. Prices can change.")}</p>
         </div>
     );
 };

@@ -104,7 +104,7 @@ const RulesDemo = () => {
                             {assetFor(finished.instrument)?.name ?? finished.instrument} {finished.direction}
                         </p>
                         <p className={`text-2xl font-semibold tabular-nums ${finished.profitLoss >= 0 ? "text-[#4DD0E1]" : "text-[#E955A8]"}`}>{signed(finished.profitLoss)}</p>
-                        <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#9a9aa5]">That is the whole process: plan, confirm, trade, review. In your workspace this trade would now be in your Trading Journal. Nothing was saved here, because none of it was real.</p>
+                        <p className="mt-4 max-w-lg text-sm leading-relaxed text-white/55">That is the whole process: plan, confirm, trade, review. In your workspace this trade would now be in your Trading Journal. Nothing was saved here, because none of it was real.</p>
                     </div>
                     <Cells
                         columns="grid-cols-2 md:grid-cols-4"
@@ -132,10 +132,10 @@ const RulesDemo = () => {
         <WorkspaceShell width="max-w-7xl" demo>
             <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-0">
                 <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-                    <h1 className="!text-2xl md:!text-3xl text-white">Demo</h1>
+                    <h1 className="sr-only">Guided trade demo</h1>
                     <Stages stage={stage === "manage" ? "execute" : stage} />
                 </div>
-                <span className="rounded-sm border border-[#FACC15]/60 px-2 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[#FACC15]">Simulated data</span>
+                <span className="rounded-full bg-[#FACC15]/10 px-3 py-1 text-[12px] font-medium text-[#FACC15]">Simulated data</span>
             </div>
 
             <div className="pb-28">
@@ -147,23 +147,23 @@ const RulesDemo = () => {
             </div>
 
             {/* The guide: always in reach, always says what Next will do. */}
-            <div className="rail-pad fixed inset-x-0 bottom-[58px] lg:bottom-0 z-40 border-t border-white/25 bg-black/95 backdrop-blur" role="region" aria-label="Demo guide">
-                <div className="h-px bg-accent transition-all duration-500 ease-out" style={{ width: `${(guide.n / TOTAL) * 100}%`, boxShadow: "0 0 10px rgba(255, 255, 255,0.7)" }} aria-hidden="true" />
+            <div className="rail-pad fixed inset-x-0 bottom-[58px] lg:bottom-0 z-40 border-t border-white/[0.06] bg-black/95 backdrop-blur" role="region" aria-label="Demo guide">
+                <div className="h-px bg-accent transition-all duration-500 ease-out" style={{ width: `${(guide.n / TOTAL) * 100}%` }} aria-hidden="true" />
                 <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2 px-4 md:px-6 py-3">
-                    <span className="font-mono text-[11px] tabular-nums text-accent">
-                        {String(guide.n).padStart(2, "0")} / {TOTAL}
+                    <span className="text-[12px] tabular-nums text-white/45">
+                        {guide.n} of {TOTAL}
                     </span>
                     <p key={guide.n} className="cockpit-rise min-w-0 flex-1 basis-[220px] text-sm text-white" aria-live="polite">
                         {guide.text}
                         {guide.n === 5 && derived.risk !== null && derived.reward !== null && (
-                            <span className="text-[#9a9aa5]">
+                            <span className="text-white/55">
                                 {" "}
                                 Risk {money(derived.risk)}, reward {money(derived.reward)}.
                             </span>
                         )}
                     </p>
                     <div className="flex items-center gap-4">
-                        <Link href="/alturelock/demo" className="text-xs text-[#7d7d87] hover:text-white transition-colors">
+                        <Link href="/alturelock/demo" className="text-xs text-white/45 hover:text-white transition-colors">
                             Back to the demo terminal
                         </Link>
                         <button type="button" onClick={next} className={`${primaryButton} !h-10`}>

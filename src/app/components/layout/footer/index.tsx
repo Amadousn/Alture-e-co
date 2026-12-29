@@ -35,8 +35,10 @@ const Footer = () => {
               <ul className="space-y-3 md:space-y-4">
                 <FooterLink href="/" label={t.footer.home} />
                 <FooterLink href="/alturelock" label={t.footer.alturelock} />
-                {!share && <FooterLink href="/#contact" label={t.footer.contactLink} />}
+                <FooterLink href="/journal" label={plain(t.nav.journal)} />
                 <FooterLink href="/education" label={t.footer.education} />
+                <FooterLink href="/indicators" label={plain(t.nav.indicators)} />
+                {!share && <FooterLink href="/#contact" label={t.footer.contactLink} />}
               </ul>
             </div>
 
@@ -71,6 +73,9 @@ const Footer = () => {
     </footer>
   );
 };
+
+// The menu labels are written in capitals; the footer is not.
+const plain = (label: string) => label.charAt(0).toUpperCase() + label.slice(1).toLowerCase();
 
 const FooterLink = ({ href, label }: { href: string, label: string }) => {
   const pathname = usePathname();

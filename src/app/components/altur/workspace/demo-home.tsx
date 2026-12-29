@@ -7,7 +7,7 @@ import { useSample } from "@/app/components/altur/journal/journal-demo";
 // their dates follow the visitor's clock.
 const DemoHome = () => {
     const data = useSample();
-    return <WorkspaceHome demoTrades={data?.trades ?? []} />;
+    return <WorkspaceHome demoTrades={data?.trades ?? []} loading={!data} />;
 };
 
 export default DemoHome;

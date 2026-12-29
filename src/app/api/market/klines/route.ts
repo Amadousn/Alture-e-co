@@ -8,17 +8,28 @@ const INTERVALS = new Set(["1", "3", "5", "15", "30", "60", "240", "D"]);
 // the real candles from the last minute are kept rather than blanking a chart.
 const held = new Map<string, { at: number; list?: string[][]; pending?: Promise<string[][]> }>();
 
+// Bybit now and then refuses a single request. Two more tries, a moment apart, before giving up.
+async function ask(url: string): Promise<string[][]> {
+    for (let attempt = 0; ; attempt++) {
+        try {
+            const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(6000) });
+            const json = await res.json();
+            if (!res.ok || json?.retCode !== 0) throw new Error("bybit");
+            return json.result.list as string[][];
+        } catch (error) {
+            if (attempt === 2) throw error;
+            await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+        }
+    }
+}
+
 async function rows(url: string, keep: number) {
     const entry = held.get(url);
     const age = entry ? Date.now() - entry.at : Infinity;
     if (entry?.list && age < keep) return entry.list;
     if (entry?.pending) return entry.pending;
     if (held.size > 500) held.clear();
-    const pending = fetch(url, { cache: "no-store" })
-        .then((res) => res.json().then((json) => {
-            if (!res.ok || json?.retCode !== 0) throw new Error("bybit");
-            return json.result.list as string[][];
-        }))
+    const pending = ask(url)
         .then((list) => {
             held.set(url, { at: Date.now(), list });
             return list;

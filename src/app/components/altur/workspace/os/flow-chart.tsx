@@ -308,7 +308,7 @@ const Toggle = ({ on, onChange, children, state }: { on: boolean; onChange: (nex
 const Field = ({ label, hint, value, onChange, step = 1, min = 0 }: { label: string; hint?: string; value: number; onChange: (next: number) => void; step?: number; min?: number }) => (
     <label className="block">
         <span className="block text-[11px] text-white/45">{label}</span>
-        <input type="number" inputMode="decimal" value={value} min={min} step={step} onChange={(event) => Number.isFinite(event.target.valueAsNumber) && onChange(Math.max(min, event.target.valueAsNumber))} className="mt-1 w-full border-b border-white/15 bg-transparent py-1 font-mono text-sm tabular-nums text-white outline-none focus:border-white/60" />
+        <input type="number" inputMode="decimal" value={value} min={min} step={step} onChange={(event) => Number.isFinite(event.target.valueAsNumber) && onChange(Math.max(min, event.target.valueAsNumber))} className="mt-1 w-full border-b border-white/[0.06] bg-transparent py-1 font-mono text-sm tabular-nums text-white outline-none focus:border-white/60" />
         {hint && <span className="mt-1 block text-[10px] text-white/30">{hint}</span>}
     </label>
 );
@@ -491,7 +491,7 @@ const FlowChart = ({ symbol, interval, fill = false }: { symbol: string; interva
             </details>
 
             {tuning && (
-                <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/10 pt-4 md:grid-cols-4">
+                <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/[0.06] pt-4 md:grid-cols-4">
                     <Field label="Bubble minimum, USD" hint="0 = automatic (largest 10% of clusters)" value={s.bubbleMinUsd} step={1000} onChange={(bubbleMinUsd) => tune({ bubbleMinUsd })} />
                     <label className="block">
                         <span className="block text-[11px] text-white/45">Bubble opacity</span>
@@ -525,7 +525,7 @@ const FlowChart = ({ symbol, interval, fill = false }: { symbol: string; interva
             )}
 
             {(signal || bubble) && (
-                <section className="mt-4 border-t border-white/10 pt-4" aria-live="polite" aria-label="Selected event">
+                <section className="mt-4 border-t border-white/[0.06] pt-4" aria-live="polite" aria-label="Selected event">
                     <div className="flex items-start justify-between gap-4">
                         <h3 className="!text-base text-white">{signal ? signal.title : `Aggressive ${bubble!.side === "Buy" ? "buying" : "selling"} cluster`}</h3>
                         <button type="button" onClick={() => setSelected(null)} className="nav-link pb-1 text-xs font-medium">
@@ -550,7 +550,7 @@ const FlowChart = ({ symbol, interval, fill = false }: { symbol: string; interva
                                 ))}
                             </dl>
                             <p className="mt-4 text-xs text-white/60">
-                                <span className="mr-2 uppercase tracking-[0.1em] text-[10px] text-white/40">{signal.status}</span>
+                                <span className="mr-2 text-[10px] text-white/40">{signal.status}</span>
                                 {signal.statusNote}
                             </p>
                         </>

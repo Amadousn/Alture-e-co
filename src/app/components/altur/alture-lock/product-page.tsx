@@ -3,7 +3,6 @@
 import { useState } from "react";
 import ProductFaq from "./product-faq";
 import Link from "next/link";
-import { Fragment } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import ProductScreen from "./product-screen";
@@ -13,7 +12,7 @@ import { useSession } from "@/utils/use-session";
 import { ENTER_KEY } from "@/utils/enter-flag";
 import { DEMO_OPEN, LOGIN_OPEN } from "@/utils/launch";
 import { useTr } from "@/app/i18n/page-copy";
-import PlanButton from "./plan-button";
+import Pricing from "./pricing";
 
 const STEPS = [
     { title: "You define the rules", text: "Risk per trade, stop distance, sessions, loss limits, entry confirmations." },
@@ -30,15 +29,6 @@ const FEATURES = [
     { title: "Results in R", text: "Performance is measured in R multiples, not only in dollars won or lost." },
 ];
 
-// What the ALTURE & CO All-in-One indicator draws.
-const INDICATOR = [
-    "Volume Profile with its Point of Control (POC), Value Area High (VAH) and Value Area Low (VAL)",
-    "Footprint bubbles from real buy and sell volume",
-    "Absorption (A) and exhaustion (E) marks",
-    "CVD divergence",
-    "VWAP, market structure (BOS and CHoCH) and Fair Value Gaps",
-];
-
 const TOOLS = [
     ["Trading rules", "Pre-trade rules for every setup: stop loss, take profit, risk/reward, position size and technical conditions checked on closed candles. The trade is ready only when every mandatory rule is confirmed."],
     ["Alarms", "Live rules watch your open trade. Check (V1) when a condition needs a look, exit signal (V1) on a clear break of your structure, critical (V2) when your risk is at stake: full screen and sound until you confirm."],
@@ -46,70 +36,6 @@ const TOOLS = [
     ["Markets", "Crypto, WTI and Brent crude oil, gold, silver, the Nasdaq 100 and S&P 500, and crypto stocks, with live prices and your favourites."],
     ["News and briefing", "Crypto and macro headlines from their publishers, with an AI briefing of what matters."],
     ["Economic calendar", "High-importance events, and the Asia, London, Paris and New York sessions."],
-];
-
-// Prices. Only what exists today is listed as included; what is being built says so.
-export const PLANS = [
-    {
-        name: "Free",
-        monthly: 0,
-        yearly: 0,
-        text: "Start a journal and see your trading clearly.",
-        items: ["Trading Journal, every trade entered by hand", "P&L calendar, equity curve and analysis", "1 strategy", "No exchange connection"],
-        soon: [] as string[],
-        main: false,
-    },
-    {
-        name: "Journal",
-        monthly: 39,
-        yearly: 33,
-        text: "For the trader who wants the truth about every trade.",
-        items: ["Sync your exchange in one click, read-only", "Unlimited strategies", "Trade review on the real candles", "Analysis by setup, day and session", "Backtesting on real market history"],
-        soon: [] as string[],
-        main: false,
-    },
-    {
-        name: "Terminal",
-        monthly: 59,
-        yearly: 50,
-        text: "For the trader who needs the rules in front of every entry.",
-        items: ["Pre-trade checklist and daily loss limits", "Position size calculator", "Live charts and order flow", "News, economic calendar and live TV"],
-        soon: [] as string[],
-        main: false,
-    },
-    {
-        name: "AltureLock",
-        monthly: 149,
-        yearly: 127,
-        text: "Terminal, Journal and our two premium indicators.",
-        items: ["Everything in Journal", "Everything in Terminal", "Volume Profile + Footprint and Order Flow CVD indicators on TradingView", "Rules checked before the trade, results recorded after it"],
-        soon: [] as string[],
-        main: true,
-    },
-];
-
-// The plan comparison, in plan order: Free, Journal, Terminal, AltureLock.
-type Cell = boolean | string;
-const COMPARE: [string, [string, Cell, Cell, Cell, Cell][]][] = [
-    ["Journal", [
-        ["Trading journal, trades entered by hand", true, true, true, true],
-        ["P&L calendar, equity curve and analysis", true, true, true, true],
-        ["Read-only exchange connections", "None", "1", "1", "Unlimited"],
-        ["Strategies", "1", "Unlimited", "1", "Unlimited"],
-        ["Trade review on the real candles", false, true, false, true],
-        ["Analysis by setup, day and session", false, true, false, true],
-        ["Backtesting on real market history", false, true, false, true],
-    ]],
-    ["Terminal", [
-        ["Pre-trade checklist and daily loss limits", false, false, true, true],
-        ["Position size calculator", false, false, true, true],
-        ["Live charts and order flow", false, false, true, true],
-        ["News, economic calendar and live TV", false, false, true, true],
-    ]],
-    ["Only in AltureLock", [
-        ["Rules checked before the trade, results recorded after it", false, false, false, true],
-        ["Volume Profile + Footprint and Order Flow CVD on TradingView", false, false, false, true],
-    ]],
 ];
 
 const heading = "font-logo !text-[36px] md:!text-[52px] !font-extralight !leading-[1.05] !tracking-[-0.02em] text-white";
@@ -129,116 +55,6 @@ const Shot = ({ src, alt, width, height, caption, sizes = "(min-width: 1024px) 6
             <span className="lg:hidden">{tr(" Shown as on a desktop screen.")}</span>
         </figcaption>
     </figure>
-    );
-};
-
-const Pricing = () => {
-    const tr = useTr();
-    const [yearly, setYearly] = useState(false);
-    return (
-        <section id="pricing" className="scroll-mt-16 bg-black !py-16 md:!py-24">
-            <div className="container mx-auto max-w-7xl px-4 md:px-6">
-                <div className="flex flex-wrap items-end justify-between gap-6">
-                    <div>
-                        <h2 className={heading}>{tr("Simple")}{" "}<span className="font-normal">{tr("pricing.")}</span></h2>
-                    </div>
-                    <div className="inline-flex rounded-full bg-white/[0.04] p-1 text-[13px]" role="group" aria-label="Billing">
-                        {([false, true] as const).map((option) => (
-                            <button key={String(option)} type="button" onClick={() => setYearly(option)} aria-pressed={yearly === option} className={`rounded-full px-4 py-2 transition-colors sm:px-5 ${yearly === option ? "bg-white text-black" : "text-white/60 hover:text-white"}`}>
-                                {option ? tr("Yearly · save 15%") : tr("Monthly")}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-                <div className="mt-12 grid items-stretch gap-3 md:grid-cols-2 xl:grid-cols-4">
-                    {PLANS.map((plan) => {
-                        const price = yearly ? plan.yearly : plan.monthly;
-                        const main = plan.main;
-                        const paid = plan.monthly > 0;
-                        return (
-                            <div key={plan.name} className={`relative flex flex-col rounded-2xl p-8 ${main ? "bg-white/[0.05] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]" : "bg-white/[0.025] text-white"}`}>
-                                {main && <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-2xl bg-[radial-gradient(120%_60%_at_50%_0%,rgba(255,255,255,0.08),transparent_70%)]" />}
-                                <p className={main ? "font-logo text-2xl font-extralight tracking-tight" : "text-lg font-medium tracking-tight"}>{main ? <>Alture<span className="font-normal accent-light">Lock</span></> : tr(plan.name)}</p>
-                                <p className="mt-6 flex items-baseline">
-                                    <span className="font-logo text-5xl font-light tabular-nums">${price}</span>
-                                    <span className={`text-sm ${main ? "text-white/50" : "text-white/45"}`}>{paid ? tr("/month") : tr("forever")}</span>
-                                </p>
-                                {paid && yearly && <p className="mt-2 text-xs text-white/45">{tr("Billed")} ${plan.yearly * 12}{" "}{tr("yearly")}</p>}
-                                <p className={`mt-4 text-[15px] leading-relaxed ${main ? "text-white/70" : "text-white/60"}`}>{tr(plan.text)}</p>
-                                <ul className={`mb-10 mt-8 space-y-3 text-[15px] ${main ? "text-white/90" : "text-white/80"}`}>
-                                    {plan.items.map((item) => (
-                                        <li key={item} className={`flex gap-3 ${item.startsWith("No ") ? "text-white/40" : ""}`}>
-                                            <span className={main ? "text-[#FFFFFF]" : "text-white/40"} aria-hidden="true">{item.startsWith("No ") ? "–" : "✓"}</span>
-                                            {tr(item)}
-                                        </li>
-                                    ))}
-                                    {plan.soon.map((item) => (
-                                        <li key={item} className={`flex gap-3 ${main ? "text-white/40" : "text-white/40"}`}>
-                                            <span aria-hidden="true">·</span>
-                                            {item}, coming soon
-                                        </li>
-                                    ))}
-                                </ul>
-                                {LOGIN_OPEN && plan.monthly > 0 ? (
-                                    <PlanButton plan={plan.name.toLowerCase()} yearly={yearly} className={`group mt-auto inline-flex items-center justify-center gap-3 rounded-full px-7 py-3.5 text-sm font-medium transition-colors ${main ? "bg-white text-black hover:bg-[#e4e4e8] lit" : "bg-white/[0.06] text-white hover:bg-white/[0.12]"}`}>
-                                        {tr("Choose")} {tr(plan.name)}
-                                    </PlanButton>
-                                ) : (
-                                    <Link href={LOGIN_OPEN ? "/alturelock/login" : "/#contact"} className={`group mt-auto inline-flex items-center justify-center gap-3 rounded-full px-7 py-3.5 text-sm font-medium transition-colors ${main ? "bg-white text-black hover:bg-[#e4e4e8] lit" : "bg-white/[0.06] text-white hover:bg-white/[0.12]"}`}>
-                                        {LOGIN_OPEN ? tr("Start free") : `${tr("Opens")} 04.01.2027`}
-                                    <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1">→</span>
-                                    </Link>
-                                )}
-                            </div>
-                        );
-                    })}
-                </div>
-                {/* Payments are not open yet: shown greyed, without card or coin brand logos. */}
-                <div className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-white/35" aria-label="Payment methods">
-                    <span className="inline-flex items-center gap-2">
-                        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18" /></svg>
-                        {tr("Card")}
-                    </span>
-                    <span className="inline-flex items-center gap-2">
-                        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M10 8h3.5a2 2 0 0 1 0 4H10m0 0h4a2 2 0 0 1 0 4h-4m0-8v8m1-9.5V8m0 8v1.5m2-11V8m0 8v1.5" /></svg>
-                        Crypto
-                    </span>
-                    <span>{tr("Payments open soon.")}</span>
-                </div>
-                {/* Every plan side by side. Each line comes from the plan cards above; exchange connections follow the billing limits. */}
-                <div className="mt-20">
-                    <p className="font-logo text-[26px] font-extralight text-white">{tr("Compare")}{" "}<span className="font-normal">{tr("the plans")}</span></p>
-                    <div className="mt-8 overflow-x-auto">
-                        <table className="w-full min-w-[640px] text-left text-[13.5px] md:text-[14px]">
-                            <thead className="text-[11px] uppercase tracking-[0.12em] text-white/40">
-                                <tr className="border-b border-white/[0.08]">
-                                    <th className="px-4 py-4 font-normal md:px-5"><span className="sr-only">Feature</span></th>
-                                    {PLANS.map((p) => (
-                                        <th key={p.name} className={`px-4 py-4 font-normal md:px-5 ${p.main ? "text-white" : ""}`}>{tr(p.name)}<span className="block normal-case tracking-normal text-white/40">${yearly ? p.yearly : p.monthly}{tr("/mo")}</span></th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {COMPARE.map(([group, rows]) => (
-                                    <Fragment key={group}>
-                                        <tr><td colSpan={5} className="px-4 pb-2 pt-6 text-[11px] uppercase tracking-[0.14em] text-white/40 md:px-5">{tr(group)}</td></tr>
-                                        {rows.map(([name, ...cells]) => (
-                                            <tr key={name} className="border-b border-white/[0.06]">
-                                                <td className="px-4 py-3 text-white/80 md:px-5">{tr(name)}</td>
-                                                {cells.map((c, i) => (
-                                                    <td key={i} className="px-4 py-3 md:px-5">{typeof c === "string" ? <span className="text-white/75">{tr(c)}</span> : c ? <span className="text-[#4DD0E1]">✓</span> : <span className="text-white/25">—</span>}</td>
-                                                ))}
-                                            </tr>
-                                        ))}
-                                    </Fragment>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-                <p className="mt-6 text-xs text-white/40">{tr("Prices in US dollars. AltureLock places no orders and gives no trading advice.")}</p>
-            </div>
-        </section>
     );
 };
 
@@ -375,14 +191,7 @@ const ProductPage = () => {
                         <div className="min-w-0 lg:col-span-5 lg:order-2 order-1">
                             <h2 className={heading}>{tr("One indicator")}{" "}<span className="font-normal">{tr("for the whole read.")}</span></h2>
                             <p className={`mt-6 ${body}`}>{tr("Volume Profile + Footprint · Alture & Co is our TradingView indicator, bringing market context, setup structure and entry timing together on one chart.")}</p>
-                            <ul className="mt-5 space-y-2.5 text-[15px] text-white/75">
-                                {INDICATOR.map((item) => (
-                                    <li key={item} className="flex gap-3">
-                                        <span className="mt-[9px] h-1 w-1 flex-shrink-0 rounded-full bg-accent" aria-hidden="true" />
-                                        {tr(item)}
-                                    </li>
-                                ))}
-                            </ul>
+                            <p className={`mt-4 ${body}`}>{tr("It draws the Volume Profile, the footprint bubbles, absorption and exhaustion, CVD divergence, VWAP, market structure and Fair Value Gaps.")}</p>
                             <p className="mt-6 text-sm leading-relaxed text-white/45">{tr("It runs inside TradingView, on a Premium or Ultimate plan.")}{" "}<Link href="/indicators" className="border-b border-white/30 text-white/70 hover:border-white hover:text-white">{tr("See all our indicators")}</Link>{tr(", including free ones.")}</p>
                         </div>
                     </div>
@@ -398,7 +207,7 @@ const ProductPage = () => {
                         </div>
                         <p className={`lg:col-span-6 ${body}`}>{tr("Every closed trade is recorded with its result, its setup and whether you followed your rules. Open one and you see it on the candles of that day, with your entry and exit marked. Try it below: click a day, hover the curve, open a trade.")}</p>
                     </div>
-                    <p className="mb-6 border-l-2 border-[#FACC15] pl-4 text-sm text-white/70">{tr("Sample trades, not a real account.")}</p>
+                    <p className="mb-6 text-sm text-white/55">{tr("Sample trades, not a real account.")}</p>
                     <JournalDemo framed />
                     <Link href="/journal" className="mt-8 inline-block border-b border-white/25 pb-0.5 text-sm text-white/70 transition-colors hover:border-white hover:text-white">{tr("How the journal works, and what is included →")}</Link>
                 </div>

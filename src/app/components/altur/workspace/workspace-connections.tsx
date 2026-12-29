@@ -8,6 +8,7 @@ import { PROVIDERS } from "@/integrations/registry";
 import type { ConnectionStatus, ProviderCategory, ProviderDefinition, ProviderId } from "@/integrations/types";
 import { useConnection } from "@/integrations/use-connection";
 import { useAccountSlots, useImports } from "@/utils/workspace-store";
+import { usePlan } from "@/utils/use-plan";
 
 const CATEGORIES: ProviderCategory[] = ["Crypto exchanges", "Futures trading", "Forex / CFD trading", "Stocks and ETFs", "Charting and trading"];
 
@@ -70,11 +71,12 @@ const Row = ({ provider, status, action, children }: { provider: ProviderDefinit
 );
 
 // What differs between exchanges on the connection form.
-type Guide = { steps: string[]; demo: string | null; secret: string; minLength: number; passphrase?: boolean; address?: boolean; note?: string };
+type Guide = { steps: string[]; demo: string | null; secret: string; minLength: number; passphrase?: boolean; address?: boolean; username?: boolean; note?: string };
 const GUIDES: Partial<Record<ProviderId, Guide>> = {
     bybit: { steps: ["In Bybit, open API Management and create a new key.", "Choose Read-Only. Leave trading, transfers and withdrawals off.", "Paste the key and secret here."], demo: "Demo trading", secret: "API secret", minLength: 8 },
     binance: { steps: ["In Binance, open API Management and create a system-generated key.", "Keep only Enable Reading ticked. Leave futures, spot, margin, transfers and withdrawals off.", "Paste the API key and secret key here."], demo: "Futures testnet", secret: "Secret key", minLength: 16 },
     okx: { steps: ["In OKX, open API and create a new key.", "Choose Read only. Leave Trade and Withdraw off.", "Paste the API key, the secret key and the passphrase you chose."], demo: "Demo trading", secret: "Secret key", minLength: 8, passphrase: true },
+    topstepx: { steps: ["In the ProjectX dashboard, subscribe to API Access (code topstep: $14.50/month).", "In TopstepX, open Settings → API, link ProjectX, then Add API Key.", "Enter your TopstepX username (not your email) and paste the key."], demo: null, secret: "API key", minLength: 1, username: true, note: "ProjectX keys cannot be limited to reading: the key itself could trade. AltureLock only reads your trades and never sends an order. The key is sent once to our server, sealed, and never shown again. You can delete it in TopstepX at any time." },
     hyperliquid: { steps: ["Copy the wallet address you trade with on Hyperliquid.", "Paste it here. Nothing else is needed."], demo: null, secret: "", minLength: 0, address: true, note: "Hyperliquid's history is public on its chain. AltureLock only reads it: there is no key, nothing to sign, and nothing that could ever trade or move funds." },
 };
 
@@ -94,7 +96,7 @@ const ExchangeRow = ({ provider, slot = "", label, onRemoved }: { provider: Prov
 
     const submit = async (event: FormEvent) => {
         event.preventDefault();
-        const ok = await connection.connect(guide.address ? { address } : { environment, apiKey, apiSecret, passphrase });
+        const ok = await connection.connect(guide.address ? { address } : guide.username ? { userName: apiKey, apiKey: apiSecret } : { environment, apiKey, apiSecret, passphrase });
         // The secret leaves this page as soon as it has been sent.
         setApiSecret("");
         setPassphrase("");
@@ -192,7 +194,7 @@ const ExchangeRow = ({ provider, slot = "", label, onRemoved }: { provider: Prov
             {open && !connected && (
                 <form onSubmit={submit} className="cockpit-rise mt-5 grid lg:grid-cols-12 gap-x-10 gap-y-6 border border-white/15 p-5 md:p-7" autoComplete="off">
                     <div className="lg:col-span-5 text-sm leading-relaxed text-white/55">
-                        <p className="text-white font-medium mb-2">{guide.address ? `Connect your ${provider.name} wallet` : `Create a read-only key at ${provider.name}`}</p>
+                        <p className="text-white font-medium mb-2">{guide.address ? `Connect your ${provider.name} wallet` : guide.username ? `Connect ${provider.name}` : `Create a read-only key at ${provider.name}`}</p>
                         <ol className="list-decimal pl-5 space-y-1.5">
                             {guide.steps.map((step) => (
                                 <li key={step}>{step}</li>
@@ -224,7 +226,7 @@ const ExchangeRow = ({ provider, slot = "", label, onRemoved }: { provider: Prov
                         )}
                         <div>
                             <label htmlFor={`${provider.id}-key`} className="block text-[11px] uppercase tracking-[0.08em] text-white/45 mb-1.5">
-                                API key
+                                {guide.username ? "TopstepX username" : "API key"}
                             </label>
                             <input id={`${provider.id}-key`} type="text" autoComplete="off" spellCheck={false} value={apiKey} onChange={(event) => setApiKey(event.target.value)} className={fieldClass} />
                         </div>
@@ -297,6 +299,8 @@ const ExchangeAccounts = ({ provider }: { provider: ProviderDefinition }) => {
         setName("");
         setNaming(false);
     };
+    // Several accounts per exchange are an AltureLock feature; the server refuses a second connection on other plans.
+    const plan = usePlan();
     const remove = (slot: string) => setSlots((current) => ({ ...current, [provider.id]: (current[provider.id] ?? []).filter((item) => item.slot !== slot) }));
     return (
         <>
@@ -304,7 +308,12 @@ const ExchangeAccounts = ({ provider }: { provider: ProviderDefinition }) => {
             {extra.map((item) => (
                 <ExchangeRow key={item.slot} provider={provider} slot={item.slot} label={item.label} onRemoved={() => remove(item.slot)} />
             ))}
-            {imports[provider.id] && (
+            {imports[provider.id] && plan.ready && !plan.manyAccounts && (
+                <li className="py-3 text-sm text-white/45">
+                    Your plan includes one exchange connection. <a href="/alturelock#pricing" className="border-b border-white/30 text-white/70 hover:text-white">AltureLock</a> connects several accounts.
+                </li>
+            )}
+            {imports[provider.id] && plan.ready && plan.manyAccounts && (
                 <li className="py-3 text-sm">
                     {naming ? (
                         <form onSubmit={add} className="flex flex-wrap items-center gap-2">

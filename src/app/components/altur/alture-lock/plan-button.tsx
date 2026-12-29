@@ -3,7 +3,7 @@
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useTr } from "@/app/i18n/page-copy";
-import { LAUNCH_DATE, SALES_OPEN } from "@/utils/launch";
+import { OPENING, SALES_OPEN } from "@/utils/launch";
 
 // Opens Stripe's payment page for a plan; a visitor signs in first.
 const PlanButton = ({ plan, yearly, className, children }: { plan: string; yearly: boolean; className: string; children: React.ReactNode }) => {
@@ -30,7 +30,7 @@ const PlanButton = ({ plan, yearly, className, children }: { plan: string; yearl
             opening.current = false;
         }
     };
-    if (!SALES_OPEN) return <span className={`${className} cursor-default opacity-60`}>{tr("Opens")} {LAUNCH_DATE}</span>;
+    if (!SALES_OPEN) return <span className={`${className} cursor-default opacity-60`}>{tr(OPENING)}</span>;
     return (
         <>
             <button type="button" onClick={go} disabled={busy} className={className}>

@@ -15,7 +15,6 @@ import { PLAIN } from "@/app/components/altur/education/modules/plain";
 import MentorshipApply, { openMentorshipApplication } from "@/app/components/altur/education/mentorship-apply";
 import FrenchLayer from "@/app/i18n/french-layer";
 import { useEduTr } from "@/app/i18n/education-copy";
-import { LAUNCH_DATE } from "@/utils/launch";
 import BuyEducation from "@/app/components/altur/education/modules/buy";
 import { MOD_COLOR } from "@/app/components/altur/education/academy/home";
 

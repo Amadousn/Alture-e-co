@@ -39,7 +39,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className="dark">
+    <html lang="en" suppressHydrationWarning className="dark" data-scroll-behavior="smooth">
       <body className={`${sans.variable} ${mono.variable} ${logo.variable} font-sans`} suppressHydrationWarning={true}>
         <div className="ambient-glow" />
         {/* <NextAuthProvider> */}

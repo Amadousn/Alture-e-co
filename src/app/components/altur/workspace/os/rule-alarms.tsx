@@ -177,23 +177,20 @@ export function AlarmBanner({ hits, onDismiss, onOpen }: { hits: AlarmHit[]; onD
             {hits.map((hit) => {
                 const exit = hit.level === "exit";
                 return (
-                    <div key={hit.key} className={`al-alarm pointer-events-auto flex w-full max-w-xl items-start gap-4 rounded-[var(--j-radius,12px)] border bg-[var(--j-s1)] px-5 py-4 text-[var(--j-ink)] shadow-[0_20px_60px_-10px_rgba(0,0,0,0.7)] ${exit ? "border-[#E955A8]" : "border-[#4DD0E1]"}`}>
-                        <span className={`mt-1 h-2.5 w-2.5 flex-shrink-0 animate-pulse rounded-full ${exit ? "bg-[#E955A8]" : "bg-[#4DD0E1]"}`} aria-hidden="true" />
+                    // Same surface as the journal: a soft tint, and the colour only in the title. Blue asks for a look, pink says your rule is an exit.
+                    <div key={hit.key} className="al-alarm pointer-events-auto flex w-full max-w-xl items-start gap-4 rounded-[14px] bg-[var(--j-s1)] px-6 py-5 text-[var(--j-ink)] shadow-[0_24px_70px_-8px_rgba(0,0,0,0.9)]" style={{ backgroundImage: `linear-gradient(var(${exit ? "--j-dnbg" : "--j-upbg"}), var(${exit ? "--j-dnbg" : "--j-upbg"}))` }}>
                         <div className="min-w-0 flex-1">
-                            <p className={`text-[11px] font-semibold uppercase tracking-[0.12em] ${exit ? "text-[#E955A8]" : "text-[#4DD0E1]"}`}>
-                                {exit ? "Exit signal" : "Check"} · {hit.symbol.replace(/USDT$/, "")}
-                            </p>
-                            <p className="mt-1 text-[15px] font-medium">{hit.title}</p>
-                            <p className="mt-0.5 text-[13px] text-[var(--j-mu)]">
-                                {hit.detail} {exit ? "Your rule says this is an exit." : "Look at the chart before you act."}
+                            <p className={`text-[22px] leading-tight ${exit ? "text-[var(--j-dn)]" : "text-[var(--j-up)]"}`}>{hit.title}</p>
+                            <p className="mt-1.5 text-[14px] leading-snug">
+                                {hit.symbol.replace(/USDT$/, "")}. {hit.detail} {exit ? "Your rule says this is an exit." : "Look at the chart before you act."}
                             </p>
                             {onOpen && hit.ruleId !== "test" && (
-                                <button type="button" onClick={() => onOpen(hit.symbol)} className="mt-2 border-b border-current text-[12.5px] text-[var(--j-ink)]">
+                                <button type="button" onClick={() => onOpen(hit.symbol)} className="mt-3 text-[14px] text-[var(--j-mu)] hover:text-[var(--j-ink)]">
                                     Show the chart
                                 </button>
                             )}
                         </div>
-                        <button type="button" onClick={() => onDismiss(hit.key)} aria-label="Dismiss" className="text-[var(--j-mu)] transition-colors hover:text-[var(--j-ink)]">
+                        <button type="button" onClick={() => onDismiss(hit.key)} aria-label="Dismiss" className="-mr-2 -mt-2 p-2 text-[16px] leading-none text-[var(--j-mu)] hover:text-[var(--j-ink)]">
                             ✕
                         </button>
                     </div>
@@ -253,7 +250,7 @@ export function AlarmRules({
     return (
         <div>
             <div className="mb-2 flex items-center justify-between">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--j-mu)]">Alarms · your rules</p>
+                <p className="text-[12px] font-semibold text-[var(--j-mu)]">Alarms · your rules</p>
                 <button type="button" onClick={() => setSound(!sound)} aria-pressed={sound} className="text-[12px] text-[var(--j-mu)] transition-colors hover:text-[var(--j-ink)]">
                     Sound {sound ? "on" : "off"}
                 </button>
@@ -351,7 +348,7 @@ export function AlarmRules({
 
             {history.length > 0 && (
                 <div className="mt-4">
-                    <p className="mb-1 text-[11px] uppercase tracking-[0.12em] text-[var(--j-mu)]">Alarm log</p>
+                    <p className="mb-1 text-[12px] text-[var(--j-mu)]">Alarm log</p>
                     <ul className="space-y-1 text-[12px]">
                         {history.slice(0, 5).map((h) => (
                             <li key={h.key} className="flex justify-between gap-3">
@@ -375,31 +372,30 @@ export function CriticalAlarm({ hits, onConfirm, onOpen, tradeHref }: { hits: Al
     if (!hit) return null;
     return (
         <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" role="alertdialog" aria-modal="true" aria-labelledby="critical-title">
-            <div className="al-critical w-full max-w-lg rounded-[var(--j-radius,12px)] border-2 border-[#E955A8] bg-[var(--j-s1)] p-7 text-[var(--j-ink)] shadow-[0_0_80px_-10px_rgba(233,85,168,0.55)]">
-                <p className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#E955A8]">
-                    <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#E955A8]" aria-hidden="true" />
-                    Critical · {hit.symbol.replace(/USDT$/, "")}
-                    {hits.length > 1 && <span className="ml-auto normal-case tracking-normal text-[var(--j-mu)]">1 of {hits.length}</span>}
+            <div className="al-critical w-full max-w-lg rounded-[14px] bg-[var(--j-s1)] p-8 text-[var(--j-ink)] shadow-[0_30px_90px_-10px_rgba(0,0,0,0.9)]" style={{ backgroundImage: "linear-gradient(var(--j-dnbg), var(--j-dnbg))" }}>
+                <p className="flex items-baseline justify-between text-[14px]">
+                    {hit.symbol.replace(/USDT$/, "")}, critical
+                    {hits.length > 1 && <span>1 of {hits.length}</span>}
                 </p>
-                <p id="critical-title" className="mt-4 text-[22px] font-medium leading-tight">{hit.title}</p>
-                <p className="mt-2 text-[14px] leading-relaxed text-[var(--j-mu)]">{hit.detail}</p>
-                <p className="mt-4 text-[13px] text-[var(--j-mu)]">AltureLock does not touch your position. Check it on your exchange.</p>
-                <div className="mt-6 flex flex-wrap gap-2">
-                    <button type="button" autoFocus onClick={() => onConfirm(hit.key)} className="rounded-lg bg-[var(--j-active)] px-4 py-2.5 text-[13px] font-medium text-[var(--j-activeink)]">
+                <p id="critical-title" className="mt-3 text-[30px] leading-[1.1] text-[var(--j-dn)]">{hit.title}</p>
+                <p className="mt-3 text-[15px] leading-relaxed">{hit.detail}</p>
+                <p className="mt-3 text-[15px] leading-relaxed">AltureLock does not touch your position. Check it on your exchange.</p>
+                <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+                    <button type="button" autoFocus onClick={() => onConfirm(hit.key)} className="rounded-lg bg-[var(--j-active)] px-5 py-2.5 text-[15px] text-[var(--j-activeink)]">
                         I have seen it
                     </button>
                     {onOpen && hit.ruleId !== "test" && (
-                        <button type="button" onClick={() => { onOpen(hit.symbol); onConfirm(hit.key); }} className="rounded-lg border border-[var(--j-line)] px-4 py-2.5 text-[13px]">
+                        <button type="button" onClick={() => { onOpen(hit.symbol); onConfirm(hit.key); }} className="text-[15px] font-medium underline underline-offset-4">
                             Show the chart
                         </button>
                     )}
                     {tradeHref && hit.ruleId !== "test" && (
-                        <a href={tradeHref} className="rounded-lg border border-[var(--j-line)] px-4 py-2.5 text-[13px]">
+                        <a href={tradeHref} className="text-[15px] font-medium underline underline-offset-4">
                             Open the position
                         </a>
                     )}
                 </div>
-                <p className="mt-4 text-[11.5px] text-[var(--j-mu)]">Logged at {new Date(hit.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.</p>
+                <p className="mt-6 text-[13px]">Logged at {new Date(hit.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.</p>
             </div>
         </div>
     );

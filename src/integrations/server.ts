@@ -4,6 +4,7 @@ import { BybitApiError, createBybitClient, type BybitCredentials } from "./bybit
 import { BinanceApiError, createBinanceClient, type BinanceCredentials } from "./binance/client.ts";
 import { OkxApiError, createOkxClient, type OkxCredentials } from "./okx/client.ts";
 import { HyperliquidApiError, createHyperliquidClient, isAddress } from "./hyperliquid/client.ts";
+import { TopstepApiError, createTopstepClient, type TopstepCredentials } from "./topstepx/client.ts";
 import type { ConnectionSummary, ProviderId, SyncFailure } from "./types";
 
 export class ConnectionError extends Error {
@@ -200,5 +201,42 @@ const hyperliquid: ServerAdapter<HyperliquidStored> = {
     },
 };
 
+type TopstepStored = TopstepCredentials & { summary: ConnectionSummary };
+
+function fromTopstep(error: unknown): ConnectionError {
+    if (error instanceof TopstepApiError) {
+        const reconnect = error.kind === "credentials" || error.kind === "subscription";
+        return new ConnectionError({ message: error.message, retryable: error.retryable, reconnect }, error.kind === "rate-limit" ? 429 : reconnect ? 401 : 502);
+    }
+    return new ConnectionError({ message: "Something went wrong while talking to TopstepX. Try again.", retryable: true, reconnect: false }, 502);
+}
+
+// ProjectX keys can trade; this adapter only reads (see ./topstepx/client.ts). readOnlyVerified stays false: we never claim otherwise.
+const topstepx: ServerAdapter<TopstepStored> = {
+    async connect(input) {
+        const body = (input ?? {}) as Record<string, unknown>;
+        const userName = typeof body.userName === "string" ? body.userName.trim() : "";
+        const apiKey = typeof body.apiKey === "string" ? body.apiKey.trim() : "";
+        if (!userName || userName.length > 100 || apiKey.length < 16 || apiKey.length > 256) {
+            throw new ConnectionError({ message: "Enter your TopstepX username and the full API key from Settings → API.", retryable: false, reconnect: true });
+        }
+        try {
+            const { accounts } = await createTopstepClient({ userName, apiKey }).account();
+            const summary: ConnectionSummary = { provider: "topstepx", environment: `${accounts.length} account${accounts.length === 1 ? "" : "s"} · futures`, keyHint: mask(apiKey), accountHint: mask(userName), readOnlyVerified: false, keyExpiresAt: null, connectedAt: Date.now() };
+            return { stored: { userName, apiKey, summary }, summary };
+        } catch (error) {
+            throw fromTopstep(error);
+        }
+    },
+    describe: (stored) => stored.summary,
+    async sync(stored, since) {
+        try {
+            return await createTopstepClient(stored).sync(sinceFor(since), Date.now());
+        } catch (error) {
+            throw fromTopstep(error);
+        }
+    },
+};
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const ADAPTERS: Partial<Record<ProviderId, ServerAdapter<any>>> = { bybit, binance, okx, hyperliquid };
+export const ADAPTERS: Partial<Record<ProviderId, ServerAdapter<any>>> = { bybit, binance, okx, hyperliquid, topstepx };

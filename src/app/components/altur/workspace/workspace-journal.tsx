@@ -1,9 +1,12 @@
 "use client";
 
+import JournalFrench from "@/app/i18n/journal-french";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import WorkspaceShell from "./workspace-shell";
+import JournalConnectionBar from "./journal-connection-bar";
 import JournalStudio from "@/app/components/altur/journal/journal-studio";
+import AccountPicker from "@/app/components/altur/journal/account-picker";
 import type { ClosedTrade, OpenPosition } from "@/utils/bybit";
 import {
   useAccountSlots,
@@ -132,6 +135,24 @@ const WorkspaceJournal = () => {
       return next;
     });
 
+  const lead = (
+    <AccountPicker
+      value={account === "backtest" ? "backtest" : selected}
+      options={[
+        { id: "all", name: accounts.length > 1 ? "All accounts" : "Trading account" },
+        ...(accounts.length > 1 ? accounts : []),
+        {
+          id: "backtest",
+          name: `Backtest${backtestTrades.length ? ` · ${backtestTrades.length}` : ""}`,
+        },
+      ]}
+      onChange={(id) => {
+        setAccount(id === "backtest" ? "backtest" : "real");
+        if (id !== "backtest") setShown(id);
+      }}
+    />
+  );
+
   const ready =
     tradesStore.ready &&
     notesStore.ready &&
@@ -141,6 +162,7 @@ const WorkspaceJournal = () => {
 
   return (
     <WorkspaceShell width="full" themed>
+      <JournalFrench>
       {!ready ? (
         <p className="text-sm text-[#7d7d87]">Loading your journal…</p>
       ) : (
@@ -152,46 +174,9 @@ const WorkspaceJournal = () => {
             </p>
           )}
 
-          <div
-            className="mb-6 flex items-center gap-5 text-sm"
-            role="tablist"
-            aria-label="Account"
-          >
-            {(
-              [
-                ["real", "Trading account"],
-                [
-                  "backtest",
-                  `Backtest${backtestTrades.length ? ` · ${backtestTrades.length}` : ""}`,
-                ],
-              ] as const
-            ).map(([id, text]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={account === id}
-                onClick={() => setAccount(id)}
-                className={`border-b pb-0.5 transition-colors ${account === id ? "border-white text-white" : "border-transparent text-[#8a8a94] hover:text-white"}`}
-              >
-                {text}
-              </button>
-            ))}
-          </div>
-
-          {account === "real" && accounts.length > 1 && (
-            <div className="mb-6 flex flex-wrap gap-2 text-xs" role="group" aria-label="Show account">
-              {[{ id: "all", name: "All accounts" }, ...accounts].map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={selected === item.id}
-                  onClick={() => setShown(item.id)}
-                  className={`rounded-sm border px-3 py-1.5 transition-colors ${selected === item.id ? "border-white bg-white/10 text-white" : "border-white/20 text-white/50 hover:text-white"}`}
-                >
-                  {item.name}
-                </button>
-              ))}
+          {account === "real" && (
+            <div className="mb-10 flex flex-wrap items-center gap-5 text-sm">
+              <JournalConnectionBar />
             </div>
           )}
 
@@ -199,6 +184,7 @@ const WorkspaceJournal = () => {
             <JournalStudio
               key="backtest"
               reviewable
+              lead={lead}
               trades={backtestTrades}
               positions={[]}
               notes={notes}
@@ -224,6 +210,7 @@ const WorkspaceJournal = () => {
             <JournalStudio
               key="real"
               reviewable
+              lead={lead}
               trades={trades}
               positions={
                 selected === "recorded"
@@ -279,6 +266,7 @@ const WorkspaceJournal = () => {
           )}
         </>
       )}
+      </JournalFrench>
     </WorkspaceShell>
   );
 };

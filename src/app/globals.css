@@ -686,6 +686,11 @@ a:active {
 /* Terminal on the Journal's design language. The root carries THEMES[theme]
    (os/design.tsx) as variables; these rules map the terminal's own classes
    onto the Journal's surfaces, ink, lines and gain/loss colours. */
+/* The terminal is written like the journal: no halo behind what is selected, light titles. */
+/* On an iPhone, two quick touches are two touches, not a zoom. */
+.cmd-ground { touch-action: manipulation; }
+.cmd-ground .nav-link.is-active { text-shadow: none; }
+.j-term h1, .j-term h2, .j-term h3 { font-weight: 400 !important; letter-spacing: 0 !important; }
 .j-term.cmd-ground { background-color: var(--j-bg); background-image: var(--j-glow, none); }
 .j-term .cmd-panel { background: var(--j-s1); border: 1px solid var(--j-border, transparent); border-radius: var(--j-radius, 16px); box-shadow: var(--j-shadow); }
 .j-term .cmd-label { color: var(--j-mu); }
@@ -700,3 +705,16 @@ a:active {
 .j-term .font-mono, .j-term .tabular-nums { font-family: var(--font-mono, inherit); }
 .j-term input[type="checkbox"] { background-color: var(--j-s2); border: 1px solid var(--j-line); border-radius: 3px; }
 .j-term .bg-black { background-color: var(--j-s1); }
+
+/* Journal: the brace that gathers a week is drawn when the week is chosen. */
+@keyframes j-brace-draw {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+}
+.j-brace {
+    stroke-dasharray: 1;
+    animation: j-brace-draw 620ms cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+    .j-brace { animation: none; }
+}

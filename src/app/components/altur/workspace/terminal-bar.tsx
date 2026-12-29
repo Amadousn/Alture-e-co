@@ -67,31 +67,20 @@ const TerminalBar = ({ demo, themed = false }: { demo: boolean; themed?: boolean
         return () => window.removeEventListener("keydown", onKey);
     }, [toggleFull]);
 
-    const links = demo
-        ? [["/alturelock/demo/home", "Home"], ["/alturelock/demo", "Terminal"], ["/alturelock/demo/journal", "Journal"]]
-        : [["/alturelock/home", "Home"], ["/alturelock/workspace", "Terminal"], ["/alturelock/journal", "Journal"], ["/alturelock/rules", "Plan"], ["/alturelock/connections", "Connections"]];
     const connected = Object.keys(imports);
     // The session that changes state next: one about to open, or the open one about to close.
     const next = now === null ? null : [...rows].sort((a, b) => a.state.changesAt - b.state.changesAt)[0];
 
     return (
-        <header className="flex flex-shrink-0 flex-wrap items-center gap-x-6 gap-y-2 border-b border-white/[0.05] bg-[#0a0b0d]/90 px-4 py-3 backdrop-blur lg:px-8">
-            <Link href={links[0][0]} aria-label="AltureLock" className="flex items-center gap-3 lg:hidden">
+        <header className="font-logo flex flex-shrink-0 flex-wrap items-center gap-x-6 gap-y-2 border-b border-white/[0.05] bg-[#0a0b0d]/90 px-4 py-3 backdrop-blur lg:px-8">
+            <Link href={demo ? "/alturelock" : "/"} aria-label={demo ? "Leave the demo" : "Alture & Co."} className="flex items-center gap-3 lg:hidden">
                 <AltureLockLogo size="sm" />
             </Link>
             <p className="hidden items-baseline gap-3 lg:flex">
                 <span className="text-[15px] font-semibold tracking-tight text-white">AltureLock</span>
                 <span className="text-sm text-white/45">/ {PAGES[path] ?? ""}</span>
-                {demo && !asClient && <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#FACC15]">Demo</span>}
             </p>
-            {/* On a wide screen these places are in the rail. */}
-            <nav aria-label="AltureLock" className="order-3 flex w-full items-center gap-x-6 overflow-x-auto lg:hidden">
-                {links.map(([href, text]) => (
-                    <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={`nav-link flex-shrink-0 pb-0.5 text-xs font-medium uppercase tracking-[0.06em] ${path === href ? "is-active" : ""}`}>
-                        {text}
-                    </Link>
-                ))}
-            </nav>
+            {/* The places are in the rail on a wide screen, in the tab bar on a phone (layout/mobile-tab-bar). */}
 
             <div className="ml-auto flex items-center gap-6">
                 {demo && asClient ? (
@@ -114,7 +103,7 @@ const TerminalBar = ({ demo, themed = false }: { demo: boolean; themed?: boolean
                         {next.session.name} {next.state.open ? "closes" : "opens"} · {span(next.state.changesAt - now)}
                     </span>
                 )}
-                {clock && <span className="hidden font-mono text-[12.5px] text-white/45 md:inline">{clock} UTC</span>}
+                {clock && <span className="hidden text-[13px] text-white/45 md:inline">{clock} UTC</span>}
                 {themed && (
                     <button type="button" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label={theme === "light" ? "Switch to dark" : "Switch to light"} title={theme === "light" ? "Dark theme" : "Light theme"} className="hidden h-8 w-8 items-center justify-center text-white/60 transition-colors hover:text-white sm:flex">
                         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">

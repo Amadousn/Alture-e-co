@@ -26,9 +26,9 @@ function niceStep(range: number, target: number) {
     return (unit < 1.5 ? 1 : unit < 3.5 ? 2 : unit < 7.5 ? 5 : 10) * power;
 }
 
-type PlotProps = { candles: Candle[]; size: { w: number; h: number }; count: number; offset: number; setCount: (next: number) => void; setOffset: (next: number) => void; symbol: string; interval: string; levels: ChartLevel[]; trades: ClosedTrade[] };
+type PlotProps = { candles: Candle[]; size: { w: number; h: number }; count: number; offset: number; setCount: (next: number) => void; setOffset: (next: number) => void; symbol: string; interval: string; levels: ChartLevel[]; trades: ClosedTrade[]; openedAt?: number };
 
-export const Plot = ({ candles, size, count, offset, setCount, setOffset, symbol, interval, levels, trades }: PlotProps) => {
+export const Plot = ({ candles, size, count, offset, setCount, setOffset, symbol, interval, levels, trades, openedAt }: PlotProps) => {
     const clip = useId();
     const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
     const drag = useRef<{ x: number; y: number; offset: number; count: number; zoom: number; zone: "plot" | "price" | "time" } | null>(null);
@@ -202,7 +202,8 @@ export const Plot = ({ candles, size, count, offset, setCount, setOffset, symbol
                     const stop = find("Stop loss");
                     const target = find("Take profit");
                     const others = near.filter((level) => level !== entry && level !== stop && level !== target);
-                    const x0 = Math.max(0, plotW * 0.58);
+                    // From the candle of the entry when its time is given, so nothing before the trade sits inside it.
+                    const x0 = openedAt ? Math.max(0, xAt(openedAt)) : Math.max(0, plotW * 0.58);
                     const zone = (from: number, to: number, color: string, id: string) => (
                         <>
                             <defs>
@@ -216,12 +217,15 @@ export const Plot = ({ candles, size, count, offset, setCount, setOffset, symbol
                     );
                     // On the scale: the price alone, marked by the level's colour. Its name sits in the
                     // chart on a compact chip beside the structure, so neither covers the scale.
-                    // A level's price steps aside when the live price tag sits on it, so both stay readable.
-                    const tagY = (price: number) => {
-                        const py = y(price);
-                        const live = y(last.c);
-                        return shift === 0 && Math.abs(py - live) < 20 ? live + (py >= live ? 20 : -20) : py;
-                    };
+                    // Price tags never sit on each other: they stack away from the live price, 20 px apart.
+                    const placed = new Map<number, number>();
+                    const spots = [...new Set(near.map((level) => level.price))].map((price) => ({ price, at: y(price) }));
+                    const live = shift === 0 ? y(last.c) : -Infinity;
+                    let edge = live;
+                    for (const spot of spots.filter((sp) => sp.at >= live).sort((a, b) => a.at - b.at)) placed.set(spot.price, (edge = Math.max(spot.at, edge + 20)));
+                    edge = live;
+                    for (const spot of spots.filter((sp) => sp.at < live).sort((a, b) => b.at - a.at)) placed.set(spot.price, (edge = Math.min(spot.at, edge - 20)));
+                    const tagY = (price: number) => placed.get(price) ?? y(price);
                     const tag = (level: ChartLevel, color: string) => (
                         <g key={`tag-${level.label}`}>
                             <rect x={plotW + 1} y={tagY(level.price) - 9} width={AXIS_W - 2} height={18} rx={3} fill="#07080a" />
@@ -354,7 +358,7 @@ export const Plot = ({ candles, size, count, offset, setCount, setOffset, symbol
                     type="button"
                     onPointerDown={(event) => event.stopPropagation()}
                     onClick={reset}
-                    className="absolute bottom-8 rounded-sm bg-[#1c1c20] px-2.5 py-1 text-[11px] text-white hover:bg-[#2a2a30]"
+                    className="absolute bottom-8 rounded-lg bg-[#1c1c20] px-2.5 py-1 text-[11px] text-white hover:bg-[#2a2a30]"
                     style={{ right: AXIS_W + 8 }}
                 >
                     Latest →

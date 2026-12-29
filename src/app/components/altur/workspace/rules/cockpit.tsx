@@ -81,13 +81,13 @@ const Cockpit = ({ trade, market, now, patch, patchPlan, setAnswer, onEditPlan, 
         <div className="cockpit-rise">
             <div className={`${panelClass} mb-4 flex flex-wrap items-center gap-x-4 gap-y-3 px-5 md:px-6 py-4`}>
                 <StateBadge state={state} />
-                <span className="text-lg font-semibold tracking-tight text-white">{asset ? asset.name : plan.instrument}</span>
+                <span className="font-logo text-[24px] font-extralight text-white">{asset ? asset.name : plan.instrument}</span>
                 <Chip tone={long ? "long" : "short"}>{plan.direction}</Chip>
                 {plan.setup && <Chip>{plan.setup}</Chip>}
-                <span className="min-w-[200px] flex-1 text-sm text-[#c8c8d0]">{message}</span>
-                {active && <span className="text-xs tabular-nums text-[#9a9aa5]">Open for {duration(now - trade.openedAt!)}</span>}
+                <span className="min-w-[200px] flex-1 text-sm text-white/75">{message}</span>
+                {active && <span className="text-xs tabular-nums text-white/55">Open for {duration(now - trade.openedAt!)}</span>}
                 {asset?.feed && !live?.simulated && (
-                    <Link href={`/alturelock/workspace?symbol=${asset.feed}`} className="text-xs font-medium text-white border-b border-white/30 hover:border-white">
+                    <Link href={`/alturelock/workspace?symbol=${asset.feed}`} className="text-xs font-medium text-white/70 hover:text-white">
                         Full chart →
                     </Link>
                 )}
@@ -103,17 +103,17 @@ const Cockpit = ({ trade, market, now, patch, patchPlan, setAnswer, onEditPlan, 
                         tick={tick}
                         editable={panel === "update" ? ["stop", "target"] : []}
                         onChange={(level, value) => level !== "entry" && setDraft((current) => ({ ...current, [level === "stop" ? "stopLoss" : "takeProfit"]: String(value) }))}
-                        riskText={derived.risk !== null ? `RISK ${money(derived.risk)}` : undefined}
-                        rewardText={derived.reward !== null ? `REWARD ${money(derived.reward)}` : undefined}
+                        riskText={derived.risk !== null ? `Risk ${money(derived.risk)}` : undefined}
+                        rewardText={derived.reward !== null ? `Reward ${money(derived.reward)}` : undefined}
                         caption={live ? (live.simulated ? `${live.symbol} · simulated candles for the demo` : `${live.symbol} · last 24 hours · 15-minute candles`) : "Your plan levels · no price feed"}
                         emptyText="No chart to show."
                     />
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t border-white/15 px-5 md:px-6 py-4">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 px-5 md:px-6 py-4">
                         {reference ? (
                             <>
                                 <div>
                                     <p className={`${labelClass} mb-1`}>{live ? (live.simulated ? "Simulated price" : "Market price") : "Price entered by you"}</p>
-                                    <p className="text-xl font-semibold tabular-nums text-white">{priceText(reference.price, tick)}</p>
+                                    <p className="font-logo text-[24px] font-light tabular-nums text-white">{priceText(reference.price, tick)}</p>
                                 </div>
                                 {estimate !== null && (
                                     <div>
@@ -121,13 +121,13 @@ const Cockpit = ({ trade, market, now, patch, patchPlan, setAnswer, onEditPlan, 
                                             Estimated result at this price
                                             <Explain term="this estimate">Your position size multiplied by the move from your recorded entry to this price, before fees. It is not read from your broker account, so your broker&apos;s figure is the real one.</Explain>
                                         </p>
-                                        <p className={`text-xl font-semibold tabular-nums ${estimate >= 0 ? "text-[#4DD0E1]" : "text-[#E955A8]"}`}>{signed(estimate)}</p>
+                                        <p className={`font-logo text-[24px] font-light tabular-nums ${estimate >= 0 ? "text-[#4DD0E1]" : "text-[#E955A8]"}`}>{signed(estimate)}</p>
                                     </div>
                                 )}
-                                <p className="w-full text-xs text-[#7d7d87]">{reference.note}. AltureLock is not connected to your broker and does not watch the trade when this page is closed.</p>
+                                <p className="w-full text-xs text-white/45">{reference.note}. AltureLock is not connected to your broker and does not watch the trade when this page is closed.</p>
                             </>
                         ) : (
-                            <p className="text-xs leading-relaxed text-[#7d7d87]">{market.status === "loading" ? "Loading price…" : `There is no live price feed for ${asset?.name ?? "this asset"} here. The chart shows your planned levels only.`}</p>
+                            <p className="text-xs leading-relaxed text-white/45">{market.status === "loading" ? "Loading price…" : `There is no live price feed for ${asset?.name ?? "this asset"} here. The chart shows your planned levels only.`}</p>
                         )}
                         {!live && market.status !== "loading" && active && (
                             <form
@@ -140,7 +140,7 @@ const Cockpit = ({ trade, market, now, patch, patchPlan, setAnswer, onEditPlan, 
                                 }}
                                 className="flex w-full flex-wrap items-center gap-3"
                             >
-                                <label htmlFor="cockpit-price" className="text-xs text-[#9a9aa5]">
+                                <label htmlFor="cockpit-price" className="text-xs text-white/55">
                                     Type the price from your own chart:
                                 </label>
                                 <input id="cockpit-price" type="number" inputMode="decimal" step="any" min="0" value={priceDraft} onChange={(event) => setPriceDraft(event.target.value)} className={`${fieldClass} !w-36 !py-2`} />
@@ -166,7 +166,7 @@ const Cockpit = ({ trade, market, now, patch, patchPlan, setAnswer, onEditPlan, 
                             <label htmlFor="cockpit-fill" className="mb-1 block text-sm font-semibold text-white">
                                 What price did you get in at?
                             </label>
-                            <p className="mb-3 text-[13px] leading-relaxed text-[#9a9aa5]">
+                            <p className="mb-3 text-[13px] leading-relaxed text-white/55">
                                 Once your order is filled at your broker, record the price here. It can differ a little from your planned entry.
                                 <Explain term="a fill">A fill is the price your broker actually gave you. Markets move while an order is placed, so the fill is often slightly off the plan. Recording it keeps your journal honest.</Explain>
                             </p>
@@ -174,7 +174,7 @@ const Cockpit = ({ trade, market, now, patch, patchPlan, setAnswer, onEditPlan, 
                             <button type="submit" disabled={fillValue === null || fillValue <= 0} className={`${primaryButton} mt-3 w-full`}>
                                 I am in the trade
                             </button>
-                            <p className="mt-3 text-xs text-[#7d7d87]">This only starts tracking in AltureLock. No order is sent anywhere.</p>
+                            <p className="mt-3 text-xs text-white/45">This only starts tracking in AltureLock. No order is sent anywhere.</p>
                         </form>
                     )}
 
@@ -193,13 +193,13 @@ const Cockpit = ({ trade, market, now, patch, patchPlan, setAnswer, onEditPlan, 
                                 ["Your checks", concerns.length > 0 ? <span key="c" className="text-[#FACC15]">{concerns.length} flagged</span> : QUESTIONS.some((q) => typeof trade.answers[q.id] === "boolean") ? "Nothing flagged" : "Not reviewed yet"],
                             ]}
                         />
-                        {active && num(plan.plannedEntry) !== null && num(plan.plannedEntry) !== derived.entry && <p className="border-t border-white/15 px-4 py-2.5 text-xs text-[#7d7d87]">Planned entry was {priceText(num(plan.plannedEntry)!, tick)}. Figures use the price you actually got.</p>}
+                        {active && num(plan.plannedEntry) !== null && num(plan.plannedEntry) !== derived.entry && <p className="px-5 pb-4 text-xs text-white/45">Planned entry was {priceText(num(plan.plannedEntry)!, tick)}. Figures use the price you actually got.</p>}
                     </div>
 
-                    <div className="grid grid-cols-3 gap-px bg-white/15 border border-white/15 rounded-sm overflow-hidden">
+                    <div className="flex flex-col gap-2">
                         {active ? (
                             <>
-                                <button type="button" aria-pressed={panel === "review"} onClick={() => setPanel(panel === "review" ? "none" : "review")} className={`h-12 text-xs font-semibold uppercase tracking-[0.06em] transition-colors ${panel === "review" ? "bg-white text-black" : "bg-black text-white hover:bg-[#131313]"}`}>
+                                <button type="button" aria-pressed={panel === "review"} onClick={() => setPanel(panel === "review" ? "none" : "review")} className={`h-11 rounded-full text-[13px] font-medium transition-colors ${panel === "review" ? "bg-white/[0.16] text-white" : "bg-white text-black hover:bg-[#e4e4e8]"}`}>
                                     Review setup
                                 </button>
                                 <button
@@ -209,16 +209,16 @@ const Cockpit = ({ trade, market, now, patch, patchPlan, setAnswer, onEditPlan, 
                                         setDraft({ stopLoss: plan.stopLoss, takeProfit: plan.takeProfit });
                                         setPanel(panel === "update" ? "none" : "update");
                                     }}
-                                    className={`h-12 text-xs font-semibold uppercase tracking-[0.06em] transition-colors ${panel === "update" ? "bg-white text-black" : "bg-black text-white hover:bg-[#131313]"}`}
+                                    className={`h-11 rounded-full text-[13px] font-medium transition-colors ${panel === "update" ? "bg-white/[0.16] text-white" : "bg-white/[0.06] text-white hover:bg-white/[0.12]"}`}
                                 >
                                     Update plan
                                 </button>
-                                <button type="button" onClick={() => { record("Closed with the broker, moved to review"); onClose(); }} className="h-12 bg-black text-xs font-semibold uppercase tracking-[0.06em] text-[#E955A8] transition-colors hover:bg-[#E955A8] hover:text-black">
+                                <button type="button" onClick={() => { record("Closed with the broker, moved to review"); onClose(); }} className="h-11 rounded-full bg-[#E955A8]/10 text-[13px] font-medium text-[#E955A8] transition-colors hover:bg-[#E955A8] hover:text-black">
                                     Close trade
                                 </button>
                             </>
                         ) : (
-                            <button type="button" onClick={onEditPlan} className="col-span-3 h-12 bg-black text-xs font-semibold uppercase tracking-[0.06em] text-white transition-colors hover:bg-[#131313]">
+                            <button type="button" onClick={onEditPlan} className="h-11 rounded-full bg-white/[0.06] text-[13px] font-medium text-white transition-colors hover:bg-white/[0.12]">
                                 Update plan
                             </button>
                         )}
@@ -227,12 +227,12 @@ const Cockpit = ({ trade, market, now, patch, patchPlan, setAnswer, onEditPlan, 
                     {(trade.events ?? []).length > 0 && (
                         <div>
                             <p className={`${labelClass} mb-2`}>Trade record</p>
-                            <ol className="border-l border-white/20 pl-4 space-y-2.5">
+                            <ol className="pl-4 space-y-2.5">
                                 {[...(trade.events ?? [])].reverse().map((event, i) => (
-                                    <li key={`${event.at}-${i}`} className="relative text-sm text-[#e4e4e8]">
+                                    <li key={`${event.at}-${i}`} className="relative text-sm text-white/85">
                                         <span className="absolute -left-[19px] top-[7px] h-1.5 w-1.5 rounded-full bg-white" aria-hidden="true" />
                                         {event.text}
-                                        <span className="ml-2 text-xs tabular-nums text-[#7d7d87]">{clock(event.at)}</span>
+                                        <span className="ml-2 text-xs tabular-nums text-white/45">{clock(event.at)}</span>
                                     </li>
                                 ))}
                             </ol>
@@ -241,17 +241,17 @@ const Cockpit = ({ trade, market, now, patch, patchPlan, setAnswer, onEditPlan, 
 
                     {panel === "review" && (
                         <div className={`${panelClass} cockpit-rise overflow-hidden`}>
-                            <p className="border-b border-white/15 px-5 py-3.5 text-[13px] leading-relaxed text-[#9a9aa5]">Answer from what you see on your own chart. A flagged answer changes the status to REVIEW REQUIRED. Nothing is closed for you.</p>
-                            <ul className="divide-y divide-white/15">
+                            <p className="px-5 pt-4 pb-2 text-[13px] leading-relaxed text-white/55">Answer from what you see on your own chart. A flagged answer changes the status to REVIEW REQUIRED. Nothing is closed for you.</p>
+                            <ul className="space-y-1 pb-2">
                                 {QUESTIONS.map((question) => {
                                     const answer = trade.answers[question.id];
                                     const flagged = answer === question.concern;
                                     return (
                                         <li key={question.id} className="flex items-center justify-between gap-3 px-5 py-3">
-                                            <span className={`text-sm ${flagged ? "text-[#FACC15]" : "text-[#e4e4e8]"}`}>{question.text}</span>
-                                            <span className="grid w-[108px] flex-shrink-0 grid-cols-2 gap-1 rounded-sm border border-white/25 p-1">
+                                            <span className={`text-sm ${flagged ? "text-[#FACC15]" : "text-white/85"}`}>{question.text}</span>
+                                            <span className="grid w-[108px] flex-shrink-0 grid-cols-2 gap-1 rounded-full bg-white/[0.05] p-1">
                                                 {[true, false].map((value) => (
-                                                    <button key={String(value)} type="button" aria-pressed={answer === value} aria-label={`${question.text} ${value ? "Yes" : "No"}`} onClick={() => { setAnswer(question.id, value); if (answer !== value && value === question.concern) record(`Flagged: ${question.text} ${value ? "Yes" : "No"}`); }} className={`rounded-sm py-1 text-xs font-semibold transition-colors ${answer === value ? "bg-white text-black" : "text-[#9a9aa5] hover:text-white"}`}>
+                                                    <button key={String(value)} type="button" aria-pressed={answer === value} aria-label={`${question.text} ${value ? "Yes" : "No"}`} onClick={() => { setAnswer(question.id, value); if (answer !== value && value === question.concern) record(`Flagged: ${question.text} ${value ? "Yes" : "No"}`); }} className={`rounded-full py-1 text-xs font-medium transition-colors ${answer === value ? "bg-white text-black" : "text-white/55 hover:text-white"}`}>
                                                         {value ? "Yes" : "No"}
                                                     </button>
                                                 ))}
@@ -275,7 +275,7 @@ const Cockpit = ({ trade, market, now, patch, patchPlan, setAnswer, onEditPlan, 
                             }}
                             className={`${panelClass} cockpit-rise p-5`}
                         >
-                            <p className="mb-4 text-[13px] leading-relaxed text-[#9a9aa5]">Drag the stop loss or take profit on the chart, or type new prices. Your entry and size are fixed once you are in. Remember to change the orders at your broker too.</p>
+                            <p className="mb-4 text-[13px] leading-relaxed text-white/55">Drag the stop loss or take profit on the chart, or type new prices. Your entry and size are fixed once you are in. Remember to change the orders at your broker too.</p>
                             <div className="grid grid-cols-2 gap-3">
                                 {(
                                     [

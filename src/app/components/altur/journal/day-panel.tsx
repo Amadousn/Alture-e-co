@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import JournalFrench from "@/app/i18n/journal-french";
 import type { ClosedTrade } from "@/utils/bybit";
 
 type Props = {
@@ -44,8 +45,7 @@ const DayPanel = ({ dateLabel, note, onSave, trades, onOpenTrade, onClose }: Pro
         setEditing(trimmed === "");
     };
 
-    return createPortal(
-        <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-label={dateLabel}>
+    return createPortal(<JournalFrench><div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-label={dateLabel}>
             <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/80 cursor-default" />
 
             <div className="relative w-full sm:max-w-[520px] max-h-[100dvh] overflow-y-auto bg-black border border-white/15 sm:rounded-sm shadow-[0_24px_80px_rgba(0,0,0,0.8)]">
@@ -152,8 +152,7 @@ const DayPanel = ({ dateLabel, note, onSave, trades, onOpenTrade, onClose }: Pro
                     )}
                 </div>
             </div>
-        </div>,
-        document.body
+        </div></JournalFrench>, document.body
     );
 };
 

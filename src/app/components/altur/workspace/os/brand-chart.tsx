@@ -86,7 +86,7 @@ const BrandChart = ({ symbol, interval, levels = [], onReading }: { symbol: stri
             </svg>
 
             {shown.map((level) => (
-                <span key={level.label} className="pointer-events-none absolute left-0 -translate-y-1/2 bg-black pr-2 text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ top: top(level.price), color: level.color }}>
+                <span key={level.label} className="pointer-events-none absolute left-0 -translate-y-1/2 bg-black pr-2 text-[10px] font-semibold" style={{ top: top(level.price), color: level.color }}>
                     {level.label} <span className="font-mono font-normal tracking-normal">{fmt(level.price)}</span>
                 </span>
             ))}

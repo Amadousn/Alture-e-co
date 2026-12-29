@@ -8,9 +8,9 @@ import { DOWN, UP } from "./ui";
 export type Level = "entry" | "stop" | "target";
 
 const LEVELS: { id: Level; label: string; color: string; dash?: string }[] = [
-    { id: "target", label: "TAKE PROFIT", color: UP, dash: "5 4" },
-    { id: "entry", label: "ENTRY", color: "#FFFFFF" },
-    { id: "stop", label: "STOP LOSS", color: DOWN, dash: "5 4" },
+    { id: "target", label: "Take profit", color: UP, dash: "5 4" },
+    { id: "entry", label: "Entry", color: "#FFFFFF" },
+    { id: "stop", label: "Stop loss", color: DOWN, dash: "5 4" },
 ];
 
 type Props = {
@@ -260,14 +260,14 @@ const TradeChart = ({ candles: allCandles, levels, marker, tick, editable = [], 
                                     {level.id === "target" && <path d={`M ${plotW - 14} 0 l 5 -5 l 5 5 l -5 5 Z`} fill="none" stroke={level.color} strokeWidth={1.2} />}
                                     {dark && <path d={`M ${x0} -6 l 6 6 l -6 6 l -6 -6 Z`} fill="#07080a" stroke="#FFFFFF" strokeWidth={1.4} />}
                                     {(() => {
-                                        const width = level.label.length * 6.2 + 14;
+                                        const width = level.label.length * 6 + 20;
                                         const below = level.id === "stop" ? (levels.target ?? Infinity) > value : level.id === "target" ? (levels.stop ?? Infinity) > value : false;
                                         const cx = dark ? Math.max(4, x0 - 12 - width) : Math.min(x0 + 10, plotW - width - 4);
                                         const cy = dark ? -8.5 : below ? 4 : -21;
                                         return (
                                             <g>
-                                                <rect x={cx} y={cy} width={width} height={17} rx={3} fill="#07080a" fillOpacity={0.88} stroke={level.color} strokeOpacity={0.35} />
-                                                <text x={cx + 7} y={cy + 11.8} fontSize={9.5} fontWeight={600} fill={level.color} letterSpacing="0.09em">
+                                                <rect x={cx} y={cy} width={width} height={18} rx={9} fill="#07080a" fillOpacity={0.9} />
+                                                <text x={cx + 10} y={cy + 12.5} fontSize={11} fontWeight={500} fill={level.color}>
                                                     {level.label}
                                                 </text>
                                             </g>

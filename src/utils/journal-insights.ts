@@ -99,7 +99,7 @@ export function insightsOf(trades: ClosedTrade[], reviews: TradeReviews, strateg
             (b, w) => `Entries in the ${b} session pay most and ${w} entries least`,
         ),
     );
-    found.push(contrast(trades, (t) => t.direction, (b, w) => `You trade ${b.toLowerCase()} better than ${w.toLowerCase()}`));
+    found.push(contrast(trades, (t) => t.direction, (b, w) => `Your ${b.toLowerCase()}s earn more than your ${w.toLowerCase()}s`));
 
     // The trade that follows two losses in a row.
     const after: ClosedTrade[] = [];

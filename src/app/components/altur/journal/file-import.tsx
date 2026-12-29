@@ -15,7 +15,7 @@ import { parseTradovate } from "@/integrations/files/tradovate.ts";
 const SOURCES = {
     metatrader5: { name: "MetaTrader 5", accept: ".htm,.html", how: "In MetaTrader 5, open the History tab, choose Positions, set the period, then right-click → Report → HTML." },
     ibkr: { name: "Interactive Brokers", accept: ".csv", how: "In the IBKR Portal: Performance & Reports → Statements → Activity, choose the period, and download it as CSV. Stocks, ETFs and forex are imported." },
-    tradovate: { name: "Tradovate", accept: ".csv", how: "In Tradovate: Reports → Performance, choose the account and the period, then Download as CSV. Prop firm accounts on Tradovate (such as Lucid, Apex or Topstep) export the same way." },
+    tradovate: { name: "Tradovate", accept: ".csv", how: "In Tradovate: Reports → Performance, choose the account and the period, then Download as CSV. Prop firm accounts on Tradovate (such as Apex or Lucid) export the same way." },
 } as const;
 type Source = keyof typeof SOURCES;
 

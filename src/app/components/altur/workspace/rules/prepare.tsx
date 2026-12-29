@@ -33,12 +33,12 @@ type Props = {
 const LEVEL_FIELD: Record<Level, "plannedEntry" | "stopLoss" | "takeProfit"> = { entry: "plannedEntry", stop: "stopLoss", target: "takeProfit" };
 
 const Question = ({ step, title, children }: { step: number; title: string; children?: React.ReactNode }) => (
-    <div className="px-5 md:px-7 pt-6 pb-5 border-b border-white/15">
+    <div className="px-5 md:px-7 pt-6 pb-5 border-b border-white/[0.06]">
         <p className={`${labelClass} mb-2`}>
             Step {step} of {STEPS.length}
         </p>
         <h2 className="!text-2xl md:!text-[28px] text-white">{title}</h2>
-        {children && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#9a9aa5]">{children}</p>}
+        {children && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/55">{children}</p>}
     </div>
 );
 
@@ -73,10 +73,10 @@ const Choice = ({ selected, onSelect, tone, title, line, detail, sketch }: { sel
                 <span className="text-xl md:text-2xl font-semibold tracking-tight" style={{ color: selected ? tone : "#FFFFFF" }}>
                     {title}
                 </span>
-                {selected && <span className="text-[11px] font-bold uppercase tracking-[0.1em]" style={{ color: tone }}>Selected</span>}
+                {selected && <span className="text-[12px] font-medium" style={{ color: tone }}>Selected</span>}
             </span>
             <span className="mt-1.5 block text-[15px] text-white">{line}</span>
-            <span className="mt-1.5 block text-[13px] leading-relaxed text-[#9a9aa5]">{detail}</span>
+            <span className="mt-1.5 block text-[13px] leading-relaxed text-white/55">{detail}</span>
         </span>
     </button>
 );
@@ -87,7 +87,7 @@ const Stepper = ({ value, onChange, step, id, invalid }: { value: string; onChan
         if (current === null) return;
         onChange(String(Math.max(step, snap(current + direction * step, step))));
     };
-    const button = "h-[42px] w-10 flex-shrink-0 border border-white/25 text-lg text-[#c8c8d0] hover:bg-white/10 hover:text-white transition-colors disabled:opacity-30";
+    const button = "h-[42px] w-10 flex-shrink-0 border border-white/25 text-lg text-white/75 hover:bg-white/10 hover:text-white transition-colors disabled:opacity-30";
     return (
         <div className="flex">
             <button type="button" aria-label="Lower" disabled={num(value) === null} onClick={() => bump(-1)} className={`${button} rounded-l-sm border-r-0`}>
@@ -227,12 +227,12 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                 {plan.setup && <Chip>{plan.setup}</Chip>}
                 {live && (
                     <span className="ml-auto text-sm tabular-nums text-white">
-                        {priceText(live.price, live.rules.tickSize)} <span className="text-[11px] text-[#7d7d87]">{live.simulated ? "Simulated" : `Bybit, ${clock(live.fetchedAt)}`}</span>
+                        {priceText(live.price, live.rules.tickSize)} <span className="text-[11px] text-white/45">{live.simulated ? "Simulated" : `Bybit, ${clock(live.fetchedAt)}`}</span>
                     </span>
                 )}
             </div>
 
-            <ol className="mb-4 grid grid-cols-5 gap-px bg-white/15 border border-white/15 border-t-0" aria-label="Prepare steps">
+            <ol className="mb-4 grid grid-cols-5 gap-1" aria-label="Prepare steps">
                 {STEPS.map((name, i) => {
                     const current = i === step;
                     const open = i <= reached;
@@ -245,11 +245,11 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                                 className={`relative flex h-full w-full flex-col items-start gap-0.5 bg-black px-2.5 md:px-5 py-3 text-left transition-colors ${open ? "hover:bg-[#0c0c0c]" : "cursor-default"}`}
                             >
                                 {current && <span className="absolute inset-x-0 top-0 h-[2px] bg-accent" style={{ boxShadow: "0 0 12px rgba(255, 255, 255,0.7)" }} aria-hidden="true" />}
-                                <span className={`text-[11px] md:text-xs font-semibold uppercase tracking-[0.08em] ${current ? "text-accent" : open ? "text-white" : "text-[#55555e]"}`}>
+                                <span className={`text-[12px] md:text-xs font-medium ${current ? "text-accent" : open ? "text-white" : "text-white/30"}`}>
                                     <span className="tabular-nums">{i + 1}</span>
                                     <span className="hidden sm:inline"> {name}</span>
                                 </span>
-                                <span className={`w-full truncate text-[11px] md:text-xs tabular-nums ${summary[name] ? "text-[#c8c8d0]" : "text-[#55555e]"}`}>{summary[name] || <span className="sm:hidden">{name}</span>}</span>
+                                <span className={`w-full truncate text-[11px] md:text-xs tabular-nums ${summary[name] ? "text-white/75" : "text-white/30"}`}>{summary[name] || <span className="sm:hidden">{name}</span>}</span>
                             </button>
                         </li>
                     );
@@ -279,12 +279,12 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                                         }
                                         className={`flex h-full w-full items-center gap-4 bg-black p-5 text-left transition-colors hover:bg-[#0c0c0c] lg:flex-col lg:items-start lg:gap-5 ${selected ? "lit !bg-[#101010] shadow-[inset_0_0_0_1px_#FFFFFF]" : ""}`}
                                     >
-                                        <span className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-sm border text-xl ${selected ? "border-accent text-accent" : "border-white/25 text-white"}`} aria-hidden="true">
+                                        <span className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border text-xl ${selected ? "border-accent text-accent" : "border-white/25 text-white"}`} aria-hidden="true">
                                             {option.glyph}
                                         </span>
                                         <span className="min-w-0 flex-1">
                                             <span className="block text-lg font-semibold tracking-tight text-white">{option.name}</span>
-                                            <span className="block text-xs uppercase tracking-[0.08em] text-[#7d7d87]">{option.feed ? `${option.feed} · Futures` : option.ticker}</span>
+                                            <span className="block text-[12px] text-white/45">{option.feed ? `${option.feed} · Futures` : option.ticker}</span>
                                         </span>
                                         <span className="text-right lg:text-left">
                                             {quote ? (
@@ -298,7 +298,7 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                                                     )}
                                                 </>
                                             ) : (
-                                                <span className="block text-xs leading-snug text-[#7d7d87]">{option.feed ? (quotes.status === "loading" ? "Loading price…" : "Price unavailable") : "No live price"}</span>
+                                                <span className="block text-xs leading-snug text-white/45">{option.feed ? (quotes.status === "loading" ? "Loading price…" : "Price unavailable") : "No live price"}</span>
                                             )}
                                         </span>
                                     </button>
@@ -311,7 +311,7 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                             event.preventDefault();
                             pickOther();
                         }}
-                        className="flex flex-wrap items-end gap-3 border-t border-white/15 px-5 md:px-7 py-4"
+                        className="flex flex-wrap items-end gap-3 border-t border-white/[0.06] px-5 md:px-7 py-4"
                     >
                         <label className="min-w-[220px] flex-1">
                             <span className={labelClass}>Another market</span>
@@ -326,7 +326,7 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                             Continue
                         </button>
                     </form>
-                    <p className="border-t border-white/15 px-5 md:px-7 py-4 text-xs leading-relaxed text-[#7d7d87]">
+                    <p className="border-t border-white/[0.06] px-5 md:px-7 py-4 text-xs leading-relaxed text-white/45">
                         {quotes.status === "live"
                             ? quotes.simulated ? `${quotes.source}.` : `Prices: ${quotes.source}. Updated ${clock(quotes.fetchedAt)}. Your own broker may quote slightly differently.`
                             : quotes.status === "loading"
@@ -346,7 +346,7 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                         <Choice selected={reached > 1 && plan.direction === "Long"} onSelect={() => choose({ direction: "Long" }, 2)} tone="#4DD0E1" title="LONG" line="You expect the price to rise." detail="You buy first and aim to sell higher. You gain if the price goes up from your entry, and lose if it falls." sketch={<Sketch kind="long" />} />
                         <Choice selected={reached > 1 && plan.direction === "Short"} onSelect={() => choose({ direction: "Short" }, 2)} tone="#E955A8" title="SHORT" line="You expect the price to fall." detail="You sell first and aim to buy back lower. You gain if the price goes down from your entry, and lose if it rises." sketch={<Sketch kind="short" />} />
                     </div>
-                    <p className="px-5 md:px-7 py-4 text-xs text-[#7d7d87]">
+                    <p className="px-5 md:px-7 py-4 text-xs text-white/45">
                         How can you sell something first?
                         <Explain term="short selling">Brokers offer products such as perpetuals, futures and CFDs that follow the price without you owning the asset. With those you can open a trade that gains when the price falls. Not every account or product allows it.</Explain>
                     </p>
@@ -362,15 +362,15 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                         <Choice selected={plan.setup === "Continuation"} onSelect={() => choose({ setup: "Continuation" }, 3)} tone="#FFFFFF" title="CONTINUATION" line="You expect an existing move to continue." detail="The price is already trending. It pauses or pulls back, and you plan to join the move in the same direction." sketch={<Sketch kind="continuation" />} />
                         <Choice selected={plan.setup === "Reversal"} onSelect={() => choose({ setup: "Reversal" }, 3)} tone="#FFFFFF" title="REVERSAL" line="You expect the current move to change direction." detail="The price has been moving one way and shows signs of running out. You plan to trade the turn the other way." sketch={<Sketch kind="reversal" />} />
                     </div>
-                    <p className="px-5 md:px-7 py-4 text-xs text-[#7d7d87]">Your choice is saved with the trade, so your journal can show how each type of setup performs for you.</p>
+                    <p className="px-5 md:px-7 py-4 text-xs text-white/45">Your choice is saved with the trade, so your journal can show how each type of setup performs for you.</p>
                 </div>
             )}
 
             {step === 3 && (
                 <div key="levels" className="cockpit-rise">
                     {/* One frame: the chart, the ticket beside it, and the result beneath both. */}
-                    <div className="border border-white/15">
-                        <div className={`flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 px-5 md:px-7 py-4 border-b border-white/15 transition-colors ${placing ? "bg-accent/[0.07]" : ""}`}>
+                    <div className="overflow-hidden rounded-2xl bg-white/[0.025]">
+                        <div className={`flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 px-5 md:px-7 py-4 border-b border-white/[0.06] transition-colors ${placing ? "bg-accent/[0.07]" : ""}`}>
                             <h2 className="!text-xl md:!text-2xl text-white">Plan your three price levels</h2>
                             <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm" aria-live="polite">
                                 {placing ? (
@@ -382,23 +382,23 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                                                 setGuided(false);
                                                 setPlacing(null);
                                             }}
-                                            className="text-xs text-[#9a9aa5] border-b border-[#55555e] hover:text-white hover:border-white"
+                                            className="text-xs text-white/55 border-b border-[#55555e] hover:text-white hover:border-white"
                                         >
                                             Type the numbers instead
                                         </button>
                                     </>
                                 ) : (
-                                    <span className="text-[#9a9aa5]">{!hasScale ? "Type your entry price to start. The chart draws your levels as you add them." : missing.some((item) => item !== "size" && item !== "leverage") ? "Type the remaining prices, or use Set on chart." : "Drag any level on the chart to adjust it. The numbers follow."}</span>
+                                    <span className="text-white/55">{!hasScale ? "Type your entry price to start. The chart draws your levels as you add them." : missing.some((item) => item !== "size" && item !== "leverage") ? "Type the remaining prices, or use Set on chart." : "Drag any level on the chart to adjust it. The numbers follow."}</span>
                                 )}
                             </p>
                         </div>
 
                         <div className="grid lg:grid-cols-[minmax(0,1fr)_370px]">
                             <div className="flex min-w-0 flex-col">
-                                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 px-5 md:px-7 py-2">
+                                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-5 md:px-7 py-2">
                                     <div role="group" aria-label="Chart" className="flex gap-1 text-xs">
                                         {(["levels", "tradingview"] as const).map((id) => (
-                                            <button key={id} type="button" aria-pressed={showTradingView === (id === "tradingview")} onClick={() => setChartView(id)} className={`rounded-sm px-3 py-1.5 transition-colors ${showTradingView === (id === "tradingview") ? "bg-white text-black" : "text-[#9a9aa5] hover:text-white"}`}>
+                                            <button key={id} type="button" aria-pressed={showTradingView === (id === "tradingview")} onClick={() => setChartView(id)} className={`rounded-full px-3.5 py-1.5 transition-colors ${showTradingView === (id === "tradingview") ? "bg-white text-black" : "text-white/55 hover:text-white"}`}>
                                                 {id === "levels" ? "Your levels" : "TradingView"}
                                             </button>
                                         ))}
@@ -422,8 +422,8 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                                     placing={placing}
                                     onChange={(level, value) => patchPlan({ [LEVEL_FIELD[level]]: String(value) })}
                                     onPlaced={() => !guided && setPlacing(null)}
-                                    riskText={derived.risk !== null ? `RISK ${money(derived.risk)}` : derived.stop !== null ? "RISK" : undefined}
-                                    rewardText={derived.reward !== null ? `REWARD ${money(derived.reward)}` : derived.target !== null ? "REWARD" : undefined}
+                                    riskText={derived.risk !== null ? `Risk ${money(derived.risk)}` : derived.stop !== null ? "Risk" : undefined}
+                                    rewardText={derived.reward !== null ? `Reward ${money(derived.reward)}` : derived.target !== null ? "Reward" : undefined}
                                     caption={live ? (live.simulated ? `${live.symbol} · simulated candles for the demo` : `${live.symbol} · last 24 hours · 15-minute candles`) : "Your plan levels · no price feed"}
                                     emptyText={market.status === "loading" ? "Loading price…" : "No price chart is available for this asset. Type your entry price and your levels appear here."}
                                 />
@@ -435,20 +435,20 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                                             You chose {plan.direction.toLowerCase()}, but these levels are a {plan.direction === "Long" ? "short" : "long"}.
                                         </span>
                                         <span className="flex flex-wrap gap-2">
-                                            <button type="button" onClick={() => patchPlan({ direction: plan.direction === "Long" ? "Short" : "Long" })} className="rounded-sm bg-white px-3 py-1.5 text-xs font-semibold text-black hover:bg-[#e4e4e8]">
+                                            <button type="button" onClick={() => patchPlan({ direction: plan.direction === "Long" ? "Short" : "Long" })} className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-black hover:bg-[#e4e4e8]">
                                                 Switch to {plan.direction === "Long" ? "short" : "long"}
                                             </button>
-                                            <button type="button" onClick={() => patchPlan({ stopLoss: plan.takeProfit, takeProfit: plan.stopLoss })} className="rounded-sm border border-white/30 px-3 py-1.5 text-xs text-white hover:border-white">
+                                            <button type="button" onClick={() => patchPlan({ stopLoss: plan.takeProfit, takeProfit: plan.stopLoss })} className="rounded-full bg-white/[0.06] px-3 py-1.5 text-xs text-white hover:border-white">
                                                 Stay {plan.direction.toLowerCase()}, swap the levels
                                             </button>
                                         </span>
                                     </div>
                                 )}
-                                <p className="border-t border-white/15 px-5 md:px-7 py-2.5 text-xs leading-relaxed text-[#7d7d87]">{feedLine}</p>
+                                <p className="border-t border-white/[0.06] px-5 md:px-7 py-2.5 text-xs leading-relaxed text-white/45">{feedLine}</p>
                             </div>
 
                             {/* The ticket, in the order a trade is thought through. */}
-                            <div className="border-t lg:border-t-0 lg:border-l border-white/15 divide-y divide-white/10">
+                            <div className="border-t lg:border-t-0 lg:border-l border-white/[0.06] divide-y divide-white/[0.05]">
                                 {levelControls.map(({ level, label, color, meaning, example }) => {
                                     const field = LEVEL_FIELD[level];
                                     const problem = issues[level];
@@ -466,7 +466,7 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                                                 </div>
                                                 <div className="flex gap-x-3 text-xs">
                                                     {level === "entry" && live && (
-                                                        <button type="button" onClick={() => patchPlan({ plannedEntry: String(live.price) })} className="text-[#9a9aa5] border-b border-[#55555e] hover:text-white hover:border-white">
+                                                        <button type="button" onClick={() => patchPlan({ plannedEntry: String(live.price) })} className="text-white/55 border-b border-[#55555e] hover:text-white hover:border-white">
                                                             Use {live.simulated ? "simulated" : "Bybit"} price
                                                         </button>
                                                     )}
@@ -478,7 +478,7 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                                                                 setPlacing(placing === level ? null : level);
                                                             }}
                                                             aria-pressed={placing === level}
-                                                            className={`border-b ${placing === level ? "text-accent border-accent" : "text-[#9a9aa5] border-[#55555e] hover:text-white hover:border-white"}`}
+                                                            className={`border-b ${placing === level ? "text-accent border-accent" : "text-white/55 border-[#55555e] hover:text-white hover:border-white"}`}
                                                         >
                                                             {placing === level ? "Tap the chart now" : "Set on chart"}
                                                         </button>
@@ -505,7 +505,7 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                                                 Position Size is the amount of the asset or contract you trade. It helps determine how much money you could gain or lose. Say how much you are prepared to lose if the stop is hit, and the size is worked out for you: the amount you risk, divided by the distance between your entry and your stop. A wider stop means a smaller size for the same risk.
                                             </Explain>
                                         </div>
-                                        <button type="button" onClick={() => patchPlan({ sizeMode: plan.sizeMode === "manual" ? "risk" : "manual" })} className="text-xs text-[#9a9aa5] border-b border-[#55555e] hover:text-white hover:border-white">
+                                        <button type="button" onClick={() => patchPlan({ sizeMode: plan.sizeMode === "manual" ? "risk" : "manual" })} className="text-xs text-white/55 border-b border-[#55555e] hover:text-white hover:border-white">
                                             {plan.sizeMode === "manual" ? "Size it for me" : "I know my size"}
                                         </button>
                                     </div>
@@ -513,7 +513,7 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                                         <input id="plan-size" type="number" inputMode="decimal" step="any" min="0" value={plan.quantity} aria-invalid={issues.size !== ""} onChange={(event) => patchPlan({ quantity: event.target.value })} className={`${fieldClass} ${issues.size ? "!border-[#E955A8]" : ""}`} />
                                     ) : (
                                         <div className="relative">
-                                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-[#7d7d87]">$</span>
+                                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-white/45">$</span>
                                             <input id="plan-risk" type="number" inputMode="decimal" step="any" min="0" placeholder="0.00" value={plan.riskAmount ?? ""} aria-invalid={issues.size !== ""} onChange={(event) => patchPlan({ riskAmount: event.target.value })} className={`${fieldClass} !pl-7 ${issues.size ? "!border-[#E955A8]" : ""}`} />
                                         </div>
                                     )}
@@ -535,13 +535,13 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                                         {[1, 2, 3, 5, 10, 20, 25, 50, 75, 100]
                                             .filter((value) => !rules || value <= rules.maxLeverage)
                                             .map((value) => (
-                                                <button key={value} type="button" aria-pressed={num(plan.leverage) === value} onClick={() => patchPlan({ leverage: String(value) })} className={`h-8 min-w-[38px] rounded-sm border px-1.5 text-xs font-semibold tabular-nums transition-colors ${num(plan.leverage) === value ? "border-white bg-white text-black lit" : "border-white/25 text-[#c8c8d0] hover:border-white hover:text-white"}`}>
+                                                <button key={value} type="button" aria-pressed={num(plan.leverage) === value} onClick={() => patchPlan({ leverage: String(value) })} className={`h-8 min-w-[38px] rounded-full border px-1.5 text-xs font-semibold tabular-nums transition-colors ${num(plan.leverage) === value ? "border-white bg-white text-black lit" : "border-white/25 text-white/75 hover:border-white hover:text-white"}`}>
                                                     {value}x
                                                 </button>
                                             ))}
                                         <span className="relative">
                                             <input id="plan-leverage" type="number" inputMode="decimal" step="any" min="1" placeholder="Other" value={plan.leverage} aria-invalid={issues.leverage !== ""} onChange={(event) => patchPlan({ leverage: event.target.value })} className={`${fieldClass} !h-8 !w-[76px] !py-0 !pr-5 !text-xs ${issues.leverage ? "!border-[#E955A8]" : ""}`} />
-                                            <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-[#7d7d87]">x</span>
+                                            <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-white/45">x</span>
                                         </span>
                                     </div>
                                     {issues.leverage && (
@@ -554,7 +554,7 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                         </div>
 
                         {/* What the plan comes to. */}
-                        <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-8 gap-y-5 border-t border-white/15 px-5 md:px-7 py-5">
+                        <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-8 gap-y-5 border-t border-white/[0.06] px-5 md:px-7 py-5">
                             {(
                                 [
                                     ["Position size", derived.quantity !== null && derived.quantity > 0 ? `${quantityText(derived.quantity)} ${unit}` : "—", ""],
@@ -572,7 +572,7 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                             ))}
                         </dl>
 
-                        <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5 border-t border-white/15 px-5 md:px-7 py-5">
+                        <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5 border-t border-white/[0.06] px-5 md:px-7 py-5">
                             <div className="min-w-[240px] flex-1 max-w-md">
                                 <p className={`${labelClass} flex items-center`}>
                                     Risk / reward
@@ -582,7 +582,7 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                                     <>
                                         <p className="mt-1 flex items-baseline gap-3">
                                             <span className="text-2xl font-semibold tabular-nums text-white">1 : {derived.ratio.toFixed(2)}</span>
-                                            <span className="text-xs text-[#9a9aa5]">For every $1 you risk, you aim to make ${derived.ratio.toFixed(2)}.</span>
+                                            <span className="text-xs text-white/55">For every $1 you risk, you aim to make ${derived.ratio.toFixed(2)}.</span>
                                         </p>
                                         <div className="mt-2.5 flex h-1 overflow-hidden rounded-[1px]" aria-hidden="true">
                                             <span className="bg-[#E955A8] transition-all duration-200" style={{ width: `${100 / (1 + derived.ratio)}%` }} />
@@ -594,7 +594,7 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                                 )}
                             </div>
                             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-                                <p className="text-xs text-[#9a9aa5]">{valid ? "Your plan is complete." : missing.length > 0 ? `Still needed: ${missing.map((item) => ({ entry: "entry price", stop: "stop loss", target: "take profit", size: plan.sizeMode === "manual" ? "position size" : "the amount you risk", leverage: "leverage" })[item]).join(", ")}.` : "Fix the value marked above to continue."}</p>
+                                <p className="text-xs text-white/55">{valid ? "Your plan is complete." : missing.length > 0 ? `Still needed: ${missing.map((item) => ({ entry: "entry price", stop: "stop loss", target: "take profit", size: plan.sizeMode === "manual" ? "position size" : "the amount you risk", leverage: "leverage" })[item]).join(", ")}.` : "Fix the value marked above to continue."}</p>
                                 <button type="button" disabled={!valid} onClick={() => go(4)} className={primaryButton}>
                                     Continue
                                 </button>
@@ -602,8 +602,8 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                         </div>
                     </div>
 
-                    <details className="mt-4 text-xs text-[#9a9aa5]">
-                        <summary className="cursor-pointer text-[#c8c8d0] hover:text-white">How these figures are calculated</summary>
+                    <details className="mt-4 text-xs text-white/55">
+                        <summary className="cursor-pointer text-white/75 hover:text-white">How these figures are calculated</summary>
                         <ul className="mt-3 max-w-3xl space-y-2 leading-relaxed">
                             <li>Risk and reward are the price distance from your entry, multiplied by your position size.</li>
                             <li>Trading fees, funding and slippage are not included, so your real result will differ a little.</li>
@@ -655,7 +655,7 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                                             className={`flex w-full items-start gap-4 px-5 md:px-7 py-5 text-left transition-colors hover:bg-[#0c0c0c] ${on ? "bg-[#4DD0E1]/[0.06]" : ""}`}
                                         >
                                             <span
-                                                className={`mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-sm border text-sm font-bold transition-all duration-200 ${on ? "border-[#4DD0E1] bg-[#4DD0E1] text-black" : "border-[#55555e] text-transparent"}`}
+                                                className={`mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg border text-sm font-bold transition-all duration-200 ${on ? "border-[#4DD0E1] bg-[#4DD0E1] text-black" : "border-[#55555e] text-transparent"}`}
                                                 style={on ? { boxShadow: "0 0 16px rgba(77,208,225,0.55)" } : undefined}
                                                 aria-hidden="true"
                                             >
@@ -663,11 +663,11 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                                             </span>
                                             <span className="min-w-0 flex-1">
                                                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                                    <span className={`text-base font-semibold ${on ? "text-white" : "text-[#e4e4e8]"}`}>{check.title}</span>
-                                                    <span className={`text-[11px] font-bold uppercase tracking-[0.1em] ${on ? "text-[#4DD0E1]" : "text-[#7d7d87]"}`}>{on ? "Confirmed" : check.locked ? "Not ready" : "Tap to confirm"}</span>
+                                                    <span className={`text-base font-semibold ${on ? "text-white" : "text-white/85"}`}>{check.title}</span>
+                                                    <span className={`text-[12px] font-medium ${on ? "text-[#4DD0E1]" : "text-white/45"}`}>{on ? "Confirmed" : check.locked ? "Not ready" : "Tap to confirm"}</span>
                                                 </span>
-                                                <span className="mt-1 block text-[13px] leading-relaxed text-[#9a9aa5]">{check.locked || check.text}</span>
-                                                {notes.length > 0 && !check.locked && <span className="mt-1.5 block text-xs text-[#7d7d87]">Your rules: {notes.join(" · ")}</span>}
+                                                <span className="mt-1 block text-[13px] leading-relaxed text-white/55">{check.locked || check.text}</span>
+                                                {notes.length > 0 && !check.locked && <span className="mt-1.5 block text-xs text-white/45">Your rules: {notes.join(" · ")}</span>}
                                             </span>
                                         </button>
                                     </li>
@@ -678,27 +678,27 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                                 return (
                                     <li key={item.id}>
                                         <button type="button" role="switch" aria-checked={on} onClick={() => toggleCheck(item.id)} className={`flex w-full items-center gap-4 px-5 md:px-7 py-4 text-left transition-colors hover:bg-[#0c0c0c] ${on ? "bg-[#4DD0E1]/[0.06]" : ""}`}>
-                                            <span className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-sm border text-sm font-bold transition-all duration-200 ${on ? "border-[#4DD0E1] bg-[#4DD0E1] text-black" : "border-[#55555e] text-transparent"}`} aria-hidden="true">
+                                            <span className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg border text-sm font-bold transition-all duration-200 ${on ? "border-[#4DD0E1] bg-[#4DD0E1] text-black" : "border-[#55555e] text-transparent"}`} aria-hidden="true">
                                                 ✓
                                             </span>
-                                            <span className="flex-1 text-[15px] text-[#e4e4e8]">{item.label}</span>
-                                            <span className="text-[11px] uppercase tracking-[0.08em] text-[#7d7d87]">{item.required ? "Your rule" : "Optional"}</span>
+                                            <span className="flex-1 text-[15px] text-white/85">{item.label}</span>
+                                            <span className="text-[12px] text-white/45">{item.required ? "Your rule" : "Optional"}</span>
                                         </button>
                                     </li>
                                 );
                             })}
                         </ul>
-                        <p className="border-t border-white/15 px-5 md:px-7 py-3.5 text-xs text-[#7d7d87]">
+                        <p className="border-t border-white/[0.06] px-5 md:px-7 py-3.5 text-xs text-white/45">
                             The reminders under each check come from your own rules.{" "}
-                            <Link href="/alturelock/settings" className="text-[#c8c8d0] border-b border-[#55555e] hover:text-white hover:border-white">
+                            <Link href="/alturelock/settings" className="text-white/75 border-b border-[#55555e] hover:text-white hover:border-white">
                                 Edit your rules
                             </Link>
                         </p>
                     </div>
 
                     <div className={`${panelClass} overflow-hidden self-start ${tradeReady ? "cockpit-ready" : ""}`}>
-                        <div className="px-5 py-5 border-b border-white/15">
-                            <p className={`text-2xl font-semibold tracking-tight transition-colors ${tradeReady ? "text-[#4DD0E1]" : "text-[#55555e]"}`} style={tradeReady ? { textShadow: "0 0 22px rgba(77,208,225,0.55)" } : undefined} aria-live="polite">
+                        <div className="px-5 py-5 border-b border-white/[0.06]">
+                            <p className={`text-2xl font-semibold tracking-tight transition-colors ${tradeReady ? "text-[#4DD0E1]" : "text-white/30"}`} style={tradeReady ? { textShadow: "0 0 22px rgba(77,208,225,0.55)" } : undefined} aria-live="polite">
                                 {tradeReady ? "TRADE READY" : "NOT READY YET"}
                             </p>
                             <div className="mt-3 flex gap-1" aria-hidden="true">
@@ -706,7 +706,7 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                                     <span key={i} className={`h-1 flex-1 transition-colors duration-300 ${done ? "bg-[#4DD0E1]" : "bg-white/20"}`} />
                                 ))}
                             </div>
-                            <p className="mt-3 text-[13px] leading-relaxed text-[#9a9aa5]">
+                            <p className="mt-3 text-[13px] leading-relaxed text-white/55">
                                 {tradeReady
                                     ? "Every check is confirmed and your plan is complete."
                                     : !valid
@@ -728,11 +728,11 @@ const Prepare = ({ trade, settings, market, quotes, patch, patchPlan, toggleChec
                                 ["Margin needed", derived.margin !== null ? money(derived.margin) : "—"],
                             ]}
                         />
-                        <div className="border-t border-white/15 p-5">
-                            <button type="button" disabled={!tradeReady} onClick={onOpen} className={`${primaryButton} w-full !h-12 uppercase tracking-[0.08em]`}>
+                        <div className="border-t border-white/[0.06] p-5">
+                            <button type="button" disabled={!tradeReady} onClick={onOpen} className={`${primaryButton} w-full !h-12`}>
                                 Open trade cockpit
                             </button>
-                            <p className="mt-3 text-xs leading-relaxed text-[#7d7d87]">This opens your trade-management workspace in AltureLock. It does not place an order with a broker: you place the trade yourself.</p>
+                            <p className="mt-3 text-xs leading-relaxed text-white/45">This opens your trade-management workspace in AltureLock. It does not place an order with a broker: you place the trade yourself.</p>
                             <button type="button" onClick={() => go(3)} className={`${quietButton} mt-3 w-full !h-10 !text-xs`}>
                                 Change the plan
                             </button>

@@ -5,7 +5,7 @@
 // The figures come from the same labelled demo the Journal page uses; they are never a customer's.
 
 import { useMemo } from "react";
-import { buildSample } from "@/app/components/altur/journal/journal-demo";
+import { useSample } from "@/app/components/altur/journal/journal-demo";
 import type { ClosedTrade } from "@/utils/bybit";
 
 const UP = "#4DD0E1", DOWN = "#E955A8";
@@ -31,12 +31,12 @@ const Row = ({ t }: { t: ClosedTrade }) => (
 );
 
 const JournalMobile = () => {
+    const data = useSample();
     const view = useMemo(() => {
-        const trades = buildSample("main").trades;
-        // The demo month with the most trades, so the calendar is full.
-        const count: Record<number, number> = {};
-        trades.forEach((t) => (count[key(t.closedAt)] = (count[key(t.closedAt)] ?? 0) + 1));
-        const best = Number(Object.entries(count).sort((a, b) => b[1] - a[1])[0]?.[0] ?? key(Date.now()));
+        const trades = data?.trades;
+        if (!trades?.length) return null;
+        // The latest month, the same one the Journal page opens on.
+        const best = Math.max(...trades.map((t) => key(t.closedAt)));
         const y = Math.floor(best / 12), m = best % 12;
         const inMonth = trades.filter((t) => key(t.closedAt) === best).sort((a, b) => b.closedAt - a.closedAt);
         const byDay: Record<number, number> = {};
@@ -52,15 +52,16 @@ const JournalMobile = () => {
             winRate: inMonth.length ? Math.round((wins / inMonth.length) * 100) : 0,
             latest: inMonth.slice(0, 3),
         };
-    }, []);
+    }, [data]);
+    if (!view) return <div className="h-[640px] rounded-lg bg-white/[0.025]" role="status" aria-label="Loading the sample journal" />;
 
     return (
-        <div className="rounded-2xl bg-white/[0.025] p-4">
+        <div className="rounded-lg bg-white/[0.025] p-4">
             <div className="flex items-center justify-between">
                 <span className="text-[13px] text-white/70">{view.label}</span>
-                <span className="rounded-full bg-[#FACC15]/10 px-2.5 py-0.5 text-[10.5px] text-[#FACC15]">Demo data</span>
+                <span className="text-[12px] text-white/45">Sample data</span>
             </div>
-            <p className="mt-2 font-logo text-[32px] font-extralight leading-none tabular-nums" style={{ color: view.total >= 0 ? UP : DOWN }}>{money(view.total)}</p>
+            <p className="mt-2 text-[28px] font-medium leading-none tabular-nums" style={{ color: view.total >= 0 ? UP : DOWN }}>{money(view.total)}</p>
             <p className="mt-2 text-[12px] text-white/45">{view.count} trades · {view.winRate}% winners</p>
             <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[10px] text-white/35">
                 {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i}>{d}</span>)}
@@ -71,7 +72,7 @@ const JournalMobile = () => {
                     const v = view.byDay[i + 1];
                     const has = v !== undefined;
                     return (
-                        <span key={i} className="flex h-[58px] min-w-0 flex-col justify-between overflow-hidden rounded-lg p-1" style={{ background: !has ? "transparent" : v >= 0 ? "rgba(77,208,225,0.13)" : "rgba(233,85,168,0.13)" }}>
+                        <span key={i} className="flex h-[58px] min-w-0 flex-col justify-between overflow-hidden rounded-[5px] p-1" style={{ background: !has ? "transparent" : v >= 0 ? "rgba(77,208,225,0.13)" : "rgba(233,85,168,0.13)" }}>
                             <span className="text-[12px] text-[#9a93a3]">{i + 1}</span>
                             {has && <span className="block text-[10px] font-medium tracking-tight" style={{ color: v >= 0 ? UP : DOWN }}>{short(v)}</span>}
                         </span>

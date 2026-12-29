@@ -36,36 +36,47 @@ function windowFor(trade: ClosedTrade) {
 
 // What happened, drawn: the real candles of the trade's instrument, with the
 // entry, the exit and the plan's levels marked where they actually were.
-const Recap = ({ trade, sample = false, bare = false }: { trade: ClosedTrade; sample?: boolean; bare?: boolean }) => {
+// Live: the trade plays by itself when it opens, and the candle under the pointer is read out.
+const Recap = ({ trade: given, sample = false, bare = false, live = false, onLive, onExit }: { trade: ClosedTrade; sample?: boolean; bare?: boolean; live?: boolean; onLive?: (result: number | null) => void; onExit?: (at: number) => void }) => {
+    const [aim, setAim] = useState<{ x: number; y: number } | null>(null);
     const asClient = useClientPreview();
     const [state, setState] = useState<{ id: string; candles: Candle[] | null } | null>(null);
-    const view = windowFor(trade);
+    const view = windowFor(given);
     // The replay: how many candles have been revealed, or null when the whole trade is shown.
     const [cursor, setCursor] = useState<number | null>(null);
     const [playing, setPlaying] = useState(false);
     const [speed, setSpeed] = useState(1);
-    const hasFeed = /^[A-Z0-9]{2,20}USDT$/.test(trade.instrument);
+    const hasFeed = /^[A-Z0-9]{2,20}USDT$/.test(given.instrument);
 
     useEffect(() => {
         let cancelled = false;
         if (!hasFeed) {
-            setState({ id: trade.id, candles: null });
+            setState({ id: given.id, candles: null });
             return;
         }
         setState(null);
-        fetch(`/api/market/klines?symbol=${trade.instrument}&interval=${view.code}&start=${Math.floor(view.start)}&end=${Math.floor(view.end)}`)
+        fetch(`/api/market/klines?symbol=${given.instrument}&interval=${view.code}&start=${Math.floor(view.start)}&end=${Math.floor(view.end)}`)
             .then((res) => (res.ok ? res.json() : Promise.reject()))
-            .then((json) => !cancelled && setState({ id: trade.id, candles: json.candles }))
-            .catch(() => !cancelled && setState({ id: trade.id, candles: null }));
+            .then((json) => !cancelled && setState({ id: given.id, candles: json.candles }))
+            .catch(() => !cancelled && setState({ id: given.id, candles: null }));
         return () => {
             cancelled = true;
         };
         // The window is derived from the trade, so the trade's id is the whole dependency.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [trade.id]);
+    }, [given.id]);
 
-    const loading = state === null || state.id !== trade.id;
+    const loading = state === null || state.id !== given.id;
     const candles = !loading ? state.candles : null;
+    // A sample trade closes in the first candle that reaches its stop or target, as a real order would.
+    // Real trades always keep the time the exchange recorded.
+    const opened = given.openedAt;
+    const touched = given.id.startsWith("sample-") && given.stopLoss && opened ? candles?.find((c) => c.t + view.minutes * MINUTE > opened && c.l <= given.exitPrice && c.h >= given.exitPrice) : undefined;
+    const trade = touched && opened ? { ...given, closedAt: Math.max(opened + MINUTE, touched.t + (view.minutes * MINUTE) / 2) } : given;
+    useEffect(() => {
+        if (!loading) onExit?.(trade.closedAt);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [loading, trade.closedAt]);
     const long = trade.direction === "Long";
     const won = trade.profitLoss >= 0;
     // Individual fills when the source recorded them, otherwise the one entry and one exit the trade carries.
@@ -80,9 +91,9 @@ const Recap = ({ trade, sample = false, bare = false }: { trade: ClosedTrade; sa
     useEffect(() => {
         if (!playing || cursor === null) return;
         if (cursor >= total) return setPlaying(false);
-        const id = setTimeout(() => setCursor(cursor + 1), 450 / speed);
+        const id = setTimeout(() => setCursor(cursor + 1), live ? Math.max(35, 5200 / Math.max(total, 1)) : 450 / speed);
         return () => clearTimeout(id);
-    }, [playing, cursor, total, speed]);
+    }, [playing, cursor, total, speed, live]);
     // Revealed up to the end of the last candle shown. Everything later stays hidden, as it was at the time.
     const replaying = cursor !== null && !!candles;
     const shownCandles = replaying ? candles.slice(0, cursor) : candles;
@@ -95,13 +106,30 @@ const Recap = ({ trade, sample = false, bare = false }: { trade: ClosedTrade; sa
         setCursor(Math.max(2, (before < 0 ? 0 : before) - 10));
         setPlaying(true);
     };
+    // Plays once as soon as its candles are there, unless the system asks for less motion.
+    const ready = live && !loading && total > 2 && Math.abs(candles![0].o - trade.entryPrice) / candles![0].o < 0.35;
+    useEffect(() => {
+        if (ready && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) startReplay();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [ready, trade.id]);
+    const runEntry = shownMarks.some((mark) => mark.kind === "entry");
+    const runExit = shownMarks.some((mark) => mark.kind === "exit");
+    const runClose = shownCandles?.[shownCandles.length - 1]?.c;
+    // Before the entry there is no result; while open, the move at the last close; then the real result.
+    const running = !live || !replaying || runExit || runClose === undefined ? null : runEntry ? (runClose - trade.entryPrice) * trade.quantity * (long ? 1 : -1) : 0;
+    useEffect(() => {
+        onLive?.(running);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [running, trade.id]);
     const levels = [
         ...(trade.takeProfit ? [{ label: "TP", value: trade.takeProfit, color: UP }] : []),
         ...(trade.stopLoss ? [{ label: "SL", value: trade.stopLoss, color: DOWN }] : []),
     ];
 
     let chart: React.ReactNode = null;
-    if (candles && candles.length >= 2) {
+    // A trade whose entry is far from the market of that moment is not drawn on it.
+    const near = candles?.length ? Math.abs(candles[0].o - trade.entryPrice) / candles[0].o < 0.35 : false;
+    if (candles && candles.length >= 2 && near) {
         const values = [...candles.flatMap((c) => [c.h, c.l]), ...marks.map((m) => m.price), trade.entryPrice, ...levels.map((l) => l.value)];
         const lo = Math.min(...values);
         const hi = Math.max(...values);
@@ -161,7 +189,12 @@ const Recap = ({ trade, sample = false, bare = false }: { trade: ClosedTrade; sa
         const risk = sl !== null ? Math.abs(entryPrice - sl) : 0;
         const reward = tp !== null ? Math.abs(tp - entryPrice) : 0;
         chart = (
-            <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label={`${trade.instrument} ${view.name} candles around the trade, with entry and exit marked`}>
+            <svg
+                viewBox={`0 0 ${W} ${H}`}
+                className={`block w-full ${live ? "cursor-crosshair" : ""}`}
+                onPointerMove={live ? (e) => { const b = e.currentTarget.getBoundingClientRect(); setAim({ x: ((e.clientX - b.left) / b.width) * W, y: ((e.clientY - b.top) / b.height) * H }); } : undefined}
+                onPointerLeave={live ? () => setAim(null) : undefined}
+                role="img" aria-label={`${trade.instrument} ${view.name} candles around the trade, with entry and exit marked`}>
                 <line x1={plotW} x2={plotW} y1={0} y2={H - BOTTOM} stroke="#232329" />
                 {first && sl !== null && zone(entryPrice, sl, DOWN, "risk")}
                 {first && tp !== null && zone(entryPrice, tp, UP, "reward")}
@@ -205,6 +238,24 @@ const Recap = ({ trade, sample = false, bare = false }: { trade: ClosedTrade; sa
                 {tp !== null && tag(tp, UP, "tp")}
                 {first && tag(entryPrice, "#FFFFFF", "entry")}
                 {lastExit && lastExit.price !== tp && lastExit.price !== sl && tag(lastExit.price, won ? UP : DOWN, "exit")}
+                {live && replaying && runClose !== undefined && !runExit && (
+                    <>
+                        <line x1={0} x2={plotW} y1={y(runClose)} y2={y(runClose)} stroke="#FFFFFF" strokeOpacity={0.35} strokeDasharray="2 3" />
+                        {tag(runClose, "#FFFFFF", "last")}
+                    </>
+                )}
+                {live && aim && aim.x < plotW && aim.y > 0 && aim.y < H - BOTTOM && (() => {
+                    const c = shownCandles![Math.min(shownCandles!.length - 1, Math.max(0, Math.floor(aim.x / slot)))];
+                    const cx = x(c.t) + slot / 2;
+                    return (
+                        <g pointerEvents="none">
+                            <line x1={cx} x2={cx} y1={0} y2={H - BOTTOM} stroke="#9a9ca6" strokeWidth={0.6} strokeDasharray="3 3" />
+                            <line x1={0} x2={plotW} y1={aim.y} y2={aim.y} stroke="#9a9ca6" strokeWidth={0.6} strokeDasharray="3 3" />
+                            {tag(max - ((aim.y - TOP) / (H - TOP - BOTTOM)) * (max - min), "#9a9ca6", "aim")}
+                            <text x={4} y={11} fontSize={10} fill="#c8c8d0">{`${when(c.t)}   O ${price(c.o)}   H ${price(c.h)}   L ${price(c.l)}   C ${price(c.c)}`}</text>
+                        </g>
+                    );
+                })()}
                 <text x={0} y={H - 6} fontSize={10} fill="#7d7d87">
                     {when(t0)}
                 </text>
@@ -216,6 +267,15 @@ const Recap = ({ trade, sample = false, bare = false }: { trade: ClosedTrade; sa
     }
 
     // Bare: only the drawing, for places that frame it themselves.
+    if (bare && live && chart)
+        return (
+            <div className="relative">
+                {chart}
+                <button type="button" onClick={() => (cursor === null || cursor >= total ? startReplay() : setPlaying((value) => !value))} className="absolute bottom-7 left-2 bg-[#0a0b0d]/80 px-2 py-1 text-[12.5px] text-white">
+                    {playing && cursor !== null && cursor < total ? "Pause" : cursor !== null && cursor < total ? "Play" : "Replay"}
+                </button>
+            </div>
+        );
     if (bare) return <div>{loading ? <p className="py-10 text-sm text-white/40">Loading the price history…</p> : chart ?? <p className="py-6 text-sm text-white/45">No price history is available for this trade.</p>}</div>;
 
     // While the trade is open in the replay: its result at the last close, before fees. Scaled exits have no single figure.
@@ -308,9 +368,9 @@ const Recap = ({ trade, sample = false, bare = false }: { trade: ClosedTrade; sa
 
 // The replay comes with the Journal and AltureLock plans. Visitors, the demo's samples and the owner are not limited.
 const TradeRecap = (props: Parameters<typeof Recap>[0]) => {
-    const { ready, enforced, plan } = usePlan(props.sample);
+    const { ready, journal } = usePlan(props.sample);
     if (!ready) return null;
-    if (enforced && plan !== "journal" && plan !== "alturelock")
+    if (!journal)
         return (
             <p className="text-sm text-white/60">
                 The trade replay comes with the Journal and AltureLock plans.{" "}

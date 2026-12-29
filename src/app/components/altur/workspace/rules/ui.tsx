@@ -3,11 +3,11 @@
 import { useId, useState } from "react";
 import { decimalsOf } from "@/utils/trade-plan";
 
-export const panelClass = "rounded-sm border border-white/15 bg-black";
-export const labelClass = "text-[11px] uppercase tracking-[0.08em] text-[#7d7d87]";
-export const fieldClass = "!rounded-sm !bg-[#0c0c0c] !border-white/25 !text-sm !text-white px-3 py-2.5 focus:!border-white tabular-nums";
-export const primaryButton = "h-11 px-6 rounded-sm bg-white text-black text-sm font-semibold hover:bg-[#e4e4e8] transition-colors lit disabled:opacity-30 disabled:shadow-none disabled:hover:bg-white";
-export const quietButton = "h-11 px-5 rounded-sm border border-white/25 text-sm font-medium text-white hover:bg-white/10 transition-colors disabled:opacity-30 disabled:hover:bg-transparent";
+export const panelClass = "rounded-2xl bg-white/[0.025]";
+export const labelClass = "text-[12px] text-white/45";
+export const fieldClass = "!rounded-xl !bg-white/[0.04] !border-transparent !text-sm !text-white px-3.5 py-2.5 focus:!border-white/30 tabular-nums";
+export const primaryButton = "h-11 px-6 rounded-full bg-white text-black text-sm font-medium hover:bg-[#e4e4e8] transition-colors lit disabled:opacity-30 disabled:shadow-none disabled:hover:bg-white";
+export const quietButton = "h-11 px-5 rounded-full bg-white/[0.06] text-sm font-medium text-white hover:bg-white/[0.12] transition-colors disabled:opacity-30 disabled:hover:bg-transparent";
 
 // What to call the price source on screen.
 export const feedName = (market: { simulated?: boolean }) => (market.simulated ? "Simulated" : "Bybit");
@@ -40,18 +40,18 @@ export function duration(ms: number): string {
 export type CockpitState = "PREPARING" | "TRADE READY" | "READY" | "ACTIVE" | "REVIEW REQUIRED" | "CLOSED";
 
 const STATE_TONE: Record<CockpitState, string> = {
-    PREPARING: "border-white/25 text-[#c8c8d0]",
-    "TRADE READY": "border-[#4DD0E1] text-[#4DD0E1] bg-[#4DD0E1]/10",
-    READY: "border-[#4DD0E1] text-[#4DD0E1] bg-[#4DD0E1]/10",
-    ACTIVE: "border-white text-white bg-white/10",
-    "REVIEW REQUIRED": "border-[#FACC15] text-[#FACC15] bg-[#FACC15]/10",
-    CLOSED: "border-[#55555e] text-[#c8c8d0] bg-white/5",
+    PREPARING: "bg-white/[0.06] text-white/70",
+    "TRADE READY": "text-[#4DD0E1] bg-[#4DD0E1]/10",
+    READY: "text-[#4DD0E1] bg-[#4DD0E1]/10",
+    ACTIVE: "text-white bg-white/10",
+    "REVIEW REQUIRED": "text-[#FACC15] bg-[#FACC15]/10",
+    CLOSED: "text-white/60 bg-white/5",
 };
 
 export const StateBadge = ({ state }: { state: CockpitState }) => (
-    <span role="status" className={`inline-flex items-center gap-2 rounded-sm border px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] transition-colors ${STATE_TONE[state]}`}>
+    <span role="status" className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors ${STATE_TONE[state]}`}>
         <span className={`h-1.5 w-1.5 rounded-full bg-current ${state === "ACTIVE" ? "cockpit-pulse" : ""}`} aria-hidden="true" />
-        {state}
+        {state.charAt(0) + state.slice(1).toLowerCase()}
     </span>
 );
 
@@ -72,7 +72,7 @@ export const Explain = ({ term, children }: { term: string; children: React.Reac
                 ?
             </button>
             {open && (
-                <span id={id} className="cockpit-rise mt-2 block border-l border-accent/60 pl-3 text-[13px] leading-relaxed normal-case tracking-normal text-[#c8c8d0]">
+                <span id={id} className="cockpit-rise mt-2 block rounded-xl bg-white/[0.04] px-3 py-2 text-[13px] leading-relaxed normal-case tracking-normal text-[#c8c8d0]">
                     {children}
                 </span>
             )}
@@ -81,15 +81,15 @@ export const Explain = ({ term, children }: { term: string; children: React.Reac
 };
 
 export const Chip = ({ children, tone = "plain" }: { children: React.ReactNode; tone?: "plain" | "long" | "short" }) => (
-    <span className={`text-[11px] font-semibold uppercase px-1.5 py-0.5 rounded-sm ${tone === "long" ? "bg-[#4DD0E1] text-black" : tone === "short" ? "bg-[#E955A8] text-black" : "border border-white/25 text-[#9a9aa5]"}`}>{children}</span>
+    <span className={`text-[12px] font-medium px-2.5 py-1 rounded-full ${tone === "long" ? "bg-[#4DD0E1]/12 text-[#4DD0E1]" : tone === "short" ? "bg-[#E955A8]/12 text-[#E955A8]" : "bg-white/[0.06] text-white/60"}`}>{children}</span>
 );
 
 export const Cells = ({ cells, columns = "grid-cols-2" }: { cells: [string, React.ReactNode][]; columns?: string }) => (
-    <dl className={`grid ${columns} gap-px bg-white/15`}>
+    <dl className={`grid ${columns} gap-x-4 gap-y-5 p-5`}>
         {cells.map(([label, value]) => (
-            <div key={label} className="bg-black px-4 py-3 min-w-0">
+            <div key={label} className="min-w-0">
                 <dt className={`${labelClass} mb-1`}>{label}</dt>
-                <dd className="text-[15px] font-medium tabular-nums text-white truncate">{value}</dd>
+                <dd className="font-logo text-[19px] font-light tabular-nums text-white truncate">{value}</dd>
             </div>
         ))}
     </dl>

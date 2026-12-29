@@ -130,7 +130,7 @@ const Header: React.FC = () => {
     <>
     <header
       className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${sticky
-        ? "bg-black/85 backdrop-blur-xl py-4"
+        ? "bg-black py-3 min-[960px]:bg-black/85 min-[960px]:py-4 min-[960px]:backdrop-blur-xl"
         : "bg-transparent py-6"
         }`}
     >
@@ -180,7 +180,12 @@ const Header: React.FC = () => {
           )}
         </div>
       </div>
-      {["/", "/alturelock", "/journal", "/education", "/education/programme"].includes(pathUrl) && <LaunchBar />}
+      {["/", "/alturelock", "/journal", "/education", "/education/programme"].includes(pathUrl) && (
+        // On a phone the notice is read once at the top, then gives its place back to the page.
+        <div className={sticky ? "hidden min-[960px]:block" : undefined}>
+          <LaunchBar />
+        </div>
+      )}
     </header>
 
     </>

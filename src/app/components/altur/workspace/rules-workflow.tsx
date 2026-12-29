@@ -27,7 +27,7 @@ export const Stages = ({ stage }: { stage: string }) => {
             {STAGES.map((item, i) => (
                 <li key={item.id} className="flex items-center gap-2 md:gap-3" aria-current={i === current ? "step" : undefined}>
                     {i > 0 && <span className={`h-px w-4 md:w-8 ${i <= current ? "bg-white" : "bg-white/20"}`} aria-hidden="true" />}
-                    <span className={`text-[11px] md:text-xs font-semibold uppercase tracking-[0.1em] ${i === current ? "text-accent accent-light" : i < current ? "text-white/70" : "text-[#55555e]"}`}>{item.label}</span>
+                    <span className={`text-[12px] md:text-xs font-medium ${i === current ? "text-accent accent-light" : i < current ? "text-white/70" : "text-white/30"}`}>{item.label}</span>
                 </li>
             ))}
         </ol>
@@ -87,7 +87,7 @@ const RulesWorkflow = () => {
     if (!settingsStore.ready || !tradeStore.ready) {
         return (
             <WorkspaceShell width="max-w-7xl">
-                <p className="text-sm text-[#7d7d87]">Loading your rules…</p>
+                <p className="text-sm text-white/45">Loading your rules…</p>
             </WorkspaceShell>
         );
     }
@@ -131,7 +131,7 @@ const RulesWorkflow = () => {
                 <div role="alert" className={`${panelClass} cockpit-rise max-w-3xl p-7 md:p-10`}>
                     <p className={`${labelClass} mb-3`}>Plan a trade is closed</p>
                     <p className="text-3xl md:text-4xl font-semibold tracking-tight text-white mb-3">Stop here for today.</p>
-                    <p className="text-sm leading-relaxed text-[#9a9aa5] mb-8">
+                    <p className="text-sm leading-relaxed text-white/55 mb-8">
                         {limit.text[0].toUpperCase()}
                         {limit.text.slice(1)}. This is where you said you would stop. It reopens tomorrow.
                     </p>
@@ -158,16 +158,16 @@ const RulesWorkflow = () => {
                 {trade &&
                     (confirmDiscard ? (
                         <div className="flex items-center gap-4 text-xs">
-                            <span className="text-[#9a9aa5]">Discard this trade? Nothing is saved to the journal.</span>
+                            <span className="text-white/55">Discard this trade? Nothing is saved to the journal.</span>
                             <button type="button" onClick={discard} className="text-[#E955A8] border-b border-[#E955A8]/50 hover:border-[#E955A8]">
                                 Discard
                             </button>
-                            <button type="button" onClick={() => setConfirmDiscard(false)} className="text-[#7d7d87] hover:text-white">
+                            <button type="button" onClick={() => setConfirmDiscard(false)} className="text-white/45 hover:text-white">
                                 Keep it
                             </button>
                         </div>
                     ) : (
-                        <button type="button" onClick={() => setConfirmDiscard(true)} className="text-xs text-[#7d7d87] hover:text-white transition-colors">
+                        <button type="button" onClick={() => setConfirmDiscard(true)} className="text-xs text-white/45 hover:text-white transition-colors">
                             {stage === "prepare" ? "Start over" : "Discard this trade"}
                         </button>
                     ))}
@@ -175,7 +175,7 @@ const RulesWorkflow = () => {
 
             {resumed && trade && (
                 <div className={`${panelClass} cockpit-rise mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 md:px-7 py-3.5`} role="status">
-                    <p className="text-sm text-[#c8c8d0]">
+                    <p className="text-sm text-white/75">
                         <span className="text-white font-semibold">Welcome back.</span> This is the {asset?.name ?? ""} {stage === "prepare" ? "plan" : "trade"} you left unfinished, saved in this browser.
                     </p>
                     <div className="flex gap-2">

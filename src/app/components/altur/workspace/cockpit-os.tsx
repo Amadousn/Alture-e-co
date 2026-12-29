@@ -8,6 +8,7 @@ import TerminalBar from "./terminal-bar";
 import LiveTV from "./os/live-tv";
 import RiskCalculator from "./os/risk-calculator";
 import { StatePanel, WatchPanel } from "@/app/components/altur/cmd/terminal-panels";
+import MiniTrade from "./mini-trade";
 import TerminalSidebar, { SIDEBAR_WIDTH } from "./terminal-sidebar";
 import TradeRecap from "@/app/components/altur/journal/trade-recap";
 import Watchlist, { fmtPct, fmtPrice } from "./os/watchlist";
@@ -18,6 +19,7 @@ import { marketFor, marketName } from "@/utils/markets";
 import { THEMES } from "./os/design";
 import { MASK, usePrivacy } from "@/utils/workspace-store";
 import { stopDistance } from "@/utils/alarms";
+import { MarketMovers } from "./os/market-movers";
 import { AlarmBanner, CriticalAlarm, useRuleAlarms, type AlarmCondition } from "./os/rule-alarms";
 import { ReadinessBar, RulesWorkspace, useRulesEngine } from "./os/rules-engine-ui";
 import type { Draft, DraftPlan } from "@/utils/rules-engine";
@@ -28,6 +30,7 @@ import { ENTER_KEY } from "@/utils/enter-flag";
 import { useLanguage } from "@/app/i18n/language-context";
 import { AdvancedChart, Attribution, CHART_INTERVALS, EconomicCalendar, tradingViewUrl } from "./os/tv";
 import type { ClosedTrade, OpenPosition } from "@/utils/bybit";
+import { setDemoTrade, useDemoTrade } from "./demo-trade";
 import { DEMO_BRIEFING, demoActiveTrade, demoPosition, demoTrades } from "@/utils/demo-cockpit";
 import { assetFor, derivePlan } from "@/utils/trade-plan";
 import { Briefing, News, useBriefing, useNews, useTickers } from "@/utils/use-market-intel";
@@ -35,7 +38,9 @@ import { useSession } from "@/utils/use-session";
 import { useTheme } from "@/utils/use-theme";
 import { ActiveTrade, normaliseActiveTrade, useActiveTrade, useImports, useRecordedTrades, useWatchlist, useWorkspaceSettings } from "@/utils/workspace-store";
 
-const label = "text-[11px] uppercase tracking-[0.14em] text-white/45";
+const label = "text-[12px] text-white/45";
+// The terminal is written in the same typeface as the journal, figures included.
+const FIGURE = { fontFamily: "var(--font-logo), var(--font-sans), sans-serif", fontVariantNumeric: "normal", fontFeatureSettings: "normal" } as const;
 const DAY = 24 * 60 * 60 * 1000;
 const STAGE = { prepare: "Preparing", execute: "Active", manage: "Active", review: "In review" } as const;
 
@@ -60,7 +65,7 @@ const Arrow = () => (
 const StatusLine = ({ source, demo }: { source: string; demo: boolean }) => {
     const sessions = useSessions();
     return (
-        <footer className="hidden lg:flex flex-shrink-0 items-center gap-x-5 overflow-hidden whitespace-nowrap border-t border-white/10 px-4 py-1.5 text-[11px] text-white/45">
+        <footer className="hidden lg:flex flex-shrink-0 items-center gap-x-5 overflow-hidden whitespace-nowrap border-t border-white/[0.06] px-4 py-1.5 text-[12px] text-white/45">
             {sessions.ready &&
                 sessions.rows.map(({ session, state, next }) => (
                     <span key={session.id} title={next} className="flex items-center gap-1.5">
@@ -72,7 +77,7 @@ const StatusLine = ({ source, demo }: { source: string; demo: boolean }) => {
             {sessions.ready && (
                 <label>
                     <span className="sr-only">Timezone</span>
-                    <select value={sessions.stored} onChange={(event) => sessions.setZone(event.target.value)} className="!w-auto !border-0 !bg-transparent !p-0 !pr-5 !text-[11px] !text-white/65">
+                    <select value={sessions.stored} onChange={(event) => sessions.setZone(event.target.value)} className="!w-auto !border-0 !bg-transparent !p-0 !pr-5 !text-[12px] !text-white/65">
                         {TIMEZONES.map((item) => (
                             <option key={item.id} value={item.id} className="bg-black">
                                 {item.label} time
@@ -118,7 +123,7 @@ const EnterCurtain = ({ onDone }: { onDone: () => void }) => {
                     <span className="font-extralight">Alture</span>
                     <span className="font-normal">Lock</span>
                 </span>
-                <span className="mt-7 flex flex-wrap justify-center gap-x-5 gap-y-1 px-6 text-[11px] uppercase tracking-[0.12em] text-white/45" aria-hidden="true">
+                <span className="mt-7 flex flex-wrap justify-center gap-x-5 gap-y-1 px-6 text-[12px] text-white/45" aria-hidden="true">
                     {t.entry.systems.map((name, i) => (
                         <span key={name} className="al-system" style={{ animationDelay: `${0.2 + i * 0.13}s` }}>
                             <span className="al-system__dot" style={{ animationDelay: `${0.2 + i * 0.13}s` }} />
@@ -153,9 +158,9 @@ const BriefingPanel = ({ briefing }: { briefing: Briefing }) => {
                     {briefing.stories.map((story, i) => {
                         const expanded = open === i;
                         return (
-                            <li key={story.headline} className="border-t border-white/15">
+                            <li key={story.headline} className="border-t border-white/[0.06]">
                                 <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? -1 : i)} className="block w-full py-3 text-left">
-                                    <span className="flex items-baseline gap-2 text-[10px] font-bold uppercase tracking-[0.1em]">
+                                    <span className="flex items-baseline gap-2 text-[12px] font-bold">
                                         <span className="text-white/55">{story.scope}</span>
                                         <span className={LEAN[story.lean]}>{story.lean === "Unclear" ? "Direction unclear" : `Leans ${story.lean.toLowerCase()}`}</span>
                                         <span className="font-mono font-normal normal-case tracking-normal text-accent">{story.assets.join(" ")}</span>
@@ -165,19 +170,19 @@ const BriefingPanel = ({ briefing }: { briefing: Briefing }) => {
                                 {expanded && (
                                     <dl className="cockpit-rise space-y-2.5 pb-4 text-[13px] leading-relaxed">
                                         <div>
-                                            <dt className="text-[10px] uppercase tracking-[0.08em] text-white/40">What happened · reported</dt>
+                                            <dt className="text-[12px] text-white/40">What happened · reported</dt>
                                             <dd className="text-white/85">{story.whatHappened}</dd>
                                         </div>
                                         <div>
-                                            <dt className="text-[10px] uppercase tracking-[0.08em] text-white/40">Why it may matter · interpretation</dt>
+                                            <dt className="text-[12px] text-white/40">Why it may matter · interpretation</dt>
                                             <dd className="text-white/70">{story.whyItMatters}</dd>
                                         </div>
                                         <div>
-                                            <dt className="text-[10px] uppercase tracking-[0.08em] text-white/40">What to watch</dt>
+                                            <dt className="text-[12px] text-white/40">What to watch</dt>
                                             <dd className="text-white/70">{story.watchNext}</dd>
                                         </div>
                                         <div>
-                                            <dt className="text-[10px] uppercase tracking-[0.08em] text-white/40">Sources</dt>
+                                            <dt className="text-[12px] text-white/40">Sources</dt>
                                             <dd className="space-y-0.5">
                                                 {story.sources.map((source) =>
                                                     source.url ? (
@@ -197,7 +202,7 @@ const BriefingPanel = ({ briefing }: { briefing: Briefing }) => {
                             </li>
                         );
                     })}
-                    <li className="border-t border-white/15 pt-2 text-[11px] leading-relaxed text-white/35">
+                    <li className="border-t border-white/[0.06] pt-2 text-[12px] leading-relaxed text-white/35">
                         {briefing.sample ? "A hand-written example of the format. It describes no real event." : `Written by AI (${briefing.model}) from the headlines only. It can be wrong, and it is not trading advice.`}
                     </li>
                 </ol>
@@ -209,8 +214,8 @@ const BriefingPanel = ({ briefing }: { briefing: Briefing }) => {
                     <p className="mt-1.5">The briefing reads the real headlines below and explains what happened, why it may matter and what to watch, with its sources. It needs an AI service key on the server before it can run, so nothing is shown here until then.</p>
                 </div>
             )}
-            {briefing.status === "loading" && <p className="border-t border-white/15 pt-3 text-sm text-white/45">Preparing the briefing…</p>}
-            {briefing.status === "unavailable" && <p className="border-t border-white/15 pt-3 text-sm text-white/55">The briefing could not be produced just now. The headlines below are unaffected.</p>}
+            {briefing.status === "loading" && <p className="border-t border-white/[0.06] pt-3 text-sm text-white/45">Preparing the briefing…</p>}
+            {briefing.status === "unavailable" && <p className="border-t border-white/[0.06] pt-3 text-sm text-white/55">The briefing could not be produced just now. The headlines below are unaffected.</p>}
         </div>
     );
 };
@@ -262,7 +267,7 @@ const NewsPanel = ({ crypto, macro }: { crypto: News; macro: News }) => {
 
             <ul>
                 {visible.map((item) => (
-                    <li key={item.id} className="border-t border-white/10">
+                    <li key={item.id} className="border-t border-white/[0.06]">
                         <a href={item.url} target="_blank" rel="noopener noreferrer" className="group block py-2.5">
                             <span className="block text-sm leading-snug text-white group-hover:underline underline-offset-4 decoration-white/40">{item.title}</span>
                             <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 text-xs text-white/40">
@@ -270,8 +275,8 @@ const NewsPanel = ({ crypto, macro }: { crypto: News; macro: News }) => {
                                 <span className="tabular-nums" title={`Published ${new Date(item.publishedAt).toLocaleString()}`}>
                                     published {ago(item.publishedAt, live!.fetchedAt)}
                                 </span>
-                                {item.official && <span className="font-semibold uppercase tracking-[0.06em] text-white/65">Official</span>}
-                                {item.kind === "Opinion" && <span className="font-semibold uppercase tracking-[0.06em] text-[#FACC15]">Opinion</span>}
+                                {item.official && <span className="font-semibold text-white/65">Official</span>}
+                                {item.kind === "Opinion" && <span className="font-semibold text-[#FACC15]">Opinion</span>}
                                 {item.assets.map((asset) => (
                                     <span key={asset} className="font-mono text-accent">
                                         {asset}
@@ -282,17 +287,17 @@ const NewsPanel = ({ crypto, macro }: { crypto: News; macro: News }) => {
                         </a>
                     </li>
                 ))}
-                {live && items.length === 0 && <li className="border-t border-white/10 py-3 text-sm text-white/55">No headlines match this filter right now.</li>}
-                {news.status === "loading" && <li className="border-t border-white/10 py-3 text-sm text-white/45">Loading headlines…</li>}
-                {news.status === "unavailable" && <li className="border-t border-white/10 py-3 text-sm text-white/55">This desk is unavailable right now: none of its sources could be reached.</li>}
+                {live && items.length === 0 && <li className="border-t border-white/[0.06] py-3 text-sm text-white/55">No headlines match this filter right now.</li>}
+                {news.status === "loading" && <li className="border-t border-white/[0.06] py-3 text-sm text-white/45">Loading headlines…</li>}
+                {news.status === "unavailable" && <li className="border-t border-white/[0.06] py-3 text-sm text-white/55">This desk is unavailable right now: none of its sources could be reached.</li>}
             </ul>
             {items.length > 7 && (
-                <button type="button" onClick={() => setMore((value) => !value)} aria-expanded={more} className="group mt-1 w-full border-t border-white/15 py-3.5 text-left text-sm font-medium text-white/70 hover:text-white transition-colors">
+                <button type="button" onClick={() => setMore((value) => !value)} aria-expanded={more} className="group mt-1 w-full border-t border-white/[0.06] py-3.5 text-left text-sm font-medium text-white/70 hover:text-white transition-colors">
                     {more ? "Show fewer" : `Show ${items.length - 7} more`}
                 </button>
             )}
             {live && (
-                <p className="mt-2 text-[11px] leading-relaxed text-white/30">
+                <p className="mt-2 text-[12px] leading-relaxed text-white/30">
                     {live.sources.filter((source) => source.ok).map((source) => source.name).join(", ")}
                     {live.sources.some((source) => !source.ok) && ` (unreachable: ${live.sources.filter((source) => !source.ok).map((source) => source.name).join(", ")})`}. Checked {hhmm(live.fetchedAt)}. Times are when each piece was published.
                     {desk === "macro" && " Rate, inflation and jobs news often moves crypto as well."}
@@ -311,7 +316,11 @@ const HOUR = 60 * 60 * 1000;
 const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
 const since = (ms: number) => (ms < HOUR ? plural(Math.max(1, Math.round(ms / 60000)), "minute") : ms < DAY ? plural(Math.round(ms / HOUR), "hour") : plural(Math.round(ms / DAY), "day"));
 
-const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
+const NO_ALARMS: ReturnType<typeof useRulesEngine>["alarmRules"] = [];
+const NO_CONDITIONS: AlarmCondition[] = [];
+
+// "rules" is false on the Terminal plan: the checklist, the limits and the alarms come with AltureLock.
+const CockpitOS = ({ demo = false, rules = true }: { demo?: boolean; rules?: boolean }) => {
     const asClient = useClientPreview();
     const tag = demo && !asClient;
     const [theme] = useTheme();
@@ -324,7 +333,7 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
     const [list, , listStore] = useWatchlist();
     const [stored, setStored, activeStore] = useActiveTrade();
     // In the demo, a trade started from the Rules workspace replaces the example trade.
-    const [demoStarted, setDemoStarted] = useState<ActiveTrade | null>(null);
+    const demoTrade = useDemoTrade();
     const [recorded, , tradesStore] = useRecordedTrades();
     const [imports, , importsStore] = useImports();
     const [settings, , settingsStore] = useWorkspaceSettings();
@@ -418,7 +427,7 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
         if (demo && btc && demoRef === null) setDemoRef(btc);
     }, [demo, btc, demoRef]);
     const account: Account = useMemo(() => {
-        if (demo) return { active: demoStarted ?? (demoRef ? demoActiveTrade(demoRef, demoNow) : null), positions: btc && demoRef ? [demoPosition(btc, demoNow, demoRef)] : [], positionsAt: btc ? Date.now() : null, trades: demoTrades(demoNow), connected: true, ready: true };
+        if (demo) return { active: demoTrade === "sample" ? (demoRef ? demoActiveTrade(demoRef, demoNow) : null) : demoTrade, positions: demoTrade === "sample" && btc && demoRef ? [demoPosition(btc, demoNow, demoRef)] : [], positionsAt: btc ? Date.now() : null, trades: demoTrades(demoNow), connected: true, ready: true };
         const held = Object.values(imports);
         const active = stored ? normaliseActiveTrade(stored) : null;
         return {
@@ -429,7 +438,7 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
             connected: held.some((item) => item.lastSyncAt !== null),
             ready: activeStore.ready && tradesStore.ready && importsStore.ready,
         };
-    }, [demo, demoStarted, btc, demoRef, demoNow, imports, stored, recorded, activeStore.ready, tradesStore.ready, importsStore.ready]);
+    }, [demo, demoTrade, btc, demoRef, demoNow, imports, stored, recorded, activeStore.ready, tradesStore.ready, importsStore.ready]);
 
     const briefing: Briefing = demo ? { status: "ready", stories: DEMO_BRIEFING, generatedAt: demoNow, model: "", headlinesRead: 0, sample: true } : liveBriefing;
 
@@ -459,14 +468,14 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
     const dayStart = new Date(now).setHours(0, 0, 0, 0);
     const today = closed.filter((trade) => trade.closedAt >= dayStart);
     const lossesToday = today.filter((trade) => trade.profitLoss < 0).length;
-    const limits = demo ? undefined : settings.limits;
+    const limits = demo || !rules ? undefined : settings.limits;
     const limitReached = !demo && settingsStore.ready && ((limits?.maxTrades !== undefined && today.length >= limits.maxTrades) || (limits?.maxLosses !== undefined && lossesToday >= limits.maxLosses));
     const limitText = limitReached ? (limits?.maxLosses !== undefined && lossesToday >= limits.maxLosses ? `${lossesToday} losing ${lossesToday === 1 ? "trade" : "trades"} today, your limit` : `${today.length} ${today.length === 1 ? "trade" : "trades"} today, your limit`) : "";
 
     // A trade recorded as open long ago may have been closed since: ask, never assume.
     const openedAgo = opened ? now - account.active!.openedAt! : 0;
     const stale = openedAgo > DAY;
-    const tradeItem: Item | null = !account.active || !activeAsset
+    const tradeItem: Item | null = !rules || !account.active || !activeAsset
         ? null
         : stage === "review"
           ? { id: "trade", title: "Finish your journal entry", note: `${activeAsset.name} ${account.active.plan.direction.toLowerCase()} is closed but not recorded yet`, action: "Finish the entry", href: rulesHref }
@@ -492,17 +501,19 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
     // reached limit, then fresh trades to review; with nothing pending, the market comes first.
     const pending = tradeItem ?? positionItem;
     const items: Item[] = pending
-        ? [pending, ...(pending.id === "position" ? [] : positionItem ? [positionItem] : []), orientItem, reviewItem, ...(tradeItem ? [] : [prepareItem])]
+        ? [pending, ...(pending.id === "position" ? [] : positionItem ? [positionItem] : []), orientItem, reviewItem, ...(tradeItem || !rules ? [] : [prepareItem])]
         : limitReached || today.length > 0
-          ? [reviewItem, orientItem, prepareItem]
-          : [orientItem, prepareItem, reviewItem];
+          ? [reviewItem, orientItem, ...(rules ? [prepareItem] : [])]
+          : [orientItem, ...(rules ? [prepareItem] : []), reviewItem];
     const first = items[0];
     const lastTrade = closed.find((trade) => trade.entryPrice > 0 && trade.exitPrice > 0);
     const name = settingsStore.ready ? settings.name.trim() : "";
 
     // The rail opens on what the situation calls for; after that the trader's own choice stands.
     const defaultTab: Tab = first.id === "journal" ? "journal" : first.id === "orient" ? (closed.length > 0 ? "journal" : "news") : "trade";
-    const tab: Tab = tabChoice === "markets" && desktop ? defaultTab : tabChoice ?? defaultTab;
+    const wanted: Tab = tabChoice === "markets" && desktop ? defaultTab : tabChoice ?? defaultTab;
+    // On a phone the journal is one tap away in the bar at the bottom: this panel keeps to the trade.
+    const tab: Tab = wanted === "journal" && !desktop ? "trade" : wanted;
     const tabs: [Tab, string][] = [["trade", "Trade"], ["journal", "Journal"], ["news", "News"], ["calendar", "Calendar"], ["markets", "Markets"]];
 
     const tradePlan = account.active && activeAsset ? derivePlan(account.active.plan) : null;
@@ -541,7 +552,7 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
             version: 2,
             events: [{ at: Date.now(), text: "Started from the pre-trade rules" }],
         };
-        if (demo) setDemoStarted(trade);
+        if (demo) setDemoTrade(trade);
         else setStored(trade);
     };
 
@@ -557,7 +568,7 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
     if (limitReached) conditions.push({ key: `limit:${dayKey}`, symbol: activeSymbol, title: "Your daily limit is reached", detail: `${limitText}. Your rules say the day is over.` });
     if (limitReached && account.positions.length > 0) conditions.push({ key: `limit-open:${dayKey}`, symbol: account.positions[0].instrument, title: "A position is open past your daily limit", detail: "Your risk rule is broken while a position is still open." });
     if (!demo && account.positions.length > 0 && account.positionsAt && now - account.positionsAt > 10 * 60_000) conditions.push({ key: `stale:${account.positionsAt}`, symbol: account.positions[0].instrument, title: "Exchange connection lost", detail: `A position is open and the last update from your exchange was ${since(now - account.positionsAt)} ago.` });
-    const alarms = useRuleAlarms(engine.alarmRules, (s) => live?.bySymbol[s]?.price ?? null, conditions);
+    const alarms = useRuleAlarms(rules ? engine.alarmRules : NO_ALARMS, (s) => live?.bySymbol[s]?.price ?? null, rules ? conditions : NO_CONDITIONS);
 
     const big = (value: number) => (value >= 1e9 ? `$${(value / 1e9).toFixed(2)}B` : `$${(value / 1e6).toFixed(1)}M`);
     const facts: [string, string][] = ticker
@@ -602,30 +613,26 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
     const quiet = "group inline-flex items-center gap-2 text-[13px] font-medium text-white/80 border-b border-white/25 pb-0.5 hover:text-white hover:border-white transition-colors";
 
     return (
-        <div style={THEMES[theme] as unknown as React.CSSProperties} className={`j-term cmd-ground flex min-h-[100dvh] flex-col text-white lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden ${SIDEBAR_WIDTH} ${theme === "light" ? "lumen lumen-term" : ""}`}>
+        <div style={{ ...THEMES[theme], ...FIGURE } as unknown as React.CSSProperties} className={`j-term cmd-ground flex min-h-[100dvh] flex-col text-white lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden ${SIDEBAR_WIDTH} ${theme === "light" ? "lumen lumen-term" : ""}`}>
             <TerminalSidebar demo={demo} />
             {arrival === "curtain" && <EnterCurtain onDone={arrived} />}
             <TerminalBar demo={demo} themed />
             <AlarmBanner hits={alarms.shown} onDismiss={alarms.dismiss} onOpen={select} />
-            <RulesWorkspace engine={engine} open={rulesOpen} onClose={() => setRulesOpen(false)} history={alarms.history} sound={alarms.sound} setSound={alarms.setSound} onTest={alarms.test} onTestCritical={alarms.testCritical} simulated={tag} onLaunch={launch} blocked={!demo && opened && stage !== "review" ? "Close or review your current trade in Rules first." : null} />
+            {rules && <RulesWorkspace engine={engine} open={rulesOpen} onClose={() => setRulesOpen(false)} history={alarms.history} sound={alarms.sound} setSound={alarms.setSound} onTest={alarms.test} onTestCritical={alarms.testCritical} simulated={tag} onLaunch={launch} blocked={!demo && opened && stage !== "review" ? "Close or review your current trade in Rules first." : null} />}
             <CriticalAlarm hits={alarms.critical} onConfirm={alarms.confirm} onOpen={select} tradeHref={account.active ? rulesHref : undefined} />
-            {tag && (
-                <p className="flex-shrink-0 border-b border-white/10 px-4 py-1.5 text-xs leading-relaxed text-white/55">
-                    <span className="mr-2 font-semibold text-[#FACC15]">Demo environment.</span>
-                    Prices, charts, news and the calendar are public and real. The account, the trade and the results are simulated.
-                </p>
-            )}
 
-            <div style={desktop ? { gridTemplateColumns: `${shown.left ? `${shown.left}px` : "36px"} minmax(0,1fr) ${shown.right}px` } : undefined} className={`grid min-h-0 flex-1 gap-2 p-0 lg:p-2 ${arrival === "curtain" ? "al-reveal" : arrival === "open" ? "al-reveal al-reveal--now" : ""}`}>
+            <div style={desktop ? { gridTemplateColumns: `${shown.left ? `${shown.left}px` : "36px"} minmax(0,1fr) ${shown.right}px` } : { gridTemplateColumns: "minmax(0,1fr)" }} className={`grid min-h-0 flex-1 gap-2 p-0 max-lg:gap-0 max-lg:!grid-cols-[minmax(0,1fr)] max-lg:[&_.cmd-panel]:!rounded-none max-lg:[&_.cmd-panel]:!shadow-none lg:p-2 ${arrival === "curtain" ? "al-reveal" : arrival === "open" ? "al-reveal al-reveal--now" : ""}`}>
                 {/* Markets */}
                 <aside className="relative hidden min-h-0 lg:flex" aria-label="Markets">
                     {shown.left ? (
                         <>
-                            <WatchPanel tickers={tickers} selected={symbol} onSelect={select} levels={levels.map((level) => ({ label: level.label, price: level.price }))} onCollapse={() => (wide ? saveLayout({ ...layout, left: 0 }) : setOpenedNarrow(false))} />
+                            <WatchPanel tickers={tickers} selected={symbol} onSelect={select} levels={levels.map((level) => ({ label: level.label, price: level.price }))} onCollapse={() => (wide ? saveLayout({ ...layout, left: 0 }) : setOpenedNarrow(false))} >
+                                <MarketMovers crypto={cryptoNews} macro={macroNews} calendar={mounted} />
+                            </WatchPanel>
                             <span onPointerDown={dragEdge("left")} title="Drag to resize" className="absolute inset-y-3 -right-[5px] z-10 w-[6px] cursor-col-resize rounded-full transition-colors hover:bg-[#4DD0E1]/40" />
                         </>
                     ) : (
-                        <button type="button" onClick={() => (wide ? saveLayout({ ...layout, left: layout.left || 224 }) : setOpenedNarrow(true))} title="Show markets" aria-label="Show markets" className="cmd-panel flex w-full flex-col items-center gap-3 py-3 text-[11px] text-white/50 hover:text-white">
+                        <button type="button" onClick={() => (wide ? saveLayout({ ...layout, left: layout.left || 224 }) : setOpenedNarrow(true))} title="Show markets" aria-label="Show markets" className="cmd-panel flex w-full flex-col items-center gap-3 py-3 text-[12px] text-white/50 hover:text-white">
                             <span aria-hidden="true">›</span>
                             <span className="[writing-mode:vertical-rl]">Markets</span>
                         </button>
@@ -635,12 +642,12 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
                 {/* The chart */}
                 <main ref={screen.ref} className={`cmd-panel flex min-h-0 min-w-0 flex-col px-4 pb-3 pt-3 ${screen.active ? "h-screen !p-5" : ""}`}>
                     {/* On a phone the watchlist is a strip above the chart. */}
-                    <div className="lg:hidden -mx-4 mb-3 flex gap-2 overflow-x-auto px-4">
+                    <div className="lg:hidden -mx-4 mb-2 flex gap-6 overflow-x-auto px-4 [scrollbar-width:none]">
                         {listStore.ready &&
                             list.map((item) => {
                                 const quote = live?.bySymbol[item];
                                 return (
-                                    <button key={item} type="button" aria-pressed={item === symbol} onClick={() => select(item)} className={`flex-shrink-0 rounded-sm border px-3 py-1.5 text-left text-xs tabular-nums transition-colors ${item === symbol ? "border-accent text-white" : "border-white/15 text-white/60"}`}>
+                                    <button key={item} type="button" aria-pressed={item === symbol} onClick={() => select(item)} className={`flex min-h-[40px] flex-shrink-0 items-center text-left text-[14px] tabular-nums transition-colors ${item === symbol ? "text-white" : "text-white/45"}`}>
                                         <span className="font-medium">{item.replace(/USDT$/, "")}</span>
                                         {quote && <span className={`ml-2 ${tone(quote.change24h)}`}>{fmtPct(quote.change24h)}</span>}
                                     </button>
@@ -667,10 +674,10 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
                                 </button>
                             ))}
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                        <div className="flex items-center gap-x-4 gap-y-1.5 max-lg:-mx-4 max-lg:w-screen max-lg:overflow-x-auto max-lg:whitespace-nowrap max-lg:px-4 max-lg:py-1 max-lg:text-[13px] max-lg:[scrollbar-width:none] lg:flex-wrap">
                             {/* Four ways to see the same market. The label says so: without it the row reads as one long phrase. */}
                             <div className="flex items-baseline gap-x-3.5" role="group" aria-label="Chart view">
-                                <span className="font-normal text-white/40">View</span>
+                                <span className="hidden font-normal text-white/40 lg:inline">View</span>
                                 {(
                                     [
                                         ["candles", "Candles"],
@@ -705,13 +712,13 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
                             <p className="max-w-2xl">
                                 <span className="text-white">The Alture &amp; Co. indicators are TradingView indicators.</span> They cannot be added to the charts of this terminal, and the TradingView chart embedded here does not load custom indicators either. To use them, open this market on TradingView and add them there from the Indicators menu.
                             </p>
-                            <a href={tradingViewUrl(symbol, interval)} target="_blank" rel="noopener noreferrer" className="flex-shrink-0 rounded-sm border border-white/35 px-3 py-1.5 text-xs font-medium text-white hover:border-white transition-colors">
-                                Open {symbol.replace(/USDT$/, "")} on TradingView ↗
+                            <a href={tradingViewUrl(symbol, interval)} target="_blank" rel="noopener noreferrer" className="flex-shrink-0 rounded-lg border border-white/35 px-3 py-1.5 text-xs font-medium text-white hover:border-white transition-colors">
+                                Open {symbol.replace(/USDT$/, "")} on TradingView ↗︎
                             </a>
                         </div>
                     )}
 
-                    <div className={`mt-3 min-w-0 ${view === "flow" ? "lg:min-h-0 lg:flex-1 lg:overflow-y-auto" : "h-[54vh] min-h-[320px] lg:h-auto lg:min-h-0 lg:flex-1"}`}>
+                    <div className={`mt-3 min-w-0 ${view === "flow" ? "lg:min-h-0 lg:flex-1 lg:overflow-y-auto" : "h-[46vh] min-h-[300px] lg:h-auto lg:min-h-0 lg:flex-1"}`}>
                         {mounted &&
                             (view === "candles" ? (
                                 <TerminalChart symbol={symbol} interval={interval} levels={levels.map((level) => ({ label: level.label, price: level.price, color: level.color }))} trades={demo ? [] : account.trades} />
@@ -726,27 +733,28 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
                 </main>
 
                 {/* What is yours: the next thing to do, the trade, the journal, and what to read */}
-                <aside className="relative flex min-h-0 flex-col gap-2 border-t border-white/10 lg:overflow-y-auto lg:border-t-0" aria-label="Your workspace">
+                <aside className="relative flex min-h-0 flex-col gap-2 border-t border-white/[0.06] lg:overflow-y-auto lg:border-t-0" aria-label="Your workspace">
                     <span onPointerDown={dragEdge("right")} title="Drag to resize" className="absolute inset-y-3 left-0 z-10 hidden w-[6px] cursor-col-resize rounded-full transition-colors hover:bg-[#4DD0E1]/40 lg:block" />
                     <div className="hidden lg:block">
-                        <StatePanel demo={demo} state={first.id === "orient" ? "idle" : account.active?.stage === "prepare" ? "planning" : "active"} detail={first.id === "orient" ? "No trade is a position too. Prepare one only when your setup is there." : first.note} href={first.id === "orient" ? rulesHref : first.href} action={first.id === "orient" ? prepareItem.action : first.action} rules={<ReadinessBar engine={engine} critical={alarms.critical.length} live={engine.alarmRules.filter((r) => r.on).length} onOpen={() => setRulesOpen(true)} />} />
+                        <StatePanel demo={demo} state={first.id === "orient" ? "idle" : account.active?.stage === "prepare" ? "planning" : "active"} detail={first.id === "orient" ? (rules ? "No trade is a position too. Prepare one only when your setup is there." : "No trade is a position too.") : first.note} href={first.id === "orient" ? (rules ? rulesHref : journalHref) : first.href} action={first.id === "orient" ? (rules ? prepareItem.action : "Open the journal") : first.action} rules={!rules ? null : <ReadinessBar engine={engine} critical={alarms.critical.length} live={engine.alarmRules.filter((r) => r.on).length} onOpen={() => setRulesOpen(true)} />} />
                     </div>
                     <div className="cmd-panel flex flex-col lg:min-h-[520px] lg:flex-shrink-0">
-                    <div className="flex-shrink-0 px-4 pb-4 pt-4 lg:hidden">
+                    {/* With a trade open, the Trade tab just below already says it. */}
+                    <div className={`flex-shrink-0 px-4 pb-4 pt-4 lg:hidden ${account.active ? "hidden" : ""}`}>
                         <p className={label}>{tag ? "Simulated account" : demo ? "Your workspace" : name ? `Welcome back, ${name}` : "Your workspace"}</p>
                         {first.id === "orient" ? (
                             <>
                                 <p className="mt-2 text-[15px] font-medium text-white">{account.ready ? "Nothing pending." : " "}</p>
-                                <p className="mt-1 text-[13px] leading-relaxed text-white/50">No trade is a position too. Prepare a setup only when you see one.</p>
-                                <Link href={rulesHref} className={`${quiet} mt-3`}>
-                                    {prepareItem.action} <Arrow />
+                                <p className="mt-1 text-[13px] leading-relaxed text-white/50">No trade is a position too.{rules ? " Prepare a setup only when you see one." : ""}</p>
+                                <Link href={rules ? rulesHref : journalHref} className={`${quiet} mt-3`}>
+                                    {rules ? prepareItem.action : "Open the journal"} <Arrow />
                                 </Link>
                             </>
                         ) : (
                             <>
                                 <p className="mt-2 text-[15px] font-medium text-white">{first.title}</p>
                                 <p className="mt-1 text-[13px] leading-relaxed text-white/50">{first.note}</p>
-                                <Link href={first.href} className="group mt-3 inline-flex items-center gap-2.5 rounded-sm bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-[#e4e4e8] transition-colors lit">
+                                <Link href={first.href} className="group mt-3 inline-flex items-center gap-2.5 rounded-lg bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-[#e4e4e8] transition-colors lit">
                                     {first.action} <Arrow />
                                 </Link>
                             </>
@@ -755,9 +763,9 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
 
                     <LiveTV />
 
-                    <div className="flex flex-shrink-0 gap-x-5 overflow-x-auto border-b border-white/10 px-4" role="tablist" aria-label="Workspace">
+                    <div className="flex flex-shrink-0 gap-x-5 overflow-x-auto border-b border-white/[0.06] px-4 max-lg:pb-1 max-lg:pt-3 max-lg:[&_button]:text-[14px]" role="tablist" aria-label="Workspace">
                         {tabs.map(([id, text]) => (
-                            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTabChoice(id)} className={`nav-link flex-shrink-0 pb-2 text-xs font-medium uppercase tracking-[0.06em] ${id === "markets" ? "lg:hidden" : ""} ${tab === id ? "is-active" : ""}`}>
+                            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTabChoice(id)} className={`nav-link flex-shrink-0 pb-2 text-xs font-medium ${id === "markets" ? "lg:hidden" : id === "journal" ? "max-lg:hidden" : ""} ${tab === id ? "is-active" : ""}`}>
                                 {text}
                             </button>
                         ))}
@@ -772,7 +780,7 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
                                             <span className="text-lg font-medium tracking-tight text-white">
                                                 {activeAsset.name} <span className={account.active.plan.direction === "Long" ? "text-[#4DD0E1]" : "text-[#E955A8]"}>{account.active.plan.direction.toLowerCase()}</span>
                                             </span>
-                                            <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-white/55">{stage === "review" ? "Closed, not recorded" : STAGE[account.active.stage]}{tag ? " · simulated" : ""}</span>
+                                            <span className="text-[12px] font-semibold text-white/55">{stage === "review" ? "Closed, not recorded" : STAGE[account.active.stage]}{tag ? " · simulated" : ""}</span>
                                         </p>
                                         <dl className="mt-4 grid grid-cols-3 gap-x-3 gap-y-4 text-[13px] tabular-nums">
                                             {(
@@ -786,7 +794,7 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
                                                 ] as const
                                             ).map(([term, value, color]) => (
                                                 <div key={term} className="min-w-0">
-                                                    <dt className="text-[11px] text-white/40">{term}</dt>
+                                                    <dt className="text-[12px] text-white/40">{term}</dt>
                                                     <dd className={`truncate ${color}`}>{value}</dd>
                                                 </div>
                                             ))}
@@ -796,6 +804,16 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
                                                 <span className={`mr-2 text-[15px] font-medium tabular-nums ${tone(estimate)}`}>{signed(estimate)}</span>
                                                 unrealised, estimated from the Bybit price. Not an account figure.
                                             </p>
+                                        )}
+                                        {/* The real trade is closed and reviewed on its own page; the simulated one simply ends. */}
+                                        {demo ? (
+                                            <button type="button" onClick={() => setDemoTrade(null)} className="mt-5 text-[14px] text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">
+                                                Close the simulated trade
+                                            </button>
+                                        ) : (
+                                            <Link href={rulesHref} className="mt-5 inline-block text-[14px] text-white underline decoration-white/30 underline-offset-4 lg:hidden">
+                                                Manage or close this trade
+                                            </Link>
                                         )}
                                         {activeAsset.feed && activeAsset.feed !== symbol && (
                                             <button type="button" onClick={() => select(activeAsset.feed!)} className={`${quiet} mt-4`}>
@@ -807,6 +825,13 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
                                     <p className="text-[13px] leading-relaxed text-white/55">{account.ready ? "No trade in progress." : " "}</p>
                                 )}
 
+                                {/* Never offered once the day limit is reached, nor over a real open trade. */}
+                                {rules && !limitReached && (demo || !opened) && (
+                                    <button type="button" onClick={() => setRulesOpen(true)} className="w-full rounded-full bg-[var(--j-active)] py-3.5 text-[15px] font-medium text-[var(--j-activeink)] lg:hidden">
+                                        Plan a trade
+                                    </button>
+                                )}
+                                {rules ? (
                                 <button type="button" onClick={() => setRulesOpen(true)} className="flex w-full items-center justify-between border-y border-[var(--j-line)] py-3 text-left text-[13px]">
                                     <span>
                                         <span className="block">Live rules</span>
@@ -814,6 +839,9 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
                                     </span>
                                     <span className="text-[var(--j-mu)]">Open rules →</span>
                                 </button>
+                                ) : (
+                                    <p className="border-y border-[var(--j-line)] py-3 text-[13px] text-[var(--j-mu)]">Rules and alarms come with AltureLock. <Link href="/alturelock#pricing" className="border-b border-white/30 text-white hover:border-white">See the plans</Link></p>
+                                )}
 
                                 {!limitReached && <RiskCalculator asset={symbol.replace(/USDT$/, "")} price={ticker ? ticker.price : null} />}
 
@@ -864,9 +892,9 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
                                 </div>
 
                                 {/* At the trader's own limit for the day, the terminal does not offer another setup. */}
-                                {(account.active || !limitReached) && (
+                                {rules && (account.active || !limitReached) && (
                                     <Link href={rulesHref} className={quiet}>
-                                        {account.active ? "Open Rules" : prepareItem.action} <Arrow />
+                                        {account.active ? "Open the trade" : prepareItem.action} <Arrow />
                                     </Link>
                                 )}
                             </div>
@@ -900,7 +928,7 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
                                         {closed.slice(0, 6).map((trade) => (
                                             <li key={trade.id}>
                                                 <Link href={journalHref} className="grid grid-cols-[3.2rem_1fr_auto] items-baseline gap-x-3 py-1.5 text-[13px] hover:bg-white/[0.04] transition-colors">
-                                                    <span className="text-[11px] tabular-nums text-white/40">{new Date(trade.closedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>
+                                                    <span className="text-[12px] tabular-nums text-white/40">{new Date(trade.closedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>
                                                     <span className="truncate text-white">
                                                         {assetFor(trade.instrument)?.name ?? trade.instrument} <span className={`text-xs ${trade.direction === "Long" ? "text-[#4DD0E1]" : "text-[#E955A8]"}`}>{trade.direction.toLowerCase()}</span>
                                                     </span>
@@ -938,8 +966,8 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
                                             </button>
                                         ))}
                                     </div>
-                                    <a href="https://www.tradingview.com/economic-calendar/" target="_blank" rel="noopener noreferrer nofollow" className="text-[11px] text-white/35 hover:text-white transition-colors">
-                                        by TradingView ↗
+                                    <a href="https://www.tradingview.com/economic-calendar/" target="_blank" rel="noopener noreferrer nofollow" className="text-[12px] text-white/35 hover:text-white transition-colors">
+                                        by TradingView ↗︎
                                     </a>
                                 </div>
                                 <div className="-mx-2 h-[64vh] min-h-[420px]">{mounted && <EconomicCalendar highOnly={highOnly} />}</div>
@@ -971,6 +999,9 @@ const CockpitOS = ({ demo = false }: { demo?: boolean }) => {
                 </aside>
             </div>
 
+            {mounted && opened && stage !== "review" && account.active && activeAsset?.feed && tradePlan && (
+                <MiniTrade symbol={activeAsset.feed} name={activeAsset.name} direction={account.active.plan.direction} entry={tradePlan.entry} stop={tradePlan.stop} target={tradePlan.target} price={tradePrice ?? null} estimate={estimate} openedAgo={since(openedAgo)} demo={demo} href={base} />
+            )}
             <StatusLine source={live ? `Bybit public data · ${hhmm(live.fetchedAt)}` : tickers.status === "loading" ? "Connecting to the market…" : "Market data unavailable"} demo={tag} />
         </div>
     );
